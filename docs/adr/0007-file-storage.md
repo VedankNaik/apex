@@ -1,0 +1,44 @@
+# ADR-0007: File Storage — Cloudflare R2 + MinIO
+
+**Status:** Accepted
+
+## Decision
+
+- **Production:** Cloudflare R2 — S3-compatible, 10GB free tier, no egress fees
+- **Development:** MinIO in Docker Compose — S3-compatible, identical API to R2
+
+Backend uses the AWS S3 SDK pointed at R2 (prod) or MinIO (dev) via environment variable. Zero code change between environments.
+
+## Docker Compose (dev)
+
+```yaml
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: apex
+      POSTGRES_USER: apex
+      POSTGRES_PASSWORD: apex
+    ports:
+      - "5432:5432"
+
+  storage:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+```
+
+## Rationale
+
+GPX files are small (tens of KB each). R2's 10GB free tier covers thousands of files. S3-compatible API means the storage interface is abstracted — swap to AWS S3 later with only an env var change. MinIO in Docker gives identical local dev behaviour without needing a cloud account during development.
+
+## What this rules out
+
+- Supabase Storage (1GB free, less headroom)
+- Local filesystem on Railway (not persistent across deploys)
+- AWS S3 directly (requires AWS account; R2 is cheaper and egress-free)
