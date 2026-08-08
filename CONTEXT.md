@@ -1,6 +1,8 @@
-# CONTEXT.md
+# CONTEXT.md — Apex
 
-Motorcycle route discovery and contribution platform for India. Riders find great riding roads and share their own. Motorcycle-only — not mixed with hikers or cyclists.
+**Apex** is a motorcycle route discovery and community platform for India. Riders find great riding roads, share their own, and connect with other riders. Motorcycle-only — not mixed with hikers or cyclists.
+
+GitHub: [VedankNaik/apex](https://github.com/VedankNaik/apex)
 
 ---
 
