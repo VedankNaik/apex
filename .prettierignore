@@ -1,0 +1,7 @@
+dist
+node_modules
+.turbo
+coverage
+pnpm-lock.yaml
+# routeTree.gen.ts is auto-formatted by the vite plugin — skip prettier
+apps/web/src/routeTree.gen.ts
