@@ -1,7 +1,21 @@
 import { initContract } from '@ts-rest/core';
+import { authContract, routesContract, tagsContract } from '@/contracts';
 
 const c = initContract();
 
-// API contract endpoints are defined in ticket #4.
-// This package is intentionally empty for the scaffold.
-export const contract = c.router({});
+/**
+ * The v1 API surface — the single source of truth shared by `@apex/api` and
+ * `@apex/web` (ADR-0005).
+ *
+ * Paths are unprefixed. The server mounts them under the `/api/v1` global prefix
+ * and the client points its `baseUrl` at the same place, so the prefix is a
+ * deployment concern rather than something baked into every path.
+ */
+export const contract = c.router({
+  routes: routesContract,
+  tags: tagsContract,
+  auth: authContract,
+});
+
+export * from '@/contracts';
+export * from '@/schemas';

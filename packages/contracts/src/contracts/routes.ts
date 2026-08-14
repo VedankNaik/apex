@@ -1,0 +1,76 @@
+import { initContract } from '@ts-rest/core';
+import {
+  dataEnvelope,
+  errorBodySchema,
+  listRoutesQuerySchema,
+  paginatedEnvelope,
+  routeIdSchema,
+  routeSchema,
+  type UploadRouteBody,
+} from '@/schemas';
+
+const c = initContract();
+
+export const routesContract = c.router({
+  list: {
+    method: 'GET',
+    path: '/routes',
+    query: listRoutesQuerySchema,
+    responses: {
+      200: paginatedEnvelope(routeSchema),
+      400: errorBodySchema,
+    },
+    summary: 'List routes, filtered by map viewport and tags',
+  },
+
+  get: {
+    method: 'GET',
+    path: '/routes/:id',
+    pathParams: routeIdSchema,
+    responses: {
+      200: dataEnvelope(routeSchema),
+      /** `:id` is not a UUID. */
+      400: errorBodySchema,
+      404: errorBodySchema,
+    },
+    summary: 'Route detail, including geometry and tags',
+  },
+
+  create: {
+    method: 'POST',
+    path: '/routes',
+    // The GPX file rides along with the metadata, so this endpoint alone is
+    // multipart. `gpx` is read by Multer; the rest is validated by
+    // `uploadRouteMetadataSchema`.
+    contentType: 'multipart/form-data',
+    body: c.type<UploadRouteBody>(),
+    responses: {
+      201: dataEnvelope(routeSchema),
+      400: errorBodySchema,
+      401: errorBodySchema,
+      /** GPX larger than the upload ceiling (ADR-0009). */
+      413: errorBodySchema,
+      /** Not a GPX file, or coordinates outside WGS 84 range (ADR-0009). */
+      422: errorBodySchema,
+    },
+    summary: 'Upload a GPX recording as a new route',
+  },
+
+  delete: {
+    method: 'DELETE',
+    path: '/routes/:id',
+    pathParams: routeIdSchema,
+    body: c.noBody(),
+    responses: {
+      /** Echoes the id of the row that was soft-deleted (ADR-0009). */
+      200: dataEnvelope(routeIdSchema),
+      /** `:id` is not a UUID. */
+      400: errorBodySchema,
+      401: errorBodySchema,
+      /** Signed in, but not the contributor who uploaded the route. */
+      403: errorBodySchema,
+      404: errorBodySchema,
+    },
+    summary: 'Soft-delete a route you uploaded',
+  },
+});

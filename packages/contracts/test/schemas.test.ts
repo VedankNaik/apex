@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest';
+import {
+  dataEnvelope,
+  errorBodySchema,
+  lineStringSchema,
+  paginatedEnvelope,
+  routeSchema,
+  tagCategorySchema,
+  uploadRouteMetadataSchema,
+  userSchema,
+} from '@/schemas';
+import { z } from 'zod';
+
+const validGeometry = {
+  type: 'LineString' as const,
+  coordinates: [
+    [73.8567, 18.5204],
+    [73.9, 18.6],
+  ],
+};
+
+const validRoute = {
+  id: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+  name: 'Tamhini Ghat',
+  description: 'Waterfalls the whole way down in post-monsoon.',
+  geometry: validGeometry,
+  distanceKm: 62.4,
+  elevationGainM: 810,
+  gpxUrl: 'https://storage.example.com/gpx/tamhini.gpx',
+  tags: [
+    {
+      id: '3f2504e0-4f89-41d3-9a0c-0305e82c3302',
+      slug: 'ghat-road',
+      label: 'Ghat road',
+      categorySlug: 'road-type',
+    },
+  ],
+  contributor: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3303', name: 'Asha', avatarUrl: null },
+  createdAt: '2026-08-14T06:30:00.000Z',
+};
+
+describe('lineStringSchema', () => {
+  it('accepts a two-point GeoJSON LineString', () => {
+    expect(lineStringSchema.parse(validGeometry)).toEqual(validGeometry);
+  });
+
+  it('rejects a LineString with fewer than two points', () => {
+    expect(
+      lineStringSchema.safeParse({ type: 'LineString', coordinates: [[73.8567, 18.5204]] }).success,
+    ).toBe(false);
+  });
+
+  it('rejects any geometry type other than LineString', () => {
+    expect(
+      lineStringSchema.safeParse({ type: 'Point', coordinates: [73.8567, 18.5204] }).success,
+    ).toBe(false);
+  });
+
+  it('rejects coordinates outside WGS 84 range', () => {
+    expect(
+      lineStringSchema.safeParse({
+        type: 'LineString',
+        coordinates: [
+          [73.8567, 18.5204],
+          [181, 18.6],
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a position carrying an elevation ordinate', () => {
+    // Route geometry is stored as 2D — see packages/db geometry column.
+    expect(
+      lineStringSchema.safeParse({
+        type: 'LineString',
+        coordinates: [
+          [73.8567, 18.5204, 560],
+          [73.9, 18.6, 610],
+        ],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('routeSchema', () => {
+  it('accepts a fully populated route', () => {
+    expect(routeSchema.parse(validRoute)).toEqual(validRoute);
+  });
+
+  it('allows a null description and avatar', () => {
+    const result = routeSchema.safeParse({
+      ...validRoute,
+      description: null,
+      contributor: { ...validRoute.contributor, avatarUrl: null },
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects a non-integer elevation gain', () => {
+    expect(routeSchema.safeParse({ ...validRoute, elevationGainM: 810.5 }).success).toBe(false);
+  });
+
+  it('rejects a route without geometry', () => {
+    expect(routeSchema.safeParse({ ...validRoute, geometry: undefined }).success).toBe(false);
+  });
+});
+
+describe('uploadRouteMetadataSchema', () => {
+  it('accepts a name with optional description and tags', () => {
+    expect(uploadRouteMetadataSchema.parse({ name: 'Tamhini Ghat' })).toMatchObject({
+      name: 'Tamhini Ghat',
+      tags: [],
+    });
+  });
+
+  it('normalises a single tag slug into an array', () => {
+    expect(uploadRouteMetadataSchema.parse({ name: 'Tamhini', tags: 'ghat-road' })).toMatchObject({
+      tags: ['ghat-road'],
+    });
+  });
+
+  it('rejects a blank name', () => {
+    expect(uploadRouteMetadataSchema.safeParse({ name: '   ' }).success).toBe(false);
+  });
+
+  it('trims surrounding whitespace from the name', () => {
+    expect(uploadRouteMetadataSchema.parse({ name: '  Tamhini Ghat  ' }).name).toBe('Tamhini Ghat');
+  });
+});
+
+describe('tagCategorySchema', () => {
+  it('accepts a category with its values', () => {
+    const category = {
+      id: '3f2504e0-4f89-41d3-9a0c-0305e82c3304',
+      name: 'Road type',
+      slug: 'road-type',
+      values: [
+        { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3305', label: 'Ghat road', slug: 'ghat-road' },
+      ],
+    };
+    expect(tagCategorySchema.parse(category)).toEqual(category);
+  });
+});
+
+describe('userSchema', () => {
+  it('accepts the current-user profile', () => {
+    const user = {
+      id: '3f2504e0-4f89-41d3-9a0c-0305e82c3306',
+      name: 'Asha',
+      email: 'asha@example.com',
+      avatarUrl: 'https://lh3.example.com/a/asha',
+    };
+    expect(userSchema.parse(user)).toEqual(user);
+  });
+
+  it('rejects a malformed email', () => {
+    expect(
+      userSchema.safeParse({
+        id: '3f2504e0-4f89-41d3-9a0c-0305e82c3306',
+        name: 'Asha',
+        email: 'not-an-email',
+        avatarUrl: null,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('response envelopes', () => {
+  it('wraps a single resource under `data`', () => {
+    const schema = dataEnvelope(z.object({ id: z.string() }));
+    expect(schema.parse({ data: { id: 'abc' } })).toEqual({ data: { id: 'abc' } });
+    expect(schema.safeParse({ id: 'abc' }).success).toBe(false);
+  });
+
+  it('wraps a collection under `data` with pagination `meta`', () => {
+    const schema = paginatedEnvelope(z.object({ id: z.string() }));
+    const payload = { data: [{ id: 'abc' }], meta: { total: 1, limit: 50, offset: 0 } };
+    expect(schema.parse(payload)).toEqual(payload);
+    expect(schema.safeParse({ data: [{ id: 'abc' }] }).success).toBe(false);
+  });
+
+  it('shapes errors as { error: { code, message } }', () => {
+    const payload = { error: { code: 'NOT_FOUND', message: 'Route not found' } };
+    expect(errorBodySchema.parse(payload)).toEqual(payload);
+    expect(errorBodySchema.safeParse({ message: 'Route not found' }).success).toBe(false);
+  });
+});

@@ -1,0 +1,59 @@
+import { initContract } from '@ts-rest/core';
+import { z } from 'zod';
+import { dataEnvelope, errorBodySchema, userSchema } from '@/schemas';
+
+const c = initContract();
+
+/**
+ * The JWT travels in an httpOnly cookie (ADR-0002/0008), so no endpoint here
+ * returns or accepts a token — the browser attaches it and the two OAuth
+ * endpoints answer with a redirect rather than a body.
+ */
+export const authContract = c.router({
+  google: {
+    method: 'GET',
+    path: '/auth/google',
+    responses: {
+      302: c.noBody(),
+    },
+    summary: 'Redirect to Google for consent',
+  },
+
+  googleCallback: {
+    method: 'GET',
+    path: '/auth/google/callback',
+    query: z.object({
+      code: z.string().optional(),
+      state: z.string().optional(),
+      /** Google sends this instead of `code` when the rider denies consent. */
+      error: z.string().optional(),
+    }),
+    responses: {
+      // Redirect on failure too, not a JSON envelope: the rider's browser is
+      // sitting on this URL, so an error body would render as raw text in the
+      // tab. Failures come back as a query param on the frontend redirect.
+      302: c.noBody(),
+    },
+    summary: 'Complete the OAuth exchange, set the session cookie, redirect home',
+  },
+
+  me: {
+    method: 'GET',
+    path: '/auth/me',
+    responses: {
+      200: dataEnvelope(userSchema),
+      401: errorBodySchema,
+    },
+    summary: 'The signed-in rider',
+  },
+
+  logout: {
+    method: 'POST',
+    path: '/auth/logout',
+    body: c.noBody(),
+    responses: {
+      200: dataEnvelope(z.object({ success: z.literal(true) })),
+    },
+    summary: 'Clear the session cookie',
+  },
+});

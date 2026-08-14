@@ -1,0 +1,78 @@
+import { z } from 'zod';
+
+/** Every resource id in Apex is a UUID — see the shared base columns in `@apex/db`. */
+export const uuidSchema = z.string().uuid();
+
+/** A tag value's stable identifier, e.g. `ghat-road`. */
+export const slugSchema = z
+  .string()
+  .min(1)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Expected a lowercase, hyphen-separated slug');
+
+export const longitudeSchema = z.number().min(-180).max(180);
+export const latitudeSchema = z.number().min(-90).max(90);
+
+/**
+ * A map viewport in WGS 84 degrees. Mirrors the `BoundingBox` type `@apex/db`
+ * takes, so a parsed query goes straight into the spatial filter.
+ */
+export const boundingBoxSchema = z
+  .object({
+    minLon: longitudeSchema,
+    minLat: latitudeSchema,
+    maxLon: longitudeSchema,
+    maxLat: latitudeSchema,
+  })
+  .refine((box) => box.minLon <= box.maxLon && box.minLat <= box.maxLat, {
+    message: 'bbox minimums must not exceed their maximums',
+  });
+
+export type BoundingBox = z.infer<typeof boundingBoxSchema>;
+
+const BBOX_PART_COUNT = 4;
+
+/**
+ * `?bbox=minLon,minLat,maxLon,maxLat` — the one query param that carries four
+ * numbers, so it is parsed here rather than spread across four params.
+ */
+export const bboxQueryParamSchema = z
+  .string()
+  .transform((value, ctx) => {
+    const parts = value.split(',');
+    const numbers = parts.map((part) => (part.trim() === '' ? Number.NaN : Number(part)));
+
+    if (parts.length !== BBOX_PART_COUNT || numbers.some((n) => !Number.isFinite(n))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'bbox must be four numbers: "minLon,minLat,maxLon,maxLat"',
+      });
+      return z.NEVER;
+    }
+
+    const [minLon, minLat, maxLon, maxLat] = numbers;
+    return { minLon, minLat, maxLon, maxLat };
+  })
+  .pipe(boundingBoxSchema);
+
+/**
+ * A query or form field that may arrive once or repeated. Express hands over a
+ * bare string for `?tags=a` and an array for `?tags=a&tags=b`; callers only ever
+ * see the array.
+ */
+export function stringListParam(item: z.ZodString) {
+  return z
+    .union([item, z.array(item)])
+    .transform((value) => (Array.isArray(value) ? value : [value]));
+}
+
+/**
+ * A numeric param carried by a URL. The union is what makes this worth a helper:
+ * `z.coerce.number()` alone accepts `unknown`, which would leave the client's
+ * call site untyped — the union pins the input to `string | number` while the
+ * coercion inside handles the string a real request arrives as.
+ *
+ * `bounds` receives the coercing schema so a caller cannot forget to coerce.
+ */
+export function numericParam(bounds: (schema: z.ZodNumber) => z.ZodNumber) {
+  return z.union([z.number(), z.string()]).pipe(bounds(z.coerce.number()));
+}

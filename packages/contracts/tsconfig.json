@@ -2,11 +2,19 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2022",
+    // `File` is only needed as a type — the multipart upload body references it.
+    // DOM supplies it here; each consumer resolves the global from its own lib.
+    "lib": ["ES2022", "DOM"],
     "module": "CommonJS",
     "moduleResolution": "Node",
     "outDir": "./dist",
-    "rootDir": "./src"
+    "rootDir": ".",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src"],
+  // vitest.config.mts is ESM (import.meta) and typechecked by vite, not by this CommonJS project.
+  "include": ["src", "test"],
   "exclude": ["dist", "node_modules"]
 }
