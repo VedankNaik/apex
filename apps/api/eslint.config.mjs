@@ -30,6 +30,20 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
       "prettier/prettier": ["error", { endOfLine: "auto" }],
+      // Climbing out of a directory hides where a module really lives and breaks
+      // the moment a file moves. Import through the `@api/*` alias instead.
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../*', '..'],
+              message:
+                'Parent-relative imports are banned — use the @api/* path alias.',
+            },
+          ],
+        },
+      ],
     },
   },
 );

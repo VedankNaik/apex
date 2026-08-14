@@ -23,6 +23,21 @@ export default [
       'no-undef': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
+      // Climbing out of a directory hides where a module really lives and breaks
+      // the moment a file moves. Every workspace exposes a path alias instead:
+      // `@api/*` in apps/api, `@db/*` in packages/db, `@/*` in packages/contracts.
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../*', '..'],
+              message:
+                "Parent-relative imports are banned — use this workspace's path alias (@api/*, @db/*, @/*).",
+            },
+          ],
+        },
+      ],
     },
   },
   {
