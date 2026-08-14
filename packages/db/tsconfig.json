@@ -5,8 +5,15 @@
     "module": "CommonJS",
     "moduleResolution": "Node",
     "outDir": "./dist",
-    "rootDir": "./src"
+    "rootDir": ".",
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@db/*": ["./src/*"]
+    }
   },
-  "include": ["src"],
+  // vitest.config.mts is ESM (import.meta) and typechecked by vite, not by this CommonJS project.
+  "include": ["src", "test", "drizzle.config.ts"],
   "exclude": ["dist", "node_modules"]
 }

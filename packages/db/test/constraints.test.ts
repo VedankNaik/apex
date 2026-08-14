@@ -1,0 +1,132 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { routeTags, routes, tagCategories, tagValues, users } from '@db/schema';
+import { createRoute, createTagValue, createUser } from './fixtures';
+import { openTestDb, resetDatabase } from './test-db';
+
+const { db, close } = openTestDb();
+
+const FOREIGN_KEY_VIOLATION = '23503';
+const UNIQUE_VIOLATION = '23505';
+
+/** Drizzle wraps driver errors, so the SQLSTATE sits somewhere down the `cause` chain. */
+function sqlState(error: unknown): string | undefined {
+  let current: unknown = error;
+  while (current instanceof Error) {
+    const code = (current as Error & { code?: unknown }).code;
+    if (typeof code === 'string') return code;
+    current = current.cause;
+  }
+  return undefined;
+}
+
+/** Asserts the query fails with a specific Postgres SQLSTATE rather than any error at all. */
+async function expectSqlState(query: Promise<unknown>, code: string): Promise<void> {
+  const error = await query.then(
+    () => null,
+    (thrown: unknown) => thrown,
+  );
+  expect(error, 'expected the query to be rejected').not.toBeNull();
+  expect(sqlState(error)).toBe(code);
+}
+
+beforeEach(() => resetDatabase(db));
+
+afterAll(close);
+
+describe('user identity', () => {
+  it('rejects a second account for the same Google id', async () => {
+    const user = await createUser(db);
+
+    await expectSqlState(
+      db.insert(users).values({
+        googleId: user.googleId,
+        name: 'Impostor',
+        email: 'impostor@example.com',
+      }),
+      UNIQUE_VIOLATION,
+    );
+  });
+});
+
+describe('foreign keys', () => {
+  it('rejects a route whose contributor does not exist', async () => {
+    await expectSqlState(
+      createRoute(db, { userId: '00000000-0000-0000-0000-000000000000' }),
+      FOREIGN_KEY_VIOLATION,
+    );
+  });
+
+  it('refuses to delete a contributor who still owns routes', async () => {
+    const user = await createUser(db);
+    await createRoute(db, { userId: user.id });
+
+    await expectSqlState(db.delete(users).where(eq(users.id, user.id)), FOREIGN_KEY_VIOLATION);
+  });
+
+  it('rejects a tag on a route that does not exist', async () => {
+    const tagValue = await createTagValue(db, 'ghat-road');
+
+    await expectSqlState(
+      db.insert(routeTags).values({
+        routeId: '00000000-0000-0000-0000-000000000000',
+        tagValueId: tagValue.id,
+      }),
+      FOREIGN_KEY_VIOLATION,
+    );
+  });
+
+  it('drops a route tag when the route row is removed', async () => {
+    const user = await createUser(db);
+    const route = await createRoute(db, { userId: user.id });
+    const tagValue = await createTagValue(db, 'ghat-road');
+    await db.insert(routeTags).values({ routeId: route.id, tagValueId: tagValue.id });
+
+    await db.delete(routes).where(eq(routes.id, route.id));
+
+    expect(await db.select().from(routeTags)).toHaveLength(0);
+  });
+
+  it('refuses to delete a tag value still applied to a route', async () => {
+    const user = await createUser(db);
+    const route = await createRoute(db, { userId: user.id });
+    const tagValue = await createTagValue(db, 'ghat-road');
+    await db.insert(routeTags).values({ routeId: route.id, tagValueId: tagValue.id });
+
+    await expectSqlState(
+      db.delete(tagValues).where(eq(tagValues.id, tagValue.id)),
+      FOREIGN_KEY_VIOLATION,
+    );
+  });
+});
+
+describe('tag taxonomy uniqueness', () => {
+  it('rejects two categories with the same slug', async () => {
+    await db.insert(tagCategories).values({ name: 'Surface', slug: 'surface' });
+
+    await expectSqlState(
+      db.insert(tagCategories).values({ name: 'Surface again', slug: 'surface' }),
+      UNIQUE_VIOLATION,
+    );
+  });
+
+  it('rejects two values with the same slug inside one category', async () => {
+    const value = await createTagValue(db, 'ghat-road');
+
+    await expectSqlState(
+      db.insert(tagValues).values({
+        categoryId: value.categoryId,
+        label: 'Ghat road (dup)',
+        slug: value.slug,
+      }),
+      UNIQUE_VIOLATION,
+    );
+  });
+
+  it('allows the same slug in two different categories', async () => {
+    await createTagValue(db, 'forest', 'road-type');
+    const scenery = await createTagValue(db, 'forest', 'scenery');
+
+    expect(scenery.slug).toBe('forest');
+  });
+});

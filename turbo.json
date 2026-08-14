@@ -21,6 +21,7 @@
       "outputs": [],
       "env": [
         "DATABASE_URL",
+        "TEST_DATABASE_URL",
         "NODE_ENV",
         "JWT_SECRET",
         "STORAGE_ENDPOINT",
