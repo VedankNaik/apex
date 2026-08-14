@@ -5,3 +5,5 @@ coverage
 pnpm-lock.yaml
 # routeTree.gen.ts is auto-formatted by the vite plugin — skip prettier
 apps/web/src/routeTree.gen.ts
+# drizzle-kit owns the migration SQL and its snapshots — reformatting causes churn
+packages/db/migrations
