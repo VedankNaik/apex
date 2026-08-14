@@ -30,9 +30,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof body === 'object' && body !== null && 'message' in body) {
         const msg = (body as { message: string | string[] }).message;
         message = Array.isArray(msg) ? msg.join(', ') : String(msg);
-      } else {
-        message = String(body);
+      } else if (typeof body === 'string') {
+        message = body;
       }
+      // Anything else keeps the generic message — stringifying it would leak
+      // '[object Object]' into the response envelope.
     } else if (exception instanceof Error) {
       message = exception.message;
       Sentry.captureException(exception);
