@@ -1,1 +1,4 @@
-export { db, pool } from './client';
+export * from './client';
+export * from './migrate';
+export * from './query';
+export * from './schema';
