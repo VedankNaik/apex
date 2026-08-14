@@ -4,7 +4,7 @@ import {
   HealthCheckService,
   HealthIndicatorResult,
 } from '@nestjs/terminus';
-import { InjectConnection } from './health.module';
+import { InjectConnection } from '@api/database/database.module';
 import type { Pool } from 'pg';
 
 @Controller('health')

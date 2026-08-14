@@ -4,7 +4,9 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { LoggerModule } from 'nestjs-pino';
 import { APP_FILTER } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 
 @Module({
@@ -22,8 +24,10 @@ import { HealthModule } from './health/health.module';
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',
+        // Only in development — the pretty transport spawns a worker thread,
+        // which keeps the integration suite's process alive after teardown.
         transport:
-          process.env.NODE_ENV !== 'production'
+          process.env.NODE_ENV === 'development'
             ? { target: 'pino-pretty', options: { colorize: true } }
             : undefined,
         // Attach requestId to every log line for the duration of the request
@@ -34,6 +38,8 @@ import { HealthModule } from './health/health.module';
       },
     }),
 
+    DatabaseModule,
+    AuthModule,
     HealthModule,
   ],
   providers: [
