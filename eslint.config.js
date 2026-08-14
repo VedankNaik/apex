@@ -19,6 +19,8 @@ export default [
     },
     rules: {
       ...tsPlugin.configs['recommended'].rules,
+      // TypeScript already resolves globals; no-undef only produces false positives here.
+      'no-undef': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
     },
