@@ -1,5 +1,9 @@
 # CLAUDE.md
 
+## Coding standards
+
+Read `CODING_STANDARDS.md` before implementing or reviewing code: it holds the conventions (contract-first handlers, data access, test seams) and workspace gotchas.
+
 ## Agent skills
 
 ### Issue tracker
