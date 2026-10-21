@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   asc,
   count,
@@ -17,6 +17,8 @@ import {
   users,
   withoutDeleted,
   type Database,
+  type Route as RouteRow,
+  type User,
 } from '@apex/db';
 import type {
   ListRoutesQuery,
@@ -41,37 +43,58 @@ export class RoutesService {
     );
 
     const [rows, [{ total }]] = await Promise.all([
-      this.db
-        .select({ route: routes, contributor: users })
-        .from(routes)
-        .innerJoin(users, eq(users.id, routes.userId))
-        .where(where)
+      this.selectRoutes(where)
         .orderBy(desc(routes.createdAt), desc(routes.id))
         .limit(query.limit)
         .offset(query.offset),
       this.db.select({ total: count() }).from(routes).where(where),
     ]);
 
-    const tagsByRoute = await this.tagsFor(rows.map(({ route }) => route.id));
     return {
-      data: rows.map(({ route, contributor }) => ({
-        id: route.id,
-        name: route.name,
-        description: route.description,
-        geometry: route.geometry,
-        distanceKm: route.distanceKm,
-        elevationGainM: route.elevationGainM,
-        gpxUrl: route.gpxUrl,
-        tags: tagsByRoute.get(route.id) ?? [],
-        contributor: {
-          id: contributor.id,
-          name: contributor.name,
-          avatarUrl: contributor.avatarUrl,
-        },
-        createdAt: route.createdAt.toISOString(),
-      })),
+      data: await this.toRoutes(rows),
       meta: { total, limit: query.limit, offset: query.offset },
     };
+  }
+
+  /** A live route by id. */
+  async get(id: string): Promise<Route> {
+    const rows = await this.selectRoutes(
+      withoutDeleted(routes, eq(routes.id, id)),
+    );
+    const [route] = await this.toRoutes(rows);
+    if (!route) throw new NotFoundException(`Route ${id} not found`);
+    return route;
+  }
+
+  private selectRoutes(where: SQL) {
+    return this.db
+      .select({ route: routes, contributor: users })
+      .from(routes)
+      .innerJoin(users, eq(users.id, routes.userId))
+      .where(where);
+  }
+
+  private async toRoutes(
+    rows: { route: RouteRow; contributor: User }[],
+  ): Promise<Route[]> {
+    const tagsByRoute = await this.tagsFor(rows.map(({ route }) => route.id));
+    return rows.map(({ route, contributor }) => ({
+      id: route.id,
+      name: route.name,
+      description: route.description,
+      geometry: route.geometry,
+      distanceKm: route.distanceKm,
+      elevationGainM: route.elevationGainM,
+      gpxUrl: route.gpxUrl,
+      tags: tagsByRoute.get(route.id) ?? [],
+      // Picked field by field — the contributor's email must never be listed.
+      contributor: {
+        id: contributor.id,
+        name: contributor.name,
+        avatarUrl: contributor.avatarUrl,
+      },
+      createdAt: route.createdAt.toISOString(),
+    }));
   }
 
   /**

@@ -224,4 +224,60 @@ describe('Routes', () => {
       ]);
     });
   });
+
+  describe('GET /routes/:id', () => {
+    it('returns the route with its geometry and tags', async () => {
+      const route = await createRoute({ name: 'Tamhini Ghat' });
+      await tagRoute(route.id, 'road-type/ghat-road', 'scenery/waterfalls');
+
+      const response = await http().get(`/api/v1/routes/${route.id}`);
+
+      expect(response.status).toBe(200);
+      const { data } = routesContract.get.responses[200].parse(response.body);
+      expect(data).toMatchObject({
+        id: route.id,
+        name: 'Tamhini Ghat',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [73.8567, 18.5204],
+            [73.6, 18.65],
+            [73.4074, 18.7546],
+          ],
+        },
+        distanceKm: 62.4,
+        elevationGainM: 540,
+        contributor: { id: riderId, name: 'Asha Rao' },
+      });
+      expect(data.tags.map((tag) => tag.label)).toEqual([
+        'Ghat road',
+        'Waterfalls',
+      ]);
+    });
+
+    it('returns 404 for an unknown id', async () => {
+      const response = await http().get(
+        '/api/v1/routes/00000000-0000-4000-8000-000000000000',
+      );
+
+      expect(response.status).toBe(404);
+      expect(
+        routesContract.get.responses[404].parse(response.body).error.code,
+      ).toBe('NOT_FOUND');
+    });
+
+    it('returns 404 for a soft-deleted route', async () => {
+      const route = await createRoute({ deletedAt: new Date() });
+
+      const response = await http().get(`/api/v1/routes/${route.id}`);
+
+      expect(response.status).toBe(404);
+    });
+
+    it('rejects an id that is not a UUID with 400', async () => {
+      const response = await http().get('/api/v1/routes/not-a-uuid');
+
+      expect(response.status).toBe(400);
+    });
+  });
 });

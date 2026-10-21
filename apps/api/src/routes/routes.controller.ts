@@ -15,4 +15,12 @@ export class RoutesController {
       body: await this.routesService.list(query),
     }));
   }
+
+  @TsRestHandler(contract.routes.get)
+  get() {
+    return tsRestHandler(contract.routes.get, async ({ params }) => ({
+      status: 200,
+      body: { data: await this.routesService.get(params.id) },
+    }));
+  }
 }
