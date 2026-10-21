@@ -191,6 +191,19 @@ describe('Routes', () => {
       ).toBe('BAD_REQUEST');
     });
 
+    it('accepts tags in the bracketed tags[] form', async () => {
+      const tamhini = await createRoute({ name: 'Tamhini Ghat' });
+      await tagRoute(tamhini.id, 'road-type/ghat-road');
+      await createRoute({ name: 'Expressway' });
+
+      const response = await http()
+        .get('/api/v1/routes')
+        .query('tags[]=ghat-road');
+
+      const body = routesContract.list.responses[200].parse(response.body);
+      expect(names(body)).toEqual(['Tamhini Ghat']);
+    });
+
     it("keeps only one contributor's routes with contributorId", async () => {
       await createRoute({ name: 'Amboli Ghat' });
       const [other] = await ctx.db
