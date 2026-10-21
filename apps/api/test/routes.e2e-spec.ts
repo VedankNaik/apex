@@ -122,6 +122,41 @@ describe('Routes', () => {
       });
     });
 
+    it('pages through routes newest first with limit and offset', async () => {
+      await createRoute({
+        name: 'Amboli Ghat',
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+      });
+      await createRoute({
+        name: 'Malshej Ghat',
+        createdAt: new Date('2026-02-01T00:00:00Z'),
+      });
+      await createRoute({
+        name: 'Tamhini Ghat',
+        createdAt: new Date('2026-03-01T00:00:00Z'),
+      });
+
+      const response = await http()
+        .get('/api/v1/routes')
+        .query({ limit: 2, offset: 1 });
+
+      expect(response.status).toBe(200);
+      const body = routesContract.list.responses[200].parse(response.body);
+      expect(names(body)).toEqual(['Malshej Ghat', 'Amboli Ghat']);
+      expect(body.meta).toEqual({ total: 3, limit: 2, offset: 1 });
+    });
+
+    it('leaves out soft-deleted routes', async () => {
+      await createRoute({ name: 'Amboli Ghat' });
+      await createRoute({ name: 'Removed route', deletedAt: new Date() });
+
+      const response = await http().get('/api/v1/routes');
+
+      const body = routesContract.list.responses[200].parse(response.body);
+      expect(names(body)).toEqual(['Amboli Ghat']);
+      expect(body.meta.total).toBe(1);
+    });
+
     it('keeps only routes inside the bbox viewport', async () => {
       await createRoute({ name: 'Old Mumbai–Pune highway' });
       await createRoute({
