@@ -12,6 +12,7 @@ PostgreSQL/PostGIS goes through this package.
 | `src/query/`             | Shared `WHERE` fragments — `withoutDeleted`, `intersectsBbox`.                 |
 | `src/client.ts`          | The application pool and Drizzle client, plus factories for scripts and tests. |
 | `src/migrate.ts`         | Programmatic migrator, used by the test harness and the deploy pipeline.       |
+| `src/seed/`              | The static tag taxonomy and `seedTagTaxonomy`, which writes it.                |
 | `migrations/`            | Generated SQL. Committed, including `meta/`.                                   |
 | `sql/`                   | Hand-written SQL folded into the first migration (see below).                  |
 
@@ -36,6 +37,20 @@ db.select()
 `created_at` and `updated_at` default to `now()`. `updated_at` is maintained by
 the `set_updated_at` trigger rather than by the ORM, so a seed script or a `psql`
 session bumps it just like an API write does.
+
+## Seeding
+
+The tag taxonomy is static in v1: `src/seed/tag-taxonomy.ts` is the source of
+truth, and there is no admin UI. After migrating, write it into the database:
+
+```bash
+pnpm db:seed
+```
+
+The seed is idempotent — rows are matched by slug and updated in place, so
+re-running it after editing a label or reordering values keeps every id that
+`route_tags` points at. Removing a value from the definition does not delete
+its row.
 
 ## Regenerating migrations
 

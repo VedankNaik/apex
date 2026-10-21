@@ -1,4 +1,13 @@
-import { index, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { baseColumns } from './base';
 import { routes } from './routes';
 
@@ -7,6 +16,8 @@ export const tagCategories = pgTable('tag_categories', {
   ...baseColumns,
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
+  /** Display position — categories are listed in this order, not by id or name. */
+  sortOrder: integer('sort_order').notNull().default(0),
 });
 
 /** A selectable value within a category — "Ghat road", "Very twisty". */
@@ -19,6 +30,8 @@ export const tagValues = pgTable(
       .references(() => tagCategories.id, { onDelete: 'cascade' }),
     label: text('label').notNull(),
     slug: text('slug').notNull(),
+    /** Display position within the category — keeps ordinal scales like Beginner → Expert in order. */
+    sortOrder: integer('sort_order').notNull().default(0),
   },
   (table) => [unique('tag_values_category_id_slug_unique').on(table.categoryId, table.slug)],
 );
