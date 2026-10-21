@@ -9,6 +9,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import {
+  intersectsBbox,
   routes,
   routeTags,
   tagCategories,
@@ -35,6 +36,7 @@ export class RoutesService {
   ): Promise<{ data: Route[]; meta: PaginationMeta }> {
     const where = withoutDeleted(
       routes,
+      query.bbox && intersectsBbox(routes.geometry, query.bbox),
       query.tags && this.carriesAllTags(query.tags),
     );
 

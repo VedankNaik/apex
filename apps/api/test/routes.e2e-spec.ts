@@ -122,6 +122,40 @@ describe('Routes', () => {
       });
     });
 
+    it('keeps only routes inside the bbox viewport', async () => {
+      await createRoute({ name: 'Old Mumbai–Pune highway' });
+      await createRoute({
+        name: 'Chikmagalur loop',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [75.7747, 13.3161],
+            [75.7202, 13.39],
+          ],
+        },
+      });
+
+      const response = await http()
+        .get('/api/v1/routes')
+        .query({ bbox: '73.3,18.3,74.0,18.9' });
+
+      expect(response.status).toBe(200);
+      const body = routesContract.list.responses[200].parse(response.body);
+      expect(names(body)).toEqual(['Old Mumbai–Pune highway']);
+      expect(body.meta.total).toBe(1);
+    });
+
+    it('rejects a malformed bbox with 400', async () => {
+      const response = await http()
+        .get('/api/v1/routes')
+        .query({ bbox: '73.3,18.3,74.0' });
+
+      expect(response.status).toBe(400);
+      expect(
+        routesContract.list.responses[400].parse(response.body).error.code,
+      ).toBe('BAD_REQUEST');
+    });
+
     it('keeps only routes carrying every requested tag', async () => {
       const tamhini = await createRoute({ name: 'Tamhini Ghat' });
       await tagRoute(
