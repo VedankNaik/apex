@@ -40,6 +40,7 @@ export class RoutesService {
       routes,
       query.bbox && intersectsBbox(routes.geometry, query.bbox),
       query.tags && this.carriesAllTags(query.tags),
+      query.contributorId ? eq(routes.userId, query.contributorId) : undefined,
     );
 
     const [rows, [{ total }]] = await Promise.all([

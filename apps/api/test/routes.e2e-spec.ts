@@ -191,6 +191,26 @@ describe('Routes', () => {
       ).toBe('BAD_REQUEST');
     });
 
+    it("keeps only one contributor's routes with contributorId", async () => {
+      await createRoute({ name: 'Amboli Ghat' });
+      const [other] = await ctx.db
+        .insert(users)
+        .values({
+          googleId: 'google-other',
+          name: 'Kabir Shah',
+          email: 'kabir@example.com',
+        })
+        .returning();
+      await createRoute({ name: 'Malshej Ghat', userId: other.id });
+
+      const response = await http()
+        .get('/api/v1/routes')
+        .query({ contributorId: other.id });
+
+      const body = routesContract.list.responses[200].parse(response.body);
+      expect(names(body)).toEqual(['Malshej Ghat']);
+    });
+
     it('keeps only routes carrying every requested tag', async () => {
       const tamhini = await createRoute({ name: 'Tamhini Ghat' });
       await tagRoute(
