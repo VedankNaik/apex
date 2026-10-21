@@ -157,7 +157,7 @@ describe('Routes', () => {
       expect(body.meta.total).toBe(1);
     });
 
-    it('keeps only routes inside the bbox viewport', async () => {
+    it('keeps only routes overlapping the bbox viewport', async () => {
       await createRoute({ name: 'Old Mumbai–Pune highway' });
       await createRoute({
         name: 'Chikmagalur loop',
@@ -305,12 +305,18 @@ describe('Routes', () => {
       const response = await http().get(`/api/v1/routes/${route.id}`);
 
       expect(response.status).toBe(404);
+      expect(
+        routesContract.get.responses[404].parse(response.body).error.code,
+      ).toBe('NOT_FOUND');
     });
 
     it('rejects an id that is not a UUID with 400', async () => {
       const response = await http().get('/api/v1/routes/not-a-uuid');
 
       expect(response.status).toBe(400);
+      expect(
+        routesContract.get.responses[400].parse(response.body).error.code,
+      ).toBe('BAD_REQUEST');
     });
   });
 });
