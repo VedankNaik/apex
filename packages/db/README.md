@@ -17,9 +17,10 @@ PostgreSQL/PostGIS goes through this package.
 | `sql/`                   | Hand-written SQL folded into the first migration (see below).                  |
 
 Tests import source through the `@db/*` alias (`@db/schema`, `@db/query`), never
-`../src`. It is declared twice — `paths` in `tsconfig.json` for the compiler and
-`resolve.alias` in `vitest.config.mts` for the runtime — so both must be updated
-together.
+`../src`. Source files that cross folders use it too. It is declared twice —
+`paths` in `tsconfig.json` for the compiler and `resolve.alias` in
+`vitest.config.mts` for the runtime — so both must be updated together. The
+build runs `tsc-alias` to rewrite it to relative paths in `dist/`.
 
 ## Soft deletes
 

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '@db/client';
 import { tagCategories, tagValues } from '@db/schema';
-import { tagTaxonomy, type TagCategoryDefinition } from './tag-taxonomy';
+import { tagTaxonomy } from './tag-taxonomy';
 
 /**
  * Writes the taxonomy into `tag_categories` and `tag_values`. Idempotent: rows
@@ -9,18 +9,15 @@ import { tagTaxonomy, type TagCategoryDefinition } from './tag-taxonomy';
  * at — survive a re-run. A value dropped from the definition is left alone
  * rather than deleted, since routes may still carry it.
  */
-export async function seedTagTaxonomy(
-  db: Database,
-  taxonomy: readonly TagCategoryDefinition[] = tagTaxonomy,
-): Promise<void> {
+export async function seedTagTaxonomy(db: Database): Promise<void> {
   await db.transaction(async (tx) => {
-    for (const [categoryIndex, category] of taxonomy.entries()) {
+    for (const [categoryIndex, category] of tagTaxonomy.entries()) {
       const [{ id: categoryId }] = await tx
         .insert(tagCategories)
         .values({ name: category.name, slug: category.slug, sortOrder: categoryIndex })
         .onConflictDoUpdate({
           target: tagCategories.slug,
-          set: { name: category.name, sortOrder: categoryIndex },
+          set: { name: sql`excluded.name`, sortOrder: sql`excluded.sort_order` },
         })
         .returning({ id: tagCategories.id });
 

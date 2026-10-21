@@ -4,7 +4,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from 'dotenv';
-import db from '../dist/index.js';
+import apexDb from '../dist/index.js';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -14,10 +14,10 @@ config({ path: join(repoRoot, '.env'), quiet: true });
 // Same fallback as drizzle.config.ts, so `db:migrate` and `db:seed` hit the same database.
 const url = process.env.DATABASE_URL ?? 'postgresql://apex:apex@localhost:5432/apex';
 
-const pool = db.createPool(url, { min: 1, max: 1 });
+const pool = apexDb.createPool(url, { min: 1, max: 1 });
 try {
-  await db.seedTagTaxonomy(db.createDatabase(pool));
-  console.log(`Seeded ${db.tagTaxonomy.length} tag categories.`);
+  await apexDb.seedTagTaxonomy(apexDb.createDatabase(pool));
+  console.log(`Seeded ${apexDb.tagTaxonomy.length} tag categories.`);
 } finally {
   await pool.end();
 }

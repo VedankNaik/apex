@@ -1,3 +1,9 @@
+export interface TagCategoryDefinition {
+  name: string;
+  slug: string;
+  values: readonly { label: string; slug: string }[];
+}
+
 /**
  * The v1 tag taxonomy (GLOSSARY.md → Tag Taxonomy). Static: there is no admin
  * UI, so changing a tag means editing this file and re-running the seed.
@@ -90,9 +96,3 @@ export const tagTaxonomy = [
     ],
   },
 ] as const satisfies readonly TagCategoryDefinition[];
-
-export interface TagCategoryDefinition {
-  name: string;
-  slug: string;
-  values: readonly { label: string; slug: string }[];
-}
