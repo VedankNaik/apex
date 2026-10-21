@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { asc, count, desc, eq, inArray } from 'drizzle-orm';
+import {
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  type SQL,
+} from 'drizzle-orm';
 import {
   routes,
   routeTags,
@@ -25,7 +33,10 @@ export class RoutesService {
   async list(
     query: ListRoutesQuery,
   ): Promise<{ data: Route[]; meta: PaginationMeta }> {
-    const where = withoutDeleted(routes);
+    const where = withoutDeleted(
+      routes,
+      query.tags && this.carriesAllTags(query.tags),
+    );
 
     const [rows, [{ total }]] = await Promise.all([
       this.db
@@ -59,6 +70,24 @@ export class RoutesService {
       })),
       meta: { total, limit: query.limit, offset: query.offset },
     };
+  }
+
+  /**
+   * Routes tagged with every slug. Counts distinct slugs rather than tags, since
+   * a slug like `moderate` names a value in more than one category.
+   */
+  private carriesAllTags(slugs: string[]): SQL {
+    const unique = [...new Set(slugs)];
+    return inArray(
+      routes.id,
+      this.db
+        .select({ routeId: routeTags.routeId })
+        .from(routeTags)
+        .innerJoin(tagValues, eq(tagValues.id, routeTags.tagValueId))
+        .where(inArray(tagValues.slug, unique))
+        .groupBy(routeTags.routeId)
+        .having(eq(countDistinct(tagValues.slug), unique.length)),
+    );
   }
 
   /** Each route's tags, in taxonomy display order. */

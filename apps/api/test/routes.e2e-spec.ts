@@ -1,5 +1,15 @@
 import request from 'supertest';
-import { routes, users, type LineStringGeoJson, type NewRoute } from '@apex/db';
+import { and, eq } from 'drizzle-orm';
+import {
+  routes,
+  routeTags,
+  seedTagTaxonomy,
+  tagCategories,
+  tagValues,
+  users,
+  type LineStringGeoJson,
+  type NewRoute,
+} from '@apex/db';
 import { routesContract } from '@apex/contracts';
 import {
   createTestApp,
@@ -31,6 +41,7 @@ describe('Routes', () => {
 
   beforeEach(async () => {
     await resetDatabase(ctx.db);
+    await seedTagTaxonomy(ctx.db);
     const [rider] = await ctx.db
       .insert(users)
       .values({
@@ -58,6 +69,24 @@ describe('Routes', () => {
       .returning();
     return route;
   }
+
+  /** Applies seeded tags, each named `category/value` since value slugs repeat across categories. */
+  async function tagRoute(routeId: string, ...tags: string[]) {
+    for (const tag of tags) {
+      const [categorySlug, slug] = tag.split('/');
+      const [value] = await ctx.db
+        .select({ id: tagValues.id })
+        .from(tagValues)
+        .innerJoin(tagCategories, eq(tagCategories.id, tagValues.categoryId))
+        .where(
+          and(eq(tagCategories.slug, categorySlug), eq(tagValues.slug, slug)),
+        );
+      await ctx.db.insert(routeTags).values({ routeId, tagValueId: value.id });
+    }
+  }
+
+  const names = (body: { data: { name: string }[] }) =>
+    body.data.map((route) => route.name);
 
   const http = () => request(ctx.app.getHttpServer());
 
@@ -91,6 +120,39 @@ describe('Routes', () => {
           avatarUrl: 'https://avatars.test/asha.png',
         },
       });
+    });
+
+    it('keeps only routes carrying every requested tag', async () => {
+      const tamhini = await createRoute({ name: 'Tamhini Ghat' });
+      await tagRoute(
+        tamhini.id,
+        'road-type/ghat-road',
+        'twistiness/very-twisty',
+      );
+      const varandha = await createRoute({ name: 'Varandha Ghat' });
+      await tagRoute(varandha.id, 'road-type/ghat-road');
+      await createRoute({ name: 'Expressway' });
+
+      const response = await http()
+        .get('/api/v1/routes')
+        .query('tags=ghat-road&tags=very-twisty');
+
+      expect(response.status).toBe(200);
+      const body = routesContract.list.responses[200].parse(response.body);
+      expect(names(body)).toEqual(['Tamhini Ghat']);
+      expect(body.meta.total).toBe(1);
+      expect(body.data[0].tags).toEqual([
+        expect.objectContaining({
+          label: 'Ghat road',
+          slug: 'ghat-road',
+          categorySlug: 'road-type',
+        }),
+        expect.objectContaining({
+          label: 'Very twisty',
+          slug: 'very-twisty',
+          categorySlug: 'twistiness',
+        }),
+      ]);
     });
   });
 });
