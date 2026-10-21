@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { LoggerModule } from 'nestjs-pino';
 import { APP_FILTER } from '@nestjs/core';
+import { TsRestModule } from '@ts-rest/nest';
 import { AuthModule } from './auth/auth.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { DatabaseModule } from './database/database.module';
@@ -38,6 +39,10 @@ import { TagsModule } from './tags/tags.module';
         autoLogging: true,
       },
     }),
+
+    // Handlers are bound to the shared contract (ADR-0005). Responses are
+    // checked against it too, so a handler can't drift from what clients expect.
+    TsRestModule.register({ isGlobal: true, validateResponses: true }),
 
     DatabaseModule,
     AuthModule,
