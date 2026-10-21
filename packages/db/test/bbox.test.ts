@@ -55,9 +55,7 @@ function inlineParams(text: string, params: unknown[]): string {
 }
 
 describe('bounding box queries', () => {
-  // `&&` compares bounding boxes, so a match means "could be in view", not
-  // "provably crosses the box". The map only needs the former.
-  it('returns routes whose extent overlaps the box, and nothing outside it', async () => {
+  it('returns routes crossing the box, and nothing outside it', async () => {
     const found = await db
       .select({ name: routes.name })
       .from(routes)

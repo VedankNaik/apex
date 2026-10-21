@@ -10,9 +10,11 @@ export type BoundingBox = {
 };
 
 /**
- * `WHERE` fragment matching geometries that overlap the box. Uses the `&&`
- * bounding-box operator, which is what the GIST index on the column answers.
+ * `WHERE` fragment matching geometries that cross the box. `ST_Intersects`
+ * applies the `&&` bounding-box check first, so the GIST index on the column
+ * still narrows the candidates before the exact test drops lines that only
+ * pass near the box.
  */
 export function intersectsBbox(column: PgColumn, bbox: BoundingBox): SQL {
-  return sql`${column} && ST_MakeEnvelope(${bbox.minLon}, ${bbox.minLat}, ${bbox.maxLon}, ${bbox.maxLat}, 4326)`;
+  return sql`ST_Intersects(${column}, ST_MakeEnvelope(${bbox.minLon}, ${bbox.minLat}, ${bbox.maxLon}, ${bbox.maxLat}, 4326))`;
 }

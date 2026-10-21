@@ -157,7 +157,7 @@ describe('Routes', () => {
       expect(body.meta.total).toBe(1);
     });
 
-    it('keeps only routes overlapping the bbox viewport', async () => {
+    it('keeps only routes crossing the bbox viewport', async () => {
       await createRoute({ name: 'Old Mumbai–Pune highway' });
       await createRoute({
         name: 'Chikmagalur loop',
@@ -178,6 +178,26 @@ describe('Routes', () => {
       const body = routesContract.list.responses[200].parse(response.body);
       expect(names(body)).toEqual(['Old Mumbai–Pune highway']);
       expect(body.meta.total).toBe(1);
+    });
+
+    it('leaves out routes whose extent covers the bbox but whose line misses it', async () => {
+      await createRoute({
+        name: 'Diagonal past the viewport',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [72.0, 18.0],
+            [75.0, 21.0],
+          ],
+        },
+      });
+
+      const response = await http()
+        .get('/api/v1/routes')
+        .query({ bbox: '73.3,18.3,74.0,18.9' });
+
+      const body = routesContract.list.responses[200].parse(response.body);
+      expect(names(body)).toEqual([]);
     });
 
     it('rejects a malformed bbox with 400', async () => {
