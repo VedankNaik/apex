@@ -8,4 +8,4 @@ Issues live in GitHub Issues on [VedankNaik/apex](https://github.com/VedankNaik/
 
 ### Domain docs
 
-Single-context repo — one `CONTEXT.md` at the root, ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+Single-context repo — one `GLOSSARY.md` at the root, ADRs in `docs/adr/`. See `docs/agents/domain.md`.

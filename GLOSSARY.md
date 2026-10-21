@@ -1,4 +1,4 @@
-# CONTEXT.md — Apex
+# GLOSSARY.md — Apex
 
 **Apex** is a motorcycle route discovery and community platform for India. Riders find great riding roads, share their own, and connect with other riders. Motorcycle-only — not mixed with hikers or cyclists.
 
@@ -36,16 +36,16 @@ GitHub: [VedankNaik/apex](https://github.com/VedankNaik/apex)
 
 Tags a contributor applies when uploading a route. All categories are optional.
 
-| Category | Values |
-|----------|--------|
-| **Road type** | NH, State Highway, District road, Ghat road, Forest road |
-| **Surface** | Excellent tarmac, Good tarmac, Patchy, Gravel/dirt |
-| **Scenery** | Ghats/hills, Coastal, Forest, Desert, Plains, Waterfalls |
-| **Traffic** | Very low, Low, Moderate, High |
-| **Twistiness** | Straight, Some curves, Twisty, Very twisty |
-| **Fuel stops** | Plentiful (<20km), Moderate (~50km), Sparse (plan ahead) |
-| **Best season** | Year-round, Winter, Post-monsoon, Avoid monsoon |
-| **Difficulty** | Beginner, Moderate, Challenging, Expert |
+| Category        | Values                                                   |
+| --------------- | -------------------------------------------------------- |
+| **Road type**   | NH, State Highway, District road, Ghat road, Forest road |
+| **Surface**     | Excellent tarmac, Good tarmac, Patchy, Gravel/dirt       |
+| **Scenery**     | Ghats/hills, Coastal, Forest, Desert, Plains, Waterfalls |
+| **Traffic**     | Very low, Low, Moderate, High                            |
+| **Twistiness**  | Straight, Some curves, Twisty, Very twisty               |
+| **Fuel stops**  | Plentiful (<20km), Moderate (~50km), Sparse (plan ahead) |
+| **Best season** | Year-round, Winter, Post-monsoon, Avoid monsoon          |
+| **Difficulty**  | Beginner, Moderate, Challenging, Expert                  |
 
 ---
 
@@ -57,7 +57,7 @@ Wikiloc and similar tools exist but mix motorcycle routes with hiking, cycling, 
 
 ## User Roles
 
-| Role | Can do |
-|------|--------|
-| Anonymous rider | Browse map, view route detail, download GPX |
-| Contributor (logged in) | Everything above + upload routes, add tags |
+| Role                    | Can do                                      |
+| ----------------------- | ------------------------------------------- |
+| Anonymous rider         | Browse map, view route detail, download GPX |
+| Contributor (logged in) | Everything above + upload routes, add tags  |

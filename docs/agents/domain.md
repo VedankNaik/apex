@@ -2,7 +2,7 @@
 
 ## Before exploring, read these
 
-- **`CONTEXT.md`** at the repo root — domain glossary, tag taxonomy, user roles
+- **`GLOSSARY.md`** at the repo root — domain glossary, tag taxonomy, user roles
 - **`docs/adr/`** — read ADRs that touch the area you're about to work in
 
 If these files don't exist, proceed silently.
@@ -13,7 +13,7 @@ Single-context repo:
 
 ```
 /
-├── CONTEXT.md
+├── GLOSSARY.md
 ├── docs/adr/
 │   ├── 0001-tech-stack.md
 │   ├── 0002-auth-model.md
@@ -23,7 +23,7 @@ Single-context repo:
 
 ## Use the glossary's vocabulary
 
-When naming things (issues, refactor proposals, test names), use terms as defined in `CONTEXT.md`. Don't drift to synonyms the glossary explicitly avoids.
+When naming things (issues, refactor proposals, test names), use terms as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
 
 ## Flag ADR conflicts
 
