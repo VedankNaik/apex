@@ -1,20 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
-  and,
   asc,
   count,
   countDistinct,
   desc,
   eq,
   inArray,
-  or,
   type SQL,
 } from 'drizzle-orm';
 import {
@@ -45,6 +42,7 @@ import {
   type RouteCreatedEvent,
   type RouteDeletedEvent,
 } from './routes.events';
+import { resolveTagRefs } from './tag-refs';
 
 @Injectable()
 export class RoutesService {
@@ -101,7 +99,7 @@ export class RoutesService {
     file: Buffer,
   ): Promise<Route> {
     const { geometry, distanceKm, elevationGainM } = parseGpx(file);
-    const tagValueIds = await this.resolveTagRefs(metadata.tags);
+    const tagValueIds = await resolveTagRefs(this.db, metadata.tags);
 
     // Minted here so the stored object can be keyed by the route it belongs to.
     const id = randomUUID();
@@ -168,41 +166,6 @@ export class RoutesService {
       routeId: id,
       contributorId,
     } satisfies RouteDeletedEvent);
-  }
-
-  /** `category/value` references to tag value ids; 400 naming any that don't exist. */
-  private async resolveTagRefs(refs: string[]): Promise<string[]> {
-    const unique = [...new Set(refs)];
-    if (unique.length === 0) return [];
-
-    const rows = await this.db
-      .select({
-        id: tagValues.id,
-        slug: tagValues.slug,
-        categorySlug: tagCategories.slug,
-      })
-      .from(tagValues)
-      .innerJoin(tagCategories, eq(tagCategories.id, tagValues.categoryId))
-      .where(
-        or(
-          ...unique.map((ref) => {
-            const [categorySlug, slug] = ref.split('/');
-            return and(
-              eq(tagCategories.slug, categorySlug),
-              eq(tagValues.slug, slug),
-            );
-          }),
-        ),
-      );
-
-    const idsByRef = new Map(
-      rows.map((row) => [`${row.categorySlug}/${row.slug}`, row.id]),
-    );
-    const unknown = unique.filter((ref) => !idsByRef.has(ref));
-    if (unknown.length > 0) {
-      throw new BadRequestException(`Unknown tags: ${unknown.join(', ')}`);
-    }
-    return unique.map((ref) => idsByRef.get(ref) as string);
   }
 
   private selectRoutes(where: SQL) {
