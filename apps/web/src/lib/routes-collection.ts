@@ -51,13 +51,20 @@ export function visibleRoutesQuery(collection: RoutesCollection, filters: RouteF
  * That one is drawn off-screen, which costs nothing visible.
  */
 function overlapsViewport(route: Route, bbox: BoundingBox): boolean {
-  const lons = route.geometry.coordinates.map(([lon]) => lon);
-  const lats = route.geometry.coordinates.map(([, lat]) => lat);
+  // A loop, not `Math.min(...coords)`: a long GPX track can exceed the spread
+  // argument limit.
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  for (const [lon, lat] of route.geometry.coordinates) {
+    minLon = Math.min(minLon, lon);
+    minLat = Math.min(minLat, lat);
+    maxLon = Math.max(maxLon, lon);
+    maxLat = Math.max(maxLat, lat);
+  }
   return (
-    Math.min(...lons) <= bbox.maxLon &&
-    Math.max(...lons) >= bbox.minLon &&
-    Math.min(...lats) <= bbox.maxLat &&
-    Math.max(...lats) >= bbox.minLat
+    minLon <= bbox.maxLon && maxLon >= bbox.minLon && minLat <= bbox.maxLat && maxLat >= bbox.minLat
   );
 }
 
