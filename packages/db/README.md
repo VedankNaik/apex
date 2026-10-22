@@ -53,6 +53,13 @@ re-running it after editing a label or reordering values keeps every id that
 `route_tags` points at. Removing a value from the definition does not delete
 its row.
 
+To also load the cold-start routes, run `pnpm seed` from the repo root. It
+lives in `apps/api` (`src/seed/`) because it reuses the upload path's GPX
+parsing and storage, writes the taxonomy too, and is just as safe to re-run:
+each route's id is derived from its slug. Its GPX files are routed over
+OpenStreetMap data (© OpenStreetMap contributors, ODbL) by
+`apps/api/scripts/build-seed-gpx.mjs`.
+
 ## Regenerating migrations
 
 Drizzle-kit does not know about PostGIS or triggers, so two hand-written files in
