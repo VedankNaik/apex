@@ -113,10 +113,18 @@ describe('uploadRouteMetadataSchema', () => {
     });
   });
 
-  it('normalises a single tag slug into an array', () => {
-    expect(uploadRouteMetadataSchema.parse({ name: 'Tamhini', tags: 'ghat-road' })).toMatchObject({
-      tags: ['ghat-road'],
+  it('normalises a single tag into an array', () => {
+    expect(
+      uploadRouteMetadataSchema.parse({ name: 'Tamhini', tags: 'road-type/ghat-road' }),
+    ).toMatchObject({
+      tags: ['road-type/ghat-road'],
     });
+  });
+
+  it('rejects a bare value slug, since `moderate` names a value in several categories', () => {
+    expect(
+      uploadRouteMetadataSchema.safeParse({ name: 'Tamhini', tags: ['moderate'] }).success,
+    ).toBe(false);
   });
 
   it('rejects a blank name', () => {

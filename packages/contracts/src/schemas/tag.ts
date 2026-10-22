@@ -24,6 +24,18 @@ export const routeTagSchema = tagValueSchema.extend({
   categorySlug: slugSchema,
 });
 
+/**
+ * A tag picked by `category-slug/value-slug`, e.g. `traffic/moderate`. A bare
+ * value slug is not enough to pick a tag: `moderate` names a value under Traffic,
+ * Fuel stops and Difficulty alike.
+ */
+export const tagRefSchema = z
+  .string()
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Expected a "category-slug/value-slug" tag reference',
+  );
+
 export type TagValue = z.infer<typeof tagValueSchema>;
 export type TagCategory = z.infer<typeof tagCategorySchema>;
 export type RouteTag = z.infer<typeof routeTagSchema>;

@@ -7,7 +7,7 @@ import {
   uuidSchema,
 } from './common';
 import { lineStringSchema } from './geometry';
-import { routeTagSchema } from './tag';
+import { routeTagSchema, tagRefSchema } from './tag';
 import { contributorSchema } from './user';
 
 export const DEFAULT_PAGE_SIZE = 50;
@@ -63,7 +63,8 @@ export type ListRoutesQuery = z.infer<typeof listRoutesQuerySchema>;
 export const uploadRouteMetadataSchema = z.object({
   name: z.string().trim().min(1).max(MAX_ROUTE_NAME_LENGTH),
   description: z.string().trim().max(MAX_ROUTE_DESCRIPTION_LENGTH).optional(),
-  tags: stringListParam(slugSchema).default([]),
+  /** `category-slug/value-slug` references — see `tagRefSchema`. */
+  tags: stringListParam(tagRefSchema).default([]),
 });
 
 export type UploadRouteMetadata = z.infer<typeof uploadRouteMetadataSchema>;
