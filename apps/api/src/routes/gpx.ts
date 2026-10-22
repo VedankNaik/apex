@@ -1,6 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { gpx } from '@tmcw/togeojson';
 import { DOMParser } from '@xmldom/xmldom';
+import { positionSchema } from '@apex/contracts';
 import type { LineStringGeoJson } from '@apex/db';
 
 /** Mean Earth radius — the sphere the haversine distance is measured on. */
@@ -32,7 +33,10 @@ export function parseGpx(file: Buffer): ParsedGpx {
     );
   }
 
-  const invalid = points.find(([lon, lat]) => !isValidPosition(lon, lat));
+  // The contract's own bounds, so upload and response can't disagree on range.
+  const invalid = points.find(
+    ([lon, lat]) => !positionSchema.safeParse([lon, lat]).success,
+  );
   if (invalid) {
     throw new UnprocessableEntityException(
       `GPX point out of range: lon ${invalid[0]}, lat ${invalid[1]}`,
@@ -71,17 +75,6 @@ function readSegments(file: Buffer): Position[][] {
     if (geometry?.type === 'MultiLineString') return geometry.coordinates;
     return [];
   });
-}
-
-function isValidPosition(lon: number, lat: number): boolean {
-  return (
-    Number.isFinite(lon) &&
-    Number.isFinite(lat) &&
-    lon >= -180 &&
-    lon <= 180 &&
-    lat >= -90 &&
-    lat <= 90
-  );
 }
 
 function segmentDistanceKm(segment: Position[]): number {

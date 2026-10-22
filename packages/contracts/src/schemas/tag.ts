@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { slugSchema, uuidSchema } from './common';
+import { SLUG_PATTERN, slugSchema, uuidSchema } from './common';
 
 /** A selectable value within a category — "Ghat road", "Very twisty". */
 export const tagValueSchema = z.object({
@@ -32,7 +32,7 @@ export const routeTagSchema = tagValueSchema.extend({
 export const tagRefSchema = z
   .string()
   .regex(
-    /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    new RegExp(`^${SLUG_PATTERN}/${SLUG_PATTERN}$`),
     'Expected a "category-slug/value-slug" tag reference',
   );
 

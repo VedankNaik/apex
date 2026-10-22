@@ -3,11 +3,14 @@ import { z } from 'zod';
 /** Every resource id in Apex is a UUID — see the shared base columns in `@apex/db`. */
 export const uuidSchema = z.string().uuid();
 
+/** Lowercase, hyphen-separated words — unanchored, so other patterns can embed it. */
+export const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
+
 /** A tag value's stable identifier, e.g. `ghat-road`. */
 export const slugSchema = z
   .string()
   .min(1)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Expected a lowercase, hyphen-separated slug');
+  .regex(new RegExp(`^${SLUG_PATTERN}$`), 'Expected a lowercase, hyphen-separated slug');
 
 export const longitudeSchema = z.number().min(-180).max(180);
 export const latitudeSchema = z.number().min(-90).max(90);

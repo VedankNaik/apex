@@ -90,9 +90,10 @@ export class RoutesService {
   }
 
   /**
-   * Publishes an uploaded GPX as a new route. Everything that can reject the
+   * Publishes an uploaded GPX as a new route. Every check that can reject the
    * upload runs before the file is stored, so a bad request leaves no orphan
-   * object behind.
+   * object behind. A database failure after the upload still can — v1 accepts
+   * that rather than adding a storage delete for a rare case.
    */
   async create(
     contributorId: string,
