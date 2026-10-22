@@ -9,13 +9,19 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // `@apex/contracts` is built as CommonJS for the API. Vite serves linked
+  // workspace packages as-is, so it must be pre-bundled to load in the browser.
+  optimizeDeps: {
+    include: ['@apex/contracts'],
+  },
   plugins: [
     react(),
     tailwindcss(),
     TanStackRouterVite(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      // Icons are generated from public/favicon.svg by `@vite-pwa/assets-generator --preset minimal-2023`.
+      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Apex — Motorcycle Routes',
         short_name: 'Apex',
@@ -25,13 +31,14 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         icons: [
+          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: 'pwa-512x512.png',
+            src: 'maskable-icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'maskable',
           },
         ],
       },

@@ -45,6 +45,11 @@ export function routesRequest(filters: RouteFilters) {
   return { queryKey: ['routes', query] as const, query };
 }
 
+/** The ref picking one tag, e.g. `road-type` + `ghat-road` → `road-type/ghat-road`. */
+export function tagRef(categorySlug: string, valueSlug: string): string {
+  return `${categorySlug}/${valueSlug}`;
+}
+
 /** `road-type/ghat-road` → `ghat-road`. */
 function valueSlug(tagRef: string): string {
   return tagRef.slice(tagRef.indexOf('/') + 1);

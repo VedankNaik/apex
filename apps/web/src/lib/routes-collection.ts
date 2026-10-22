@@ -4,7 +4,7 @@ import {
   type InitialQueryBuilder,
 } from '@tanstack/react-db';
 import type { BoundingBox, Route } from '@apex/contracts';
-import type { RouteFilters } from './routes-query';
+import { tagRef, type RouteFilters } from './routes-query';
 
 /**
  * Every route the map has fetched, keyed by id (ADR-0006). Each `GET /routes`
@@ -62,6 +62,6 @@ function overlapsViewport(route: Route, bbox: BoundingBox): boolean {
 }
 
 function carriesAllTags(route: Route, tagRefs: string[]): boolean {
-  const carried = new Set(route.tags.map((tag) => `${tag.categorySlug}/${tag.slug}`));
+  const carried = new Set(route.tags.map((tag) => tagRef(tag.categorySlug, tag.slug)));
   return tagRefs.every((ref) => carried.has(ref));
 }
