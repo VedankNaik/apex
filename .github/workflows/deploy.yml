@@ -1,8 +1,9 @@
 name: Deploy
 
+# Manual only until v1 is feature-complete and the Railway/Vercel secrets are
+# set. Restore `push: branches: [main]` to deploy on every merge.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy-api:
