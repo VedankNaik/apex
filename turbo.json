@@ -9,6 +9,11 @@
       "cache": false,
       "persistent": true
     },
+    "seed": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["DATABASE_URL", "NODE_ENV", "STORAGE_*"]
+    },
     "lint": {
       "outputs": []
     },
