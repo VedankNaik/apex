@@ -195,6 +195,33 @@ describe('POST /routes', () => {
     ).toBe('Expected a GPX file, got application/pdf');
   });
 
+  it('accepts GPX labelled application/octet-stream, as browsers send .gpx', async () => {
+    const response = await http()
+      .post('/api/v1/routes')
+      .set('Cookie', cookie)
+      .field('name', 'Tamhini Ghat')
+      .attach('gpx', Buffer.from(NORTHBOUND_GPX), {
+        filename: 'tamhini.gpx',
+        contentType: 'application/octet-stream',
+      });
+
+    expect(response.status).toBe(201);
+  });
+
+  it('rejects a non-GPX file labelled application/octet-stream with 422', async () => {
+    const response = await http()
+      .post('/api/v1/routes')
+      .set('Cookie', cookie)
+      .field('name', 'Tamhini Ghat')
+      .attach('gpx', Buffer.from('%PDF-1.7'), {
+        filename: 'tamhini.pdf',
+        contentType: 'application/octet-stream',
+      });
+
+    expect(response.status).toBe(422);
+    expect(storage.objects.size).toBe(0);
+  });
+
   it('rejects GPX that is not well-formed XML with 422', async () => {
     const response = await upload('<gpx><trk><trkseg><trkpt lat="18"');
 

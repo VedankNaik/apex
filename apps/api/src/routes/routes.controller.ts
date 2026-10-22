@@ -20,8 +20,17 @@ import { RoutesService } from './routes.service';
 /** Upload ceiling for a GPX file (ADR-0009). */
 const MAX_GPX_BYTES = 10 * 1024 * 1024;
 
-/** MIME types a GPX file may arrive as (ADR-0009). */
-const GPX_MIME_TYPES = new Set(['application/gpx+xml', 'text/xml']);
+/**
+ * MIME types a GPX file may arrive as (ADR-0009). Browsers don't know `.gpx`
+ * and label it `application/octet-stream`, so that's let through too — the
+ * label is client-claimed either way, and parsing is what rejects a non-GPX
+ * file.
+ */
+const GPX_MIME_TYPES = new Set([
+  'application/gpx+xml',
+  'text/xml',
+  'application/octet-stream',
+]);
 
 @Controller()
 export class RoutesController {
