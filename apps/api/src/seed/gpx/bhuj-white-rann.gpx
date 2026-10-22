@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Apex seed" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>bhuj-white-rann</name>
+    <copyright author="OpenStreetMap contributors">
+      <license>https://opendatacommons.org/licenses/odbl/</license>
+    </copyright>
+    <desc>Road geometry routed by OSRM over OpenStreetMap data; elevation from SRTM via OpenTopoData.</desc>
+  </metadata>
+  <trk>
+    <name>bhuj-white-rann</name>
+    <trkseg>
+      <trkpt lat="23.242058" lon="69.666863"><ele>103</ele></trkpt>
+      <trkpt lat="23.246364" lon="69.672371"><ele>103</ele></trkpt>
+      <trkpt lat="23.249373" lon="69.672308"><ele>102</ele></trkpt>
+      <trkpt lat="23.249562" lon="69.674030"><ele>100</ele></trkpt>
+      <trkpt lat="23.251591" lon="69.676267"><ele>99</ele></trkpt>
+      <trkpt lat="23.254156" lon="69.677311"><ele>98</ele></trkpt>
+      <trkpt lat="23.254517" lon="69.677325"><ele>97</ele></trkpt>
+      <trkpt lat="23.255816" lon="69.676295"><ele>96</ele></trkpt>
+      <trkpt lat="23.257278" lon="69.674648"><ele>95</ele></trkpt>
+      <trkpt lat="23.259715" lon="69.671452"><ele>94</ele></trkpt>
+      <trkpt lat="23.259889" lon="69.670083"><ele>93</ele></trkpt>
+      <trkpt lat="23.261136" lon="69.669878"><ele>92</ele></trkpt>
+      <trkpt lat="23.262790" lon="69.670092"><ele>90</ele></trkpt>
+      <trkpt lat="23.264499" lon="69.670579"><ele>89</ele></trkpt>
+      <trkpt lat="23.269644" lon="69.674885"><ele>88</ele></trkpt>
+      <trkpt lat="23.272343" lon="69.676396"><ele>85</ele></trkpt>
+      <trkpt lat="23.279036" lon="69.678896"><ele>83</ele></trkpt>
+      <trkpt lat="23.286632" lon="69.679457"><ele>81</ele></trkpt>
+      <trkpt lat="23.291249" lon="69.680269"><ele>78</ele></trkpt>
+      <trkpt lat="23.297842" lon="69.683863"><ele>75</ele></trkpt>
+      <trkpt lat="23.302412" lon="69.682447"><ele>72</ele></trkpt>
+      <trkpt lat="23.307896" lon="69.683347"><ele>68</ele></trkpt>
+      <trkpt lat="23.334925" lon="69.692642"><ele>63</ele></trkpt>
+      <trkpt lat="23.338427" lon="69.692403"><ele>59</ele></trkpt>
+      <trkpt lat="23.353582" lon="69.692958"><ele>56</ele></trkpt>
+      <trkpt lat="23.363934" lon="69.697310"><ele>54</ele></trkpt>
+      <trkpt lat="23.365081" lon="69.696990"><ele>52</ele></trkpt>
+      <trkpt lat="23.366587" lon="69.696042"><ele>51</ele></trkpt>
+      <trkpt lat="23.368245" lon="69.695897"><ele>48</ele></trkpt>
+      <trkpt lat="23.370048" lon="69.697452"><ele>46</ele></trkpt>
+      <trkpt lat="23.375774" lon="69.706065"><ele>43</ele></trkpt>
+      <trkpt lat="23.380669" lon="69.706740"><ele>41</ele></trkpt>
+      <trkpt lat="23.381760" lon="69.706278"><ele>39</ele></trkpt>
+      <trkpt lat="23.387381" lon="69.701114"><ele>38</ele></trkpt>
+      <trkpt lat="23.397554" lon="69.693912"><ele>32</ele></trkpt>
+      <trkpt lat="23.403666" lon="69.691399"><ele>27</ele></trkpt>
+      <trkpt lat="23.426967" lon="69.679424"><ele>21</ele></trkpt>
+      <trkpt lat="23.427605" lon="69.678286"><ele>14</ele></trkpt>
+      <trkpt lat="23.432230" lon="69.661598"><ele>9</ele></trkpt>
+      <trkpt lat="23.508473" lon="69.661660"><ele>8</ele></trkpt>
+      <trkpt lat="23.642489" lon="69.694358"><ele>7</ele></trkpt>
+      <trkpt lat="23.670899" lon="69.711117"><ele>6</ele></trkpt>
+      <trkpt lat="23.750207" lon="69.729699"><ele>9</ele></trkpt>
+      <trkpt lat="23.764171" lon="69.729031"><ele>11</ele></trkpt>
+      <trkpt lat="23.834462" lon="69.730534"><ele>13</ele></trkpt>
+      <trkpt lat="23.840775" lon="69.729060"><ele>14</ele></trkpt>
+      <trkpt lat="23.841642" lon="69.728341"><ele>16</ele></trkpt>
+      <trkpt lat="23.843911" lon="69.724282"><ele>14</ele></trkpt>
+      <trkpt lat="23.842995" lon="69.722771"><ele>13</ele></trkpt>
+      <trkpt lat="23.841670" lon="69.719341"><ele>10</ele></trkpt>
+      <trkpt lat="23.839068" lon="69.714747"><ele>8</ele></trkpt>
+      <trkpt lat="23.831963" lon="69.706732"><ele>6</ele></trkpt>
+      <trkpt lat="23.833578" lon="69.703361"><ele>5</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

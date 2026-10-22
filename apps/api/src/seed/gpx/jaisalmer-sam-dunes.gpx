@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Apex seed" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>jaisalmer-sam-dunes</name>
+    <copyright author="OpenStreetMap contributors">
+      <license>https://opendatacommons.org/licenses/odbl/</license>
+    </copyright>
+    <desc>Road geometry routed by OSRM over OpenStreetMap data; elevation from SRTM via OpenTopoData.</desc>
+  </metadata>
+  <trk>
+    <name>jaisalmer-sam-dunes</name>
+    <trkseg>
+      <trkpt lat="26.915708" lon="70.908332"><ele>244</ele></trkpt>
+      <trkpt lat="26.915719" lon="70.883729"><ele>247</ele></trkpt>
+      <trkpt lat="26.917002" lon="70.881547"><ele>250</ele></trkpt>
+      <trkpt lat="26.920991" lon="70.878797"><ele>254</ele></trkpt>
+      <trkpt lat="26.920683" lon="70.876960"><ele>258</ele></trkpt>
+      <trkpt lat="26.921154" lon="70.874525"><ele>261</ele></trkpt>
+      <trkpt lat="26.920374" lon="70.869437"><ele>259</ele></trkpt>
+      <trkpt lat="26.920128" lon="70.865019"><ele>258</ele></trkpt>
+      <trkpt lat="26.921673" lon="70.851688"><ele>253</ele></trkpt>
+      <trkpt lat="26.919272" lon="70.842639"><ele>242</ele></trkpt>
+      <trkpt lat="26.919812" lon="70.813156"><ele>229</ele></trkpt>
+      <trkpt lat="26.918483" lon="70.805898"><ele>220</ele></trkpt>
+      <trkpt lat="26.918963" lon="70.787433"><ele>213</ele></trkpt>
+      <trkpt lat="26.915161" lon="70.776546"><ele>209</ele></trkpt>
+      <trkpt lat="26.911258" lon="70.756992"><ele>209</ele></trkpt>
+      <trkpt lat="26.909339" lon="70.744154"><ele>209</ele></trkpt>
+      <trkpt lat="26.908260" lon="70.741242"><ele>206</ele></trkpt>
+      <trkpt lat="26.906693" lon="70.717668"><ele>201</ele></trkpt>
+      <trkpt lat="26.905476" lon="70.713180"><ele>196</ele></trkpt>
+      <trkpt lat="26.896227" lon="70.693603"><ele>194</ele></trkpt>
+      <trkpt lat="26.896207" lon="70.692728"><ele>196</ele></trkpt>
+      <trkpt lat="26.898050" lon="70.688038"><ele>196</ele></trkpt>
+      <trkpt lat="26.896784" lon="70.683790"><ele>197</ele></trkpt>
+      <trkpt lat="26.887851" lon="70.671752"><ele>195</ele></trkpt>
+      <trkpt lat="26.885791" lon="70.666786"><ele>194</ele></trkpt>
+      <trkpt lat="26.877434" lon="70.657173"><ele>193</ele></trkpt>
+      <trkpt lat="26.880205" lon="70.640650"><ele>193</ele></trkpt>
+      <trkpt lat="26.879032" lon="70.633816"><ele>193</ele></trkpt>
+      <trkpt lat="26.877909" lon="70.621144"><ele>196</ele></trkpt>
+      <trkpt lat="26.876814" lon="70.618607"><ele>196</ele></trkpt>
+      <trkpt lat="26.876677" lon="70.608068"><ele>195</ele></trkpt>
+      <trkpt lat="26.878269" lon="70.598028"><ele>198</ele></trkpt>
+      <trkpt lat="26.873307" lon="70.582829"><ele>202</ele></trkpt>
+      <trkpt lat="26.873004" lon="70.573250"><ele>204</ele></trkpt>
+      <trkpt lat="26.872394" lon="70.572102"><ele>208</ele></trkpt>
+      <trkpt lat="26.869682" lon="70.569003"><ele>210</ele></trkpt>
+      <trkpt lat="26.867386" lon="70.567917"><ele>208</ele></trkpt>
+      <trkpt lat="26.851164" lon="70.548067"><ele>205</ele></trkpt>
+      <trkpt lat="26.843333" lon="70.544286"><ele>200</ele></trkpt>
+      <trkpt lat="26.841910" lon="70.542800"><ele>197</ele></trkpt>
+      <trkpt lat="26.834387" lon="70.537582"><ele>194</ele></trkpt>
+      <trkpt lat="26.830575" lon="70.535724"><ele>193</ele></trkpt>
+      <trkpt lat="26.826269" lon="70.532108"><ele>193</ele></trkpt>
+      <trkpt lat="26.825542" lon="70.530411"><ele>192</ele></trkpt>
+      <trkpt lat="26.825217" lon="70.527299"><ele>190</ele></trkpt>
+      <trkpt lat="26.825647" lon="70.521073"><ele>187</ele></trkpt>
+      <trkpt lat="26.827987" lon="70.515959"><ele>185</ele></trkpt>
+      <trkpt lat="26.829548" lon="70.510181"><ele>182</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
