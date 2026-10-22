@@ -35,6 +35,7 @@ import type {
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 import { GpxStorage } from '@api/storage/gpx-storage';
+import { TagsService } from '@api/tags/tags.service';
 import { parseGpx } from './gpx';
 import {
   ROUTE_CREATED,
@@ -42,13 +43,13 @@ import {
   type RouteCreatedEvent,
   type RouteDeletedEvent,
 } from './routes.events';
-import { resolveTagRefs } from './tag-refs';
 
 @Injectable()
 export class RoutesService {
   constructor(
     @InjectDatabase() private readonly db: Database,
     private readonly storage: GpxStorage,
+    private readonly tags: TagsService,
     private readonly events: EventEmitter2,
   ) {}
 
@@ -99,7 +100,7 @@ export class RoutesService {
     file: Buffer,
   ): Promise<Route> {
     const { geometry, distanceKm, elevationGainM } = parseGpx(file);
-    const tagValueIds = await resolveTagRefs(this.db, metadata.tags);
+    const tagValueIds = await this.tags.resolveRefs(metadata.tags);
 
     // Minted here so the stored object can be keyed by the route it belongs to.
     const id = randomUUID();

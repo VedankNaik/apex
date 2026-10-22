@@ -13,8 +13,8 @@ import {
 } from '@apex/db';
 import { InjectDatabase } from '@api/database/database.module';
 import { parseGpx } from '@api/routes/gpx';
-import { resolveTagRefs } from '@api/routes/tag-refs';
 import { GpxStorage } from '@api/storage/gpx-storage';
+import { TagsService } from '@api/tags/tags.service';
 import { seedRoutes, type SeedRoute } from './seed-routes';
 
 /**
@@ -35,6 +35,7 @@ export class RouteSeeder {
   constructor(
     @InjectDatabase() private readonly db: Database,
     private readonly storage: GpxStorage,
+    private readonly tags: TagsService,
   ) {}
 
   /**
@@ -69,7 +70,7 @@ export class RouteSeeder {
   ): Promise<void> {
     const file = await readFile(join(__dirname, 'gpx', `${route.slug}.gpx`));
     const { geometry, distanceKm, elevationGainM } = parseGpx(file);
-    const tagValueIds = await resolveTagRefs(this.db, route.tags);
+    const tagValueIds = await this.tags.resolveRefs(route.tags);
 
     // Keyed like an upload, so the object sits where a contributor's would.
     const id = seedRouteId(route.slug);

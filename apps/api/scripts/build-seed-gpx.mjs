@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '../src/seed/gpx');
 
 /** `[lon, lat]` waypoints, start to finish. Vias pin OSRM to the road riders take. */
-const routes = {
+const waypointsBySlug = {
   'tamhini-ghat': [
     [73.7856, 18.5089], // Chandni Chowk, Pune
     [73.6797, 18.5122], // Pirangut
@@ -173,9 +173,9 @@ ${trkpts}
 `;
 }
 
-const slugs = process.argv.slice(2).length > 0 ? process.argv.slice(2) : Object.keys(routes);
+const slugs = process.argv.slice(2).length > 0 ? process.argv.slice(2) : Object.keys(waypointsBySlug);
 for (const slug of slugs) {
-  const waypoints = routes[slug];
+  const waypoints = waypointsBySlug[slug];
   if (!waypoints) throw new Error(`No waypoints for ${slug}`);
   const points = simplify(await roadGeometry(waypoints), SIMPLIFY_TOLERANCE);
   const heights = await elevations(points);
