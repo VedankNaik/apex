@@ -93,4 +93,13 @@ export class RoutesController {
       };
     });
   }
+
+  @TsRestHandler(contract.routes.delete)
+  @UseGuards(JwtAuthGuard)
+  delete(@CurrentUser() user: User) {
+    return tsRestHandler(contract.routes.delete, async ({ params }) => {
+      await this.routesService.delete(params.id, user.id);
+      return { status: 200, body: { data: { id: params.id } } };
+    });
+  }
 }

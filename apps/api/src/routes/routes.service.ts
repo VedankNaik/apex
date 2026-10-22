@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -38,7 +39,12 @@ import type {
 import { InjectDatabase } from '@api/database/database.module';
 import { GpxStorage } from '@api/storage/gpx-storage';
 import { parseGpx } from './gpx';
-import { ROUTE_CREATED, type RouteCreatedEvent } from './routes.events';
+import {
+  ROUTE_CREATED,
+  ROUTE_DELETED,
+  type RouteCreatedEvent,
+  type RouteDeletedEvent,
+} from './routes.events';
 
 @Injectable()
 export class RoutesService {
@@ -125,6 +131,42 @@ export class RoutesService {
       contributorId,
     } satisfies RouteCreatedEvent);
     return this.get(id);
+  }
+
+  /**
+   * Soft-deletes a route its contributor uploaded (ADR-0009). The ownership
+   * check rides on the `UPDATE` itself, so a concurrent delete can't slip
+   * between check and write; the follow-up read only picks 403 over 404.
+   */
+  async delete(id: string, contributorId: string): Promise<void> {
+    const deleted = await this.db
+      .update(routes)
+      .set({ deletedAt: new Date() })
+      .where(
+        withoutDeleted(
+          routes,
+          eq(routes.id, id),
+          eq(routes.userId, contributorId),
+        ),
+      )
+      .returning({ id: routes.id });
+
+    if (deleted.length === 0) {
+      const [live] = await this.db
+        .select({ id: routes.id })
+        .from(routes)
+        .where(withoutDeleted(routes, eq(routes.id, id)));
+      if (live)
+        throw new ForbiddenException(
+          'Only its contributor can delete this route',
+        );
+      throw new NotFoundException(`Route ${id} not found`);
+    }
+
+    this.events.emit(ROUTE_DELETED, {
+      routeId: id,
+      contributorId,
+    } satisfies RouteDeletedEvent);
   }
 
   /** `category/value` references to tag value ids; 400 naming any that don't exist. */
