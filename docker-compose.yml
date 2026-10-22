@@ -27,6 +27,20 @@ services:
     volumes:
       - minio_data:/data
 
+  # Creates the GPX bucket with anonymous read, so `routes.gpx_url` downloads
+  # without signing — the same as a public R2 bucket.
+  storage-init:
+    # minio/minio bundles `mc`; the standalone minio/mc image is no longer pullable.
+    image: minio/minio
+    depends_on:
+      - storage
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://storage:9000 minioadmin minioadmin; do sleep 1; done;
+      mc mb --ignore-existing local/apex-gpx;
+      mc anonymous set download local/apex-gpx;
+      "
+
 volumes:
   postgres_data:
   minio_data:

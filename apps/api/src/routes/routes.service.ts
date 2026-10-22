@@ -1,11 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  and,
   asc,
   count,
   countDistinct,
   desc,
   eq,
   inArray,
+  or,
   type SQL,
 } from 'drizzle-orm';
 import {
@@ -25,12 +33,20 @@ import type {
   PaginationMeta,
   Route,
   RouteTag,
+  UploadRouteMetadata,
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
+import { GpxStorage } from '@api/storage/gpx-storage';
+import { parseGpx } from './gpx';
+import { ROUTE_CREATED, type RouteCreatedEvent } from './routes.events';
 
 @Injectable()
 export class RoutesService {
-  constructor(@InjectDatabase() private readonly db: Database) {}
+  constructor(
+    @InjectDatabase() private readonly db: Database,
+    private readonly storage: GpxStorage,
+    private readonly events: EventEmitter2,
+  ) {}
 
   /** One page of live routes, newest first, with the total ignoring the page window. */
   async list(
@@ -65,6 +81,85 @@ export class RoutesService {
     const [route] = await this.toRoutes(rows);
     if (!route) throw new NotFoundException(`Route ${id} not found`);
     return route;
+  }
+
+  /**
+   * Publishes an uploaded GPX as a new route. Everything that can reject the
+   * upload runs before the file is stored, so a bad request leaves no orphan
+   * object behind.
+   */
+  async create(
+    contributorId: string,
+    metadata: UploadRouteMetadata,
+    file: Buffer,
+  ): Promise<Route> {
+    const { geometry, distanceKm, elevationGainM } = parseGpx(file);
+    const tagValueIds = await this.resolveTagRefs(metadata.tags);
+
+    // Minted here so the stored object can be keyed by the route it belongs to.
+    const id = randomUUID();
+    const gpxUrl = await this.storage.put(`routes/${id}.gpx`, file);
+
+    await this.db.transaction(async (tx) => {
+      await tx.insert(routes).values({
+        id,
+        userId: contributorId,
+        name: metadata.name,
+        description: metadata.description || null,
+        geometry,
+        distanceKm,
+        elevationGainM,
+        gpxUrl,
+      });
+      if (tagValueIds.length > 0) {
+        await tx
+          .insert(routeTags)
+          .values(
+            tagValueIds.map((tagValueId) => ({ routeId: id, tagValueId })),
+          );
+      }
+    });
+
+    this.events.emit(ROUTE_CREATED, {
+      routeId: id,
+      contributorId,
+    } satisfies RouteCreatedEvent);
+    return this.get(id);
+  }
+
+  /** `category/value` references to tag value ids; 400 naming any that don't exist. */
+  private async resolveTagRefs(refs: string[]): Promise<string[]> {
+    const unique = [...new Set(refs)];
+    if (unique.length === 0) return [];
+
+    const rows = await this.db
+      .select({
+        id: tagValues.id,
+        slug: tagValues.slug,
+        categorySlug: tagCategories.slug,
+      })
+      .from(tagValues)
+      .innerJoin(tagCategories, eq(tagCategories.id, tagValues.categoryId))
+      .where(
+        or(
+          ...unique.map((ref) => {
+            const [categorySlug, slug] = ref.split('/');
+            return and(
+              eq(tagCategories.slug, categorySlug),
+              eq(tagValues.slug, slug),
+            );
+          }),
+        ),
+      );
+
+    const idsByRef = new Map(
+      rows.map((row) => [`${row.categorySlug}/${row.slug}`, row.id]),
+    );
+    const unknown = unique.filter((ref) => !idsByRef.has(ref));
+    if (unknown.length > 0) {
+      throw new BadRequestException(`Unknown tags: ${unknown.join(', ')}`);
+    }
+    return unique.map((ref) => idsByRef.get(ref) as string);
   }
 
   private selectRoutes(where: SQL) {

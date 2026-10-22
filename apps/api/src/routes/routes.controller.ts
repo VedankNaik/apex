@@ -1,7 +1,27 @@
-import { Controller } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  UnprocessableEntityException,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
-import { contract } from '@apex/contracts';
+import {
+  contract,
+  uploadRouteMetadataSchema,
+  type User,
+} from '@apex/contracts';
+import { CurrentUser } from '@api/auth/current-user.decorator';
+import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RoutesService } from './routes.service';
+
+/** Upload ceiling for a GPX file (ADR-0009). */
+const MAX_GPX_BYTES = 10 * 1024 * 1024;
+
+/** MIME types a GPX file may arrive as (ADR-0009). */
+const GPX_MIME_TYPES = new Set(['application/gpx+xml', 'text/xml']);
 
 @Controller()
 export class RoutesController {
@@ -22,5 +42,55 @@ export class RoutesController {
       status: 200,
       body: { data: await this.routesService.get(params.id) },
     }));
+  }
+
+  /**
+   * The guard runs before Multer, so an anonymous upload is turned away before
+   * its body is read. Multer then stops reading at the size ceiling (413) and
+   * refuses a non-GPX MIME type (422) before any parsing starts.
+   */
+  @TsRestHandler(contract.routes.create)
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(
+    FileInterceptor('gpx', {
+      limits: { fileSize: MAX_GPX_BYTES, files: 1 },
+      fileFilter: (_req, file, accept) => {
+        if (GPX_MIME_TYPES.has(file.mimetype)) return accept(null, true);
+        accept(
+          new UnprocessableEntityException(
+            `Expected a GPX file, got ${file.mimetype}`,
+          ),
+          false,
+        );
+      },
+    }),
+  )
+  create(
+    @CurrentUser() user: User,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return tsRestHandler(contract.routes.create, async ({ body }) => {
+      if (!file) throw new BadRequestException('A GPX file is required');
+
+      const metadata = uploadRouteMetadataSchema.safeParse(body);
+      if (!metadata.success) {
+        throw new BadRequestException(
+          metadata.error.issues
+            .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+            .join(', '),
+        );
+      }
+
+      return {
+        status: 201,
+        body: {
+          data: await this.routesService.create(
+            user.id,
+            metadata.data,
+            file.buffer,
+          ),
+        },
+      };
+    });
   }
 }
