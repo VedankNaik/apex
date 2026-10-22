@@ -1,0 +1,51 @@
+import type { BoundingBox } from '@apex/contracts';
+
+/** What the map view filters routes by. */
+export interface RouteFilters {
+  /** The map viewport. */
+  bbox: BoundingBox;
+  /** Selected tags as `category-slug/value-slug` refs; a route must carry all of them. */
+  tagRefs: string[];
+}
+
+/**
+ * Grid the viewport snaps to — 0.01° is about a kilometre. Rounding outward keeps
+ * every visible route inside the box while letting small pans reuse a cached
+ * response instead of refetching.
+ */
+const BBOX_PRECISION = 100;
+
+/**
+ * Absorbs float error in the scaling, so an edge already on the grid (`16.06`,
+ * which scales to `1605.9999…`) is not pushed a cell outward.
+ */
+const GRID_EPSILON = 1e-6;
+
+const floorTo = (value: number) =>
+  Math.floor(value * BBOX_PRECISION + GRID_EPSILON) / BBOX_PRECISION;
+const ceilTo = (value: number) => Math.ceil(value * BBOX_PRECISION - GRID_EPSILON) / BBOX_PRECISION;
+
+const clamp = (value: number, limit: number) => Math.min(Math.max(value, -limit), limit);
+
+/** The `GET /routes` query for the current filters. */
+export function routesRequest(filters: RouteFilters) {
+  // A zoomed-out Leaflet viewport runs past ±180°/±90°, which the API rejects.
+  const minLon = clamp(floorTo(filters.bbox.minLon), 180);
+  const minLat = clamp(floorTo(filters.bbox.minLat), 90);
+  const maxLon = clamp(ceilTo(filters.bbox.maxLon), 180);
+  const maxLat = clamp(ceilTo(filters.bbox.maxLat), 90);
+  const bbox = [minLon, minLat, maxLon, maxLat].join(',');
+
+  // The API matches bare value slugs, so `traffic/moderate` and
+  // `difficulty/moderate` collapse into one `moderate`. The response is then a
+  // superset; the collection's live query narrows it back by category.
+  const tags = [...new Set(filters.tagRefs.map(valueSlug))].sort();
+
+  const query = { bbox, ...(tags.length > 0 && { tags }) };
+  return { queryKey: ['routes', query] as const, query };
+}
+
+/** `road-type/ghat-road` → `ghat-road`. */
+function valueSlug(tagRef: string): string {
+  return tagRef.slice(tagRef.indexOf('/') + 1);
+}
