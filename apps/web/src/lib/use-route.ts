@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError } from './api';
-import { routesCollection, upsertRoutes } from './routes-collection';
+import { upsertRoutes } from './routes-collection';
+import { routesCollection } from './routes-store';
 
 /** A 400 is a malformed id, which names no route any more than an unknown one. */
 const isNotFound = (error: unknown) =>

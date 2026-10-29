@@ -2,7 +2,8 @@ import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { useLiveQuery } from '@tanstack/react-db';
 import { MAX_PAGE_SIZE } from '@apex/contracts';
 import { api, ApiError } from './api';
-import { routesCollection, upsertRoutes, visibleRoutesQuery } from './routes-collection';
+import { upsertRoutes, visibleRoutesQuery } from './routes-collection';
+import { routesCollection } from './routes-store';
 import { routesRequest, type RouteFilters } from './routes-query';
 
 /**

@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api, ApiError } from './api';
 import { contributorRoutesKey, contributorRoutesQuery, nextPageOffset } from './contributor-routes';
-import { routesCollection, upsertRoutes } from './routes-collection';
+import { upsertRoutes } from './routes-collection';
+import { routesCollection } from './routes-store';
 
 /**
  * A contributor's uploads, newest first, a page at a time. Each page is merged

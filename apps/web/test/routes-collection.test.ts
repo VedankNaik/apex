@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
 import { createLiveQueryCollection } from '@tanstack/react-db';
 import type { Route, RouteTag } from '@apex/contracts';
-import { createRoutesCollection, upsertRoutes, visibleRoutesQuery } from '@/lib/routes-collection';
+import {
+  createRoutesCollection,
+  openRoutesCollection,
+  upsertRoutes,
+  visibleRoutesQuery,
+} from '@/lib/routes-collection';
 import type { RouteFilters } from '@/lib/routes-query';
 
 const GOA = { minLon: 73.6, minLat: 14.9, maxLon: 74.4, maxLat: 15.8 };
@@ -134,5 +140,42 @@ describe('routes collection', () => {
     expect(await visibleNames(collection, { bbox: GOA, tagRefs: [] })).toEqual([
       'Chorla Ghat via Jamboti',
     ]);
+  });
+});
+
+describe('routes collection stored in IndexedDB', () => {
+  it('still has fetched routes after the app is reopened', async () => {
+    const idbFactory = new IDBFactory();
+    const before = await openRoutesCollection({ idbFactory });
+    await upsertRoutes(before, [
+      route({ id: '00000000-0000-4000-8000-000000000001', name: 'Chorla Ghat' }),
+    ]);
+
+    const after = await openRoutesCollection({ idbFactory });
+
+    expect(await visibleNames(after, { bbox: GOA, tagRefs: [] })).toEqual(['Chorla Ghat']);
+  });
+
+  it('forgets routes not fetched for 30 days', async () => {
+    const idbFactory = new IDBFactory();
+    const fetchedAt = Date.parse('2026-10-01T00:00:00.000Z');
+    const before = await openRoutesCollection({ idbFactory, now: fetchedAt });
+    await upsertRoutes(
+      before,
+      [route({ id: '00000000-0000-4000-8000-000000000001', name: 'Chorla Ghat' })],
+      fetchedAt,
+    );
+    await upsertRoutes(
+      before,
+      [route({ id: '00000000-0000-4000-8000-000000000002', name: 'Anmod Ghat' })],
+      Date.parse('2026-10-20T00:00:00.000Z'),
+    );
+
+    const after = await openRoutesCollection({
+      idbFactory,
+      now: Date.parse('2026-11-01T00:00:00.000Z'),
+    });
+
+    expect(await visibleNames(after, { bbox: GOA, tagRefs: [] })).toEqual(['Anmod Ghat']);
   });
 });

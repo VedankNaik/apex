@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
-import { routesCollection, upsertRoutes } from './routes-collection';
+import { upsertRoutes } from './routes-collection';
+import { routesCollection } from './routes-store';
 import { uploadErrorMessage, uploadRouteFormData, type UploadRouteValues } from './upload-route';
 
 /**
