@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { ROUTE_COLOR } from '@/components/map/leaflet';
 import type { ProfilePoint } from '@/lib/elevation-profile';
+import { ROUTE_COLOR } from '@/lib/route-style';
 import { cn } from '@/lib/utils';
 
 export interface ElevationChartProps {

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { LineString } from '@apex/contracts';
-import { addOsmTiles, ROUTE_COLOR, toLatLngs } from './leaflet';
+import { ROUTE_COLOR } from '@/lib/route-style';
+import { addOsmTiles, toLatLngs } from './leaflet';
 
 export interface RoutePreviewMapProps {
   geometry: LineString;

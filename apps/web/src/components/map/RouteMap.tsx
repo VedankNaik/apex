@@ -3,7 +3,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { BoundingBox, LineString } from '@apex/contracts';
 import type { MapView } from '@/lib/map-view';
-import { addOsmTiles, ROUTE_COLOR, toLatLngs } from './leaflet';
+import { ROUTE_COLOR } from '@/lib/route-style';
+import { addOsmTiles, toLatLngs } from './leaflet';
 
 /** What the map needs to draw a route — nothing provider-specific. */
 export interface MapRoute {

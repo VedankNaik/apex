@@ -2,8 +2,6 @@ import L from 'leaflet';
 import type { LineString } from '@apex/contracts';
 import { MAX_ZOOM } from '@/lib/map-view';
 
-export const ROUTE_COLOR = '#2563eb';
-
 /** Lays the OpenStreetMap tiles every Apex map is drawn on. */
 export function addOsmTiles(map: L.Map): void {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
