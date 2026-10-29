@@ -20,7 +20,7 @@ services:
       POSTGRES_USER: apex
       POSTGRES_PASSWORD: apex
     ports:
-      - "5432:5432"
+      - '5432:5432'
 
   storage:
     image: minio/minio
@@ -29,8 +29,8 @@ services:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - '9000:9000'
+      - '9001:9001'
 ```
 
 ## Rationale
@@ -42,3 +42,7 @@ GPX files are small (tens of KB each). R2's 10GB free tier covers thousands of f
 - Supabase Storage (1GB free, less headroom)
 - Local filesystem on Railway (not persistent across deploys)
 - AWS S3 directly (requires AWS account; R2 is cheaper and egress-free)
+
+## Amendments
+
+- 2026-10-30: The web app fetches GPX files from storage so the service worker can cache them (ADR-0006). That is a cross-origin read, so the R2 bucket needs a CORS rule allowing `GET` from the app's origin. MinIO allows all origins by default. Without the rule, the download falls back to a plain link and isn't kept for offline use.

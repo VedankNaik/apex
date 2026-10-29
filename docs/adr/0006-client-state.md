@@ -28,3 +28,5 @@ OSM map tiles still cached via service worker (cache-first). App shell (HTML/JS/
 ## Amendments
 
 - 2026-10-29: Route upload is not optimistic (see Rationale). The upload form (#13) inserts the API's response into the routes collection instead.
+- 2026-10-30: The routes collection is stored in IndexedDB and opened before the app renders (#14). A route not fetched for 30 days is dropped when the app opens, so storage holds only what a rider has looked at recently. Where IndexedDB can't be opened, the collection falls back to memory.
+- 2026-10-30: GPX files are cached by the service worker, but only when a rider downloads one: the app fetches the file and saves it, rather than linking to it. A link to another origin doesn't go through the app's service worker.
