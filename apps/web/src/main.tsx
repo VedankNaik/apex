@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { routeTree } from './routeTree.gen';
+import { failedSignInLanding } from './lib/auth';
 import { initSentry } from './lib/sentry';
 import { initPostHog } from './lib/posthog';
 import './index.css';
@@ -17,9 +18,14 @@ const queryClient = new QueryClient({
   },
 });
 
+// Drop the API's failed-sign-in flag before the router reads the URL; the
+// notice it stands for is shown once, not on every refresh.
+const failedLanding = failedSignInLanding(window.location.href);
+if (failedLanding) window.history.replaceState(window.history.state, '', failedLanding);
+
 const router = createRouter({
   routeTree,
-  context: { queryClient },
+  context: { queryClient, signInFailed: failedLanding !== null },
 });
 
 declare module '@tanstack/react-router' {

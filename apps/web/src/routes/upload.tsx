@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { requireSignIn } from '@/lib/auth';
 
 export const Route = createFileRoute('/upload')({
+  beforeLoad: ({ context, location }) => requireSignIn(context.queryClient, location.href),
   component: Upload,
 });
 
