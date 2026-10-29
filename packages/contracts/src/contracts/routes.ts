@@ -46,6 +46,7 @@ export const routesContract = c.router({
     body: c.type<UploadRouteBody>(),
     responses: {
       201: dataEnvelope(routeSchema),
+      /** Invalid metadata, an unknown tag, or a category left without a tag. */
       400: errorBodySchema,
       401: errorBodySchema,
       /** GPX larger than the upload ceiling (ADR-0009). */

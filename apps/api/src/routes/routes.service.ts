@@ -102,6 +102,7 @@ export class RoutesService {
     const { geometry, distanceKm, elevationGainM, elevationsM } =
       parseGpx(file);
     const tagValueIds = await this.tags.resolveRefs(metadata.tags);
+    await this.tags.requireEveryCategory(metadata.tags);
 
     // Minted here so the stored object can be keyed by the route it belongs to.
     const id = randomUUID();

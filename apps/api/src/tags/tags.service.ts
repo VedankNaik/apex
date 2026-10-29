@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { and, asc, eq, or } from 'drizzle-orm';
 import { tagCategories, tagValues, type Database } from '@apex/db';
-import type { TagCategory } from '@apex/contracts';
+import { untaggedCategories, type TagCategory } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 
 @Injectable()
@@ -38,6 +38,16 @@ export class TagsService {
       }
     }
     return [...byCategory.values()];
+  }
+
+  /** 400 naming every category `refs` picks no tag in — an upload needs one in each. */
+  async requireEveryCategory(refs: string[]): Promise<void> {
+    const untagged = untaggedCategories(await this.listTaxonomy(), refs);
+    if (untagged.length > 0) {
+      throw new BadRequestException(
+        `Missing tags for: ${untagged.map((category) => category.name).join(', ')}`,
+      );
+    }
   }
 
   /** `category/value` references to tag value ids; 400 naming any that don't exist. */

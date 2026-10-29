@@ -10,15 +10,13 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import {
   contract,
+  MAX_GPX_BYTES,
   uploadRouteMetadataSchema,
   type User,
 } from '@apex/contracts';
 import { CurrentUser } from '@api/auth/current-user.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RoutesService } from './routes.service';
-
-/** Upload ceiling for a GPX file (ADR-0009). */
-const MAX_GPX_BYTES = 10 * 1024 * 1024;
 
 /**
  * MIME types a GPX file may arrive as (ADR-0009). Browsers don't know `.gpx`

@@ -27,6 +27,18 @@ const NORTHBOUND_GPX = `<?xml version="1.0" encoding="UTF-8"?>
   </trk>
 </gpx>`;
 
+/** One tag in each of the eight categories — the least an upload must carry. */
+const EVERY_CATEGORY = [
+  'road-type/ghat-road',
+  'surface/good-tarmac',
+  'scenery/waterfalls',
+  'traffic/moderate',
+  'twistiness/very-twisty',
+  'fuel-stops/moderate',
+  'best-season/post-monsoon',
+  'difficulty/challenging',
+];
+
 describe('POST /routes', () => {
   let ctx: TestContext;
   const storage = new FakeGpxStorage();
@@ -60,15 +72,19 @@ describe('POST /routes', () => {
 
   const http = () => request(ctx.app.getHttpServer());
 
-  function upload(gpx: string | Buffer = NORTHBOUND_GPX) {
-    return http()
+  function upload(
+    gpx: string | Buffer = NORTHBOUND_GPX,
+    tags: string[] = EVERY_CATEGORY,
+  ) {
+    const req = http()
       .post('/api/v1/routes')
       .set('Cookie', cookie)
-      .field('name', 'Tamhini Ghat')
-      .attach('gpx', Buffer.from(gpx), {
-        filename: 'tamhini.gpx',
-        contentType: 'application/gpx+xml',
-      });
+      .field('name', 'Tamhini Ghat');
+    for (const tag of tags) req.field('tags', tag);
+    return req.attach('gpx', Buffer.from(gpx), {
+      filename: 'tamhini.gpx',
+      contentType: 'application/gpx+xml',
+    });
   }
 
   it('creates the route with computed distance and elevation gain', async () => {
@@ -128,20 +144,52 @@ describe('POST /routes', () => {
     expect(storage.objects.get(key)?.toString()).toBe(NORTHBOUND_GPX);
   });
 
-  it('applies the chosen tags by category/value', async () => {
-    const response = await upload()
-      .field('tags', 'road-type/ghat-road')
-      .field('tags', 'traffic/moderate');
+  it('applies the chosen tags by category/value, in taxonomy order', async () => {
+    const response = await upload(NORTHBOUND_GPX, [
+      'difficulty/challenging',
+      ...EVERY_CATEGORY.slice(0, 7),
+      'road-type/forest-road',
+    ]);
 
     expect(response.status).toBe(201);
     const { data } = routesContract.create.responses[201].parse(response.body);
     expect(
       data.tags.map(({ categorySlug, slug }) => `${categorySlug}/${slug}`),
-    ).toEqual(['road-type/ghat-road', 'traffic/moderate']);
+    ).toEqual([
+      'road-type/ghat-road',
+      'road-type/forest-road',
+      'surface/good-tarmac',
+      'scenery/waterfalls',
+      'traffic/moderate',
+      'twistiness/very-twisty',
+      'fuel-stops/moderate',
+      'best-season/post-monsoon',
+      'difficulty/challenging',
+    ]);
+  });
+
+  it('rejects an upload missing a tag in some category with 400 and stores nothing', async () => {
+    const response = await upload(NORTHBOUND_GPX, [
+      'road-type/ghat-road',
+      'scenery/waterfalls',
+      'traffic/moderate',
+      'twistiness/very-twisty',
+      'fuel-stops/moderate',
+      'best-season/post-monsoon',
+    ]);
+
+    expect(response.status).toBe(400);
+    expect(
+      routesContract.create.responses[400].parse(response.body).error.message,
+    ).toBe('Missing tags for: Surface, Difficulty');
+    expect(storage.objects.size).toBe(0);
   });
 
   it('rejects an unknown tag with 400 and stores nothing', async () => {
-    const response = await upload().field('tags', 'road-type/expressway');
+    const response = await upload(NORTHBOUND_GPX, [
+      ...EVERY_CATEGORY,
+      'road-type/expressway',
+    ]);
 
     expect(response.status).toBe(400);
     expect(
@@ -213,14 +261,15 @@ describe('POST /routes', () => {
   });
 
   it('accepts GPX labelled application/octet-stream, as browsers send .gpx', async () => {
-    const response = await http()
+    const req = http()
       .post('/api/v1/routes')
       .set('Cookie', cookie)
-      .field('name', 'Tamhini Ghat')
-      .attach('gpx', Buffer.from(NORTHBOUND_GPX), {
-        filename: 'tamhini.gpx',
-        contentType: 'application/octet-stream',
-      });
+      .field('name', 'Tamhini Ghat');
+    for (const tag of EVERY_CATEGORY) req.field('tags', tag);
+    const response = await req.attach('gpx', Buffer.from(NORTHBOUND_GPX), {
+      filename: 'tamhini.gpx',
+      contentType: 'application/octet-stream',
+    });
 
     expect(response.status).toBe(201);
   });
