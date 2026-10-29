@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { api, ApiError } from './api';
 import { currentUserQuery } from './auth';
 import { contributorRoutesKey } from './contributor-routes';
@@ -14,12 +14,12 @@ export function useAuth() {
 }
 
 /**
- * Signs out: the API clears the session cookie, the rider is taken to the map,
- * and what the client knew about them is dropped.
+ * Signs out: the API clears the session cookie, the rider is taken to the map
+ * (or left on it), and what the client knew about them is dropped.
  */
 export function useSignOut() {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user } = useAuth();
 
   return useMutation({
@@ -28,8 +28,9 @@ export function useSignOut() {
       if (response.status !== 200) throw new ApiError(response.status);
     },
     onSuccess: async () => {
-      // Leave first, so a signed-in page isn't left rendering for nobody.
-      await navigate({ to: '/' });
+      // Leave first, so a signed-in page isn't left rendering for nobody. A
+      // rider already on the map stays put, at the view they were looking at.
+      if (router.state.location.pathname !== '/') await router.navigate({ to: '/' });
       queryClient.setQueryData(currentUserQuery.queryKey, null);
       if (user) {
         queryClient.removeQueries({ queryKey: contributorRoutesKey(user.id) });
