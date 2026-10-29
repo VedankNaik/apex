@@ -14,14 +14,20 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { mapViewFrom, toMapSearch, validateMapSearch, type MapView } from '@/lib/map-view';
 import { useTagCategories } from '@/lib/use-tag-categories';
 import { useVisibleRoutes } from '@/lib/use-visible-routes';
 
 export const Route = createFileRoute('/')({
-  component: MapView,
+  validateSearch: validateMapSearch,
+  component: MapPage,
 });
 
-function MapView() {
+function MapPage() {
+  const navigate = Route.useNavigate();
+  const search = Route.useSearch();
+  // Read once: the map owns its position after it opens, and writes it back below.
+  const [initialView] = useState(() => mapViewFrom(search));
   const [bbox, setBbox] = useState<BoundingBox | null>(null);
   const [tagRefs, setTagRefs] = useState<string[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -29,6 +35,12 @@ function MapView() {
   const filters = useMemo(() => bbox && { bbox, tagRefs }, [bbox, tagRefs]);
   const { routes, isFetching, isError } = useVisibleRoutes(filters);
   const selectedRoute = routes.find((route) => route.id === selectedRouteId);
+
+  const handleViewportChange = (nextBbox: BoundingBox, view: MapView) => {
+    setBbox(nextBbox);
+    // Replace, not push: panning shouldn't fill the back stack.
+    void navigate({ search: toMapSearch(view), replace: true });
+  };
 
   const filterPanel = <TagFilterPanel selected={tagRefs} onChange={setTagRefs} />;
 
@@ -40,7 +52,8 @@ function MapView() {
         routes={routes}
         selectedRouteId={selectedRouteId}
         onSelectRoute={setSelectedRouteId}
-        onViewportChange={setBbox}
+        onViewportChange={handleViewportChange}
+        initialView={initialView}
       />
 
       <aside className="absolute top-4 bottom-4 left-4 hidden w-72 flex-col gap-4 overflow-y-auto rounded-xl bg-background/95 p-4 shadow-lg md:flex">

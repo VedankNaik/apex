@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { BoundingBox, LineString } from '@apex/contracts';
+import { MAX_ZOOM, type MapView } from '@/lib/map-view';
 
 /** What the map needs to draw a route — nothing provider-specific. */
 export interface MapRoute {
@@ -15,7 +16,9 @@ export interface RouteMapProps {
   /** A route's line was tapped, or `null` when the bare map was. */
   onSelectRoute: (routeId: string | null) => void;
   /** Fires once the map is laid out, then after every pan or zoom settles. */
-  onViewportChange: (bbox: BoundingBox) => void;
+  onViewportChange: (bbox: BoundingBox, view: MapView) => void;
+  /** Where the map opens; the whole of India when absent. */
+  initialView?: MapView;
   className?: string;
 }
 
@@ -37,6 +40,7 @@ export function RouteMap({
   selectedRouteId,
   onSelectRoute,
   onViewportChange,
+  initialView,
   className,
 }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -49,26 +53,37 @@ export function RouteMap({
     callbacksRef.current = { onSelectRoute, onViewportChange };
   });
 
+  // Only read when the map is created; after that its position is the rider's.
+  const initialViewRef = useRef(initialView);
+
   useEffect(() => {
+    const initialView = initialViewRef.current;
     const map = L.map(containerRef.current!, {
       zoomControl: false,
       // A route line is a few pixels wide; the tolerance makes it tappable by a finger.
       renderer: L.canvas({ tolerance: TAP_TOLERANCE_PX }),
-    }).setView(INITIAL_CENTER, INITIAL_ZOOM);
+    }).setView(
+      initialView ? [initialView.lat, initialView.lon] : INITIAL_CENTER,
+      initialView?.zoom ?? INITIAL_ZOOM,
+    );
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+      maxZoom: MAX_ZOOM,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
 
     const reportViewport = () => {
       const bounds = map.getBounds();
-      callbacksRef.current.onViewportChange({
-        minLon: bounds.getWest(),
-        minLat: bounds.getSouth(),
-        maxLon: bounds.getEast(),
-        maxLat: bounds.getNorth(),
-      });
+      const center = map.getCenter();
+      callbacksRef.current.onViewportChange(
+        {
+          minLon: bounds.getWest(),
+          minLat: bounds.getSouth(),
+          maxLon: bounds.getEast(),
+          maxLat: bounds.getNorth(),
+        },
+        { lat: center.lat, lon: center.lng, zoom: map.getZoom() },
+      );
     };
     map.on('moveend', reportViewport);
     map.on('click', () => callbacksRef.current.onSelectRoute(null));
