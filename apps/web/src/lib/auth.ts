@@ -28,7 +28,8 @@ export async function requireSignIn(queryClient: QueryClient, returnTo: string):
   // `fetchQuery`, not `ensureQueryData`: a stale cached rider may have been
   // signed out by an expired cookie since.
   const user = await queryClient.fetchQuery(currentUserQuery);
-  if (!user) throw redirect({ href: signInUrl(returnTo) });
+  // A full page load: `/api` is served by the API, not by this app's router.
+  if (!user) throw redirect({ href: signInUrl(returnTo), reloadDocument: true });
 }
 
 /**

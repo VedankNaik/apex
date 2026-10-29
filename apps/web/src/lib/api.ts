@@ -1,13 +1,15 @@
 import { initClient } from '@ts-rest/core';
 import { contract } from '@apex/contracts';
 
-/** Where the v1 API lives, for the few calls made by navigating rather than fetching. */
-export const API_BASE_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:3000'}/api/v1`;
-
 /**
- * The typed v1 API client (ADR-0005). Credentials ride along so the httpOnly
- * session cookie reaches the API on another origin (ADR-0008).
+ * Where the v1 API lives: this same origin, which forwards `/api` to the API
+ * server — Vite's proxy in development, a Vercel rewrite in production
+ * (ADR-0010). Same-origin is what lets the `SameSite=Strict` session cookie
+ * (ADR-0008) reach the API at all.
  */
+export const API_BASE_URL = '/api/v1';
+
+/** The typed v1 API client (ADR-0005). */
 export const api = initClient(contract, {
   baseUrl: API_BASE_URL,
   credentials: 'include',

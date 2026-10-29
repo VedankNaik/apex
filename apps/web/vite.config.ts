@@ -14,6 +14,10 @@ export default defineConfig({
   optimizeDeps: {
     include: ['@apex/contracts'],
   },
+  // The app calls the API on its own origin (ADR-0010); in development that is
+  // this proxy, as Vercel's rewrite is in production.
+  server: { proxy: { '/api': 'http://localhost:3000' } },
+  preview: { proxy: { '/api': 'http://localhost:3000' } },
   plugins: [
     react(),
     tailwindcss(),
@@ -43,6 +47,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // `/api` navigations (the Google sign-in) belong to the API, not the app shell.
+        navigateFallbackDenylist: [/^\/api\//],
         // Cache app shell + OSM tiles cache-first
         runtimeCaching: [
           {

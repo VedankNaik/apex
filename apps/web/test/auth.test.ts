@@ -29,7 +29,7 @@ describe('currentUser', () => {
 describe('signInUrl', () => {
   it('starts the Google sign-in, asking to come back to the given page', () => {
     expect(signInUrl('/routes/4b0c?from=map')).toBe(
-      'http://localhost:3000/api/v1/auth/google?returnTo=%2Froutes%2F4b0c%3Ffrom%3Dmap',
+      '/api/v1/auth/google?returnTo=%2Froutes%2F4b0c%3Ffrom%3Dmap',
     );
   });
 });
