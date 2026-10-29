@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
   MAX_ROUTE_DESCRIPTION_LENGTH,
   MAX_ROUTE_NAME_LENGTH,
+  untaggedCategories,
   type TagCategory,
 } from '@apex/contracts';
 import { TagPicker } from '@/components/TagPicker';
@@ -13,8 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { requireSignIn } from '@/lib/auth';
-import { parseGpxPreview, type GpxPreview } from '@/lib/gpx-preview';
-import { untaggedCategories } from '@/lib/upload-route';
+import { readGpxFile, type GpxPreview } from '@/lib/gpx-preview';
 import { useTagCategories } from '@/lib/use-tag-categories';
 import { useUploadRoute } from '@/lib/use-upload-route';
 
@@ -27,14 +27,6 @@ export const Route = createFileRoute('/upload')({
 interface PickedGpx {
   file: File;
   preview: GpxPreview;
-}
-
-async function pickGpx(file: File): Promise<PickedGpx> {
-  // `accept` on the input is only a hint the file dialog may ignore.
-  if (!file.name.toLowerCase().endsWith('.gpx')) {
-    return { file, preview: { ok: false, error: 'Choose a .gpx file.' } };
-  }
-  return { file, preview: parseGpxPreview(await file.text()) };
 }
 
 function UploadPage() {
@@ -122,8 +114,12 @@ function UploadForm({ categories }: { categories: TagCategory[] }) {
                 aria-invalid={!!error}
                 aria-describedby={error ? `${field.name}-error` : undefined}
                 onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  field.handleChange(file ? await pickGpx(file) : null);
+                  const input = event.target;
+                  const file = input.files?.[0];
+                  if (!file) return field.handleChange(null);
+                  const preview = await readGpxFile(file);
+                  // A file picked while this one was read wins, however the reads finish.
+                  if (input.files?.[0] === file) field.handleChange({ file, preview });
                 }}
               />
               {error && <FieldError id={`${field.name}-error`}>{error}</FieldError>}

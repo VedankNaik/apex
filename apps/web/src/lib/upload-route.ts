@@ -1,5 +1,5 @@
-import { errorBodySchema, type TagCategory } from '@apex/contracts';
-import { categorySlug } from './routes-query';
+import { errorBodySchema } from '@apex/contracts';
+import { MAX_GPX_SIZE } from './gpx-preview';
 
 /** What the upload form submits, once a GPX file is picked. */
 export interface UploadRouteValues {
@@ -8,15 +8,6 @@ export interface UploadRouteValues {
   description: string;
   /** `category-slug/value-slug` refs. */
   tags: string[];
-}
-
-/**
- * The categories a contributor has yet to tag, in taxonomy order. An upload
- * needs a tag in every one, so each route can be found by any filter.
- */
-export function untaggedCategories(categories: TagCategory[], selected: string[]): TagCategory[] {
-  const tagged = new Set(selected.map(categorySlug));
-  return categories.filter((category) => !tagged.has(category.slug));
 }
 
 /**
@@ -38,7 +29,7 @@ export function uploadErrorMessage(status: number, body: unknown): string {
   const error = errorBodySchema.safeParse(body);
   const reason = error.success ? error.data.error.message : null;
 
-  if (status === 413) return 'This GPX file is over the 10 MB upload limit.';
+  if (status === 413) return `This GPX file is over the ${MAX_GPX_SIZE} upload limit.`;
   if (status === 422) {
     return reason
       ? `The route couldn't be read from this file: ${reason}.`

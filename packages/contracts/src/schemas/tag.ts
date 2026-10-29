@@ -39,3 +39,18 @@ export const tagRefSchema = z
 export type TagValue = z.infer<typeof tagValueSchema>;
 export type TagCategory = z.infer<typeof tagCategorySchema>;
 export type RouteTag = z.infer<typeof routeTagSchema>;
+
+/** `road-type/ghat-road` → `road-type`. */
+export function categorySlug(tagRef: string): string {
+  return tagRef.slice(0, tagRef.indexOf('/'));
+}
+
+/**
+ * The categories `tagRefs` picks nothing in, in taxonomy order. An upload needs
+ * a tag in every one, so each route can be found by any filter — the API
+ * enforces it, and the upload form checks it before submitting.
+ */
+export function untaggedCategories(categories: TagCategory[], tagRefs: string[]): TagCategory[] {
+  const tagged = new Set(tagRefs.map(categorySlug));
+  return categories.filter((category) => !tagged.has(category.slug));
+}

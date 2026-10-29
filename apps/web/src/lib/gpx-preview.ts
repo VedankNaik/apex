@@ -1,7 +1,25 @@
 import { gpx } from '@tmcw/togeojson';
-import { positionSchema, type LineString } from '@apex/contracts';
+import { MAX_GPX_BYTES, positionSchema, type LineString } from '@apex/contracts';
 
 export type GpxPreview = { ok: true; geometry: LineString } | { ok: false; error: string };
+
+/** The upload ceiling as contributors read it, e.g. `10 MB`. */
+export const MAX_GPX_SIZE = `${MAX_GPX_BYTES / (1024 * 1024)} MB`;
+
+/**
+ * The preview of a file the contributor picked. A file the API would turn away
+ * for its name or size is refused here first, without reading it.
+ */
+export async function readGpxFile(file: File): Promise<GpxPreview> {
+  // `accept` on the file input is only a hint the file dialog may ignore.
+  if (!file.name.toLowerCase().endsWith('.gpx')) {
+    return { ok: false, error: 'Choose a .gpx file.' };
+  }
+  if (file.size > MAX_GPX_BYTES) {
+    return { ok: false, error: `This GPX file is over the ${MAX_GPX_SIZE} upload limit.` };
+  }
+  return parseGpxPreview(await file.text());
+}
 
 /**
  * The line a GPX file would be stored as, read in the browser so the contributor

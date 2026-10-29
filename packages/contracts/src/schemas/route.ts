@@ -14,6 +14,8 @@ export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
 export const MAX_ROUTE_NAME_LENGTH = 120;
 export const MAX_ROUTE_DESCRIPTION_LENGTH = 2000;
+/** Upload ceiling for a GPX file (ADR-0009). */
+export const MAX_GPX_BYTES = 10 * 1024 * 1024;
 
 /**
  * A route as the API returns it. Listing and detail share one shape: the web app

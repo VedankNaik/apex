@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { parseGpxPreview } from '@/lib/gpx-preview';
+import { parseGpxPreview, readGpxFile } from '@/lib/gpx-preview';
 
 function gpx(body: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -80,6 +80,46 @@ describe('parseGpxPreview', () => {
     expect(preview).toEqual({
       ok: false,
       error: 'This GPX file has a point off the map: lon 77.712137, lat 132.4598.',
+    });
+  });
+});
+
+describe('readGpxFile', () => {
+  it('previews the route in a picked .gpx file', async () => {
+    const file = new File(
+      [
+        gpx(
+          '<trk><trkseg><trkpt lat="15.49" lon="73.83"/><trkpt lat="15.28" lon="73.96"/></trkseg></trk>',
+        ),
+      ],
+      'goa.GPX',
+    );
+
+    expect(await readGpxFile(file)).toEqual({
+      ok: true,
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [73.83, 15.49],
+          [73.96, 15.28],
+        ],
+      },
+    });
+  });
+
+  it('refuses a file without the .gpx extension', async () => {
+    expect(await readGpxFile(new File(['%PDF-1.7'], 'tamhini.pdf'))).toEqual({
+      ok: false,
+      error: 'Choose a .gpx file.',
+    });
+  });
+
+  it('refuses a file over the 10 MB upload limit before reading it', async () => {
+    const oversized = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'long-ride.gpx');
+
+    expect(await readGpxFile(oversized)).toEqual({
+      ok: false,
+      error: 'This GPX file is over the 10 MB upload limit.',
     });
   });
 });

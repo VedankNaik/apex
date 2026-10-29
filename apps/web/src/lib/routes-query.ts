@@ -50,11 +50,6 @@ export function tagRef(categorySlug: string, valueSlug: string): string {
   return `${categorySlug}/${valueSlug}`;
 }
 
-/** `road-type/ghat-road` → `road-type`. */
-export function categorySlug(tagRef: string): string {
-  return tagRef.slice(0, tagRef.indexOf('/'));
-}
-
 /** `road-type/ghat-road` → `ghat-road`. */
 function valueSlug(tagRef: string): string {
   return tagRef.slice(tagRef.indexOf('/') + 1);
