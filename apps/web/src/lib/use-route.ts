@@ -21,7 +21,7 @@ export function useRoute(id: string) {
         if (response.status === 404 && routesCollection.has(id)) routesCollection.delete(id);
         throw new ApiError(response.status);
       }
-      upsertRoutes(routesCollection, [response.body.data]);
+      void upsertRoutes(routesCollection, [response.body.data]);
       return response.body.data;
     },
     initialData: () => routesCollection.get(id),

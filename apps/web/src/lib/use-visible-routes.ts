@@ -25,7 +25,7 @@ export function useVisibleRoutes(filters: RouteFilters | null) {
             query: { ...request.query, limit: MAX_PAGE_SIZE },
           });
           if (response.status !== 200) throw new ApiError(response.status);
-          upsertRoutes(routesCollection, response.body.data);
+          void upsertRoutes(routesCollection, response.body.data);
           return response.body.meta;
         }
       : skipToken,

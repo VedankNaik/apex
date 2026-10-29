@@ -46,10 +46,15 @@ export default defineConfig({
           },
         ],
       },
+      // Registered from main.tsx through workbox-window.
+      injectRegister: false,
       workbox: {
+        // The app shell is precached, so served cache-first: with its fonts (and
+        // the icons above), it loads with no network.
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         // `/api` navigations (the Google sign-in) belong to the API, not the app shell.
         navigateFallbackDenylist: [/^\/api\//],
-        // Cache app shell + OSM tiles cache-first
+        // Route data is stored by the routes collection (ADR-0006), not here.
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/tile\.openstreetmap\.org\/.*/i,
@@ -60,7 +65,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/[^/]+\/api\/v1\/routes\/.+\.gpx$/i,
+            // GPX files on storage (R2, or MinIO in development), fetched only
+            // when a rider downloads one.
+            urlPattern: /^https?:\/\/.+\/routes\/[^/]+\.gpx$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'gpx-downloads',

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { elevationProfile } from '@/lib/elevation-profile';
 import { groupTagsByCategory } from '@/lib/group-tags';
+import { useDownloadGpx } from '@/lib/use-download-gpx';
 import { useRoute } from '@/lib/use-route';
 import { useTagCategories } from '@/lib/use-tag-categories';
 
@@ -80,14 +81,25 @@ function RouteDetail({ route }: { route: ApexRoute }) {
 
         {route.tags.length > 0 && <RouteTags tags={route.tags} />}
 
-        <Button asChild size="lg" className="self-start">
-          <a href={route.gpxUrl} download>
-            <DownloadIcon />
-            Download GPX
-          </a>
-        </Button>
+        <DownloadGpxButton route={route} />
       </div>
     </main>
+  );
+}
+
+function DownloadGpxButton({ route }: { route: ApexRoute }) {
+  const download = useDownloadGpx(route);
+
+  return (
+    <Button
+      size="lg"
+      className="self-start"
+      disabled={download.isPending}
+      onClick={() => download.mutate()}
+    >
+      <DownloadIcon />
+      {download.isError ? 'Download failed — retry' : 'Download GPX'}
+    </Button>
   );
 }
 

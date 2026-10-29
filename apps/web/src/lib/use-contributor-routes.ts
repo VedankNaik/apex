@@ -17,7 +17,7 @@ export function useContributorRoutes(contributorId: string) {
         query: contributorRoutesQuery(contributorId, pageParam),
       });
       if (response.status !== 200) throw new ApiError(response.status);
-      upsertRoutes(routesCollection, response.body.data);
+      void upsertRoutes(routesCollection, response.body.data);
       return response.body;
     },
     getNextPageParam: (lastPage) => nextPageOffset(lastPage.meta),

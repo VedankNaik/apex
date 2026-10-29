@@ -29,7 +29,7 @@ export function useUploadRoute() {
       return response.body.data;
     },
     onSuccess: async (route) => {
-      upsertRoutes(routesCollection, [route]);
+      void upsertRoutes(routesCollection, [route]);
       await queryClient.invalidateQueries({ queryKey: contributorRoutesKey(route.contributor.id) });
     },
   });
