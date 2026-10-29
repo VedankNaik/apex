@@ -1,3 +1,11 @@
+// The monorepo keeps a single .env at the root; shell-exported vars still win.
+// Loaded before any import, since `@apex/db` opens its pool from DATABASE_URL.
+try {
+  process.loadEnvFile(`${__dirname}/../../../.env`);
+} catch {
+  // No .env — production sets the environment directly.
+}
+
 import * as Sentry from '@sentry/nestjs';
 
 // Sentry must be initialized before any other imports
