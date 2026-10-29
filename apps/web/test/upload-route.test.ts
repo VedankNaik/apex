@@ -82,6 +82,10 @@ describe('uploadErrorMessage', () => {
     );
   });
 
+  it('blames the file, not the API, when a 422 says nothing more', () => {
+    expect(uploadErrorMessage(422, undefined)).toBe("The route couldn't be read from this file.");
+  });
+
   it('names the upload ceiling when the file is too big', () => {
     expect(uploadErrorMessage(413, undefined)).toBe(
       'This GPX file is over the 10 MB upload limit.',

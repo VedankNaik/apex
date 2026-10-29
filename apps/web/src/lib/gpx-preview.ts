@@ -9,13 +9,13 @@ export type GpxPreview = { ok: true; geometry: LineString } | { ok: false; error
  * route in file order, as the API does; the API still has the final say.
  */
 export function parseGpxPreview(text: string): GpxPreview {
-  const document = new DOMParser().parseFromString(text, 'application/xml');
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
   // DOMParser doesn't throw on malformed XML; it hands back an error document.
-  if (document.getElementsByTagName('parsererror').length > 0) {
+  if (xml.getElementsByTagName('parsererror').length > 0) {
     return { ok: false, error: "This file isn't a GPX file." };
   }
 
-  const coordinates = gpx(document).features.flatMap((feature) => {
+  const coordinates = gpx(xml).features.flatMap((feature) => {
     const { geometry } = feature;
     if (geometry?.type === 'LineString') return geometry.coordinates;
     if (geometry?.type === 'MultiLineString') return geometry.coordinates.flat();
