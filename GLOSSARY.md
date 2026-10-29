@@ -34,7 +34,7 @@ GitHub: [VedankNaik/apex](https://github.com/VedankNaik/apex)
 
 ## Tag Taxonomy
 
-Tags a contributor applies when uploading a route. All categories are optional.
+Tags a contributor applies when uploading a route. Every category needs at least one tag, so a route can be found by any filter; a category may carry several.
 
 | Category        | Values                                                   |
 | --------------- | -------------------------------------------------------- |
