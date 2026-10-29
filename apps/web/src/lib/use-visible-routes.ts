@@ -2,11 +2,8 @@ import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { useLiveQuery } from '@tanstack/react-db';
 import { MAX_PAGE_SIZE } from '@apex/contracts';
 import { api, ApiError } from './api';
-import { createRoutesCollection, upsertRoutes, visibleRoutesQuery } from './routes-collection';
+import { routesCollection, upsertRoutes, visibleRoutesQuery } from './routes-collection';
 import { routesRequest, type RouteFilters } from './routes-query';
-
-/** One per app: what the map has fetched outlives any single viewport. */
-const routesCollection = createRoutesCollection();
 
 /**
  * Routes to draw for the current filters. Fetches the viewport from the API and

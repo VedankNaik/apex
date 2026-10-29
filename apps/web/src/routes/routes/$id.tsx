@@ -1,11 +1,170 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { useMemo } from 'react';
+import { createFileRoute, Link, useCanGoBack, useRouter } from '@tanstack/react-router';
+import { ArrowLeftIcon, DownloadIcon } from 'lucide-react';
+import type { Route as ApexRoute, RouteTag } from '@apex/contracts';
+import { ElevationChart } from '@/components/ElevationChart';
+import { NotFound } from '@/components/NotFound';
+import { RoutePreviewMap } from '@/components/map/RoutePreviewMap';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { elevationProfile } from '@/lib/elevation-profile';
+import { groupTagsByCategory } from '@/lib/group-tags';
+import { useRoute } from '@/lib/use-route';
+import { useTagCategories } from '@/lib/use-tag-categories';
 
 export const Route = createFileRoute('/routes/$id')({
-  component: RouteDetail,
+  component: RouteDetailPage,
 });
 
-// Route detail lands in its own ticket; the file exists so links to it resolve.
-function RouteDetail() {
+function RouteDetailPage() {
   const { id } = Route.useParams();
-  return <p className="p-6 text-sm text-muted-foreground">Route {id}</p>;
+  const route = useRoute(id);
+
+  if (route.notFound) {
+    return (
+      <NotFound title="Route not found" message="It may have been deleted, or the link is wrong." />
+    );
+  }
+  if (route.data) return <RouteDetail route={route.data} />;
+
+  return (
+    <main className="flex h-full flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground">
+      {route.isError ? (
+        <>
+          <p>Could not load this route.</p>
+          <Button variant="outline" size="sm" onClick={() => void route.refetch()}>
+            Try again
+          </Button>
+        </>
+      ) : (
+        <p>Loading route…</p>
+      )}
+    </main>
+  );
+}
+
+function RouteDetail({ route }: { route: ApexRoute }) {
+  const profile = useMemo(
+    () => elevationProfile(route.geometry, route.elevationsM),
+    [route.geometry, route.elevationsM],
+  );
+
+  return (
+    <main className="h-full overflow-y-auto">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 md:p-6">
+        <header className="flex flex-col gap-2">
+          <BackButton />
+          <h1 className="text-2xl font-semibold">{route.name}</h1>
+          <p className="text-sm text-muted-foreground">Shared by {route.contributor.name}</p>
+        </header>
+
+        <dl className="grid grid-cols-2 gap-3">
+          <Stat label="Distance" value={`${route.distanceKm.toFixed(1)} km`} />
+          <Stat label="Elevation gain" value={`${route.elevationGainM} m`} />
+        </dl>
+
+        <RoutePreviewMap geometry={route.geometry} className="z-0 h-64 rounded-xl md:h-80" />
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Elevation profile</h2>
+          {profile ? (
+            <ElevationChart profile={profile} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              This route was recorded without elevation.
+            </p>
+          )}
+        </section>
+
+        {route.description && <p className="text-sm whitespace-pre-line">{route.description}</p>}
+
+        {route.tags.length > 0 && <RouteTags tags={route.tags} />}
+
+        <Button asChild size="lg" className="self-start">
+          <a href={route.gpxUrl} download>
+            <DownloadIcon />
+            Download GPX
+          </a>
+        </Button>
+      </div>
+    </main>
+  );
+}
+
+/** Back to wherever the rider came from — the map, at the view they left. */
+function BackButton() {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+
+  // Opened from a shared link there's nowhere to go back to, so open the map.
+  if (!canGoBack) {
+    return (
+      <Button asChild variant="ghost" size="sm" className="-ml-2 self-start">
+        <Link to="/">
+          <ArrowLeftIcon />
+          Map
+        </Link>
+      </Button>
+    );
+  }
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="-ml-2 self-start"
+      onClick={() => router.history.back()}
+    >
+      <ArrowLeftIcon />
+      Back
+    </Button>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border p-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * Tags grouped under their category names. Until the taxonomy has loaded, or if
+ * it fails to, they show as one ungrouped row rather than not at all.
+ */
+function RouteTags({ tags }: { tags: RouteTag[] }) {
+  const categories = useTagCategories();
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">Tags</h2>
+      {categories.data ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {groupTagsByCategory(tags, categories.data).map((group) => (
+            <div key={group.categoryId} className="flex flex-col gap-2">
+              <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                {group.name}
+              </h3>
+              <TagBadges tags={group.tags} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <TagBadges tags={tags} />
+      )}
+    </section>
+  );
+}
+
+function TagBadges({ tags }: { tags: RouteTag[] }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {tags.map((tag) => (
+        <Badge key={tag.id} variant="secondary">
+          {tag.label}
+        </Badge>
+      ))}
+    </div>
+  );
 }

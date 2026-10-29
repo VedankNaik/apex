@@ -19,6 +19,12 @@ export function createRoutesCollection() {
 
 export type RoutesCollection = ReturnType<typeof createRoutesCollection>;
 
+/**
+ * One per app: what the map has fetched outlives any single viewport, and the
+ * detail page opens a route straight from it.
+ */
+export const routesCollection = createRoutesCollection();
+
 /** Merges a fetched page into the collection. */
 export function upsertRoutes(collection: RoutesCollection, routes: Route[]): void {
   for (const route of routes) {

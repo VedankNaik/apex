@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { BoundingBox, LineString } from '@apex/contracts';
-import { MAX_ZOOM, type MapView } from '@/lib/map-view';
+import type { MapView } from '@/lib/map-view';
+import { addOsmTiles, ROUTE_COLOR, toLatLngs } from './leaflet';
 
 /** What the map needs to draw a route — nothing provider-specific. */
 export interface MapRoute {
@@ -26,14 +27,13 @@ export interface RouteMapProps {
 const INITIAL_CENTER: L.LatLngTuple = [22.5, 79];
 const INITIAL_ZOOM = 5;
 
-const ROUTE_COLOR = '#2563eb';
 const SELECTED_ROUTE_COLOR = '#ea580c';
 const TAP_TOLERANCE_PX = 10;
 
 /**
- * The map, drawn with Leaflet and OpenStreetMap tiles. This is the only module
- * that knows about Leaflet (ADR-0001: swappable to Google Maps or Mapbox later),
- * so its props speak GeoJSON and bounding boxes, never Leaflet types.
+ * The map, drawn with Leaflet and OpenStreetMap tiles. `components/map` is the
+ * only place that knows about Leaflet (ADR-0001: swappable to Google Maps or
+ * Mapbox later), so its props speak GeoJSON and bounding boxes, never Leaflet types.
  */
 export function RouteMap({
   routes,
@@ -67,10 +67,7 @@ export function RouteMap({
       initialView?.zoom ?? INITIAL_ZOOM,
     );
     L.control.zoom({ position: 'topright' }).addTo(map);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: MAX_ZOOM,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
+    addOsmTiles(map);
 
     const reportViewport = () => {
       const bounds = map.getBounds();
@@ -106,11 +103,10 @@ export function RouteMap({
     let selectedLine: L.Polyline | undefined;
     for (const route of routes) {
       const selected = route.id === selectedRouteId;
-      const line = L.polyline(
-        // GeoJSON is [lon, lat]; Leaflet wants [lat, lon].
-        route.geometry.coordinates.map(([lon, lat]) => [lat, lon] as L.LatLngTuple),
-        { color: selected ? SELECTED_ROUTE_COLOR : ROUTE_COLOR, weight: selected ? 6 : 4 },
-      );
+      const line = L.polyline(toLatLngs(route.geometry), {
+        color: selected ? SELECTED_ROUTE_COLOR : ROUTE_COLOR,
+        weight: selected ? 6 : 4,
+      });
       line.on('click', (event) => {
         // Keep the map's own click handler from deselecting straight away.
         L.DomEvent.stopPropagation(event);

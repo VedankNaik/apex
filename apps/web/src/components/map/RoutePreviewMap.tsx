@@ -1,0 +1,40 @@
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { LineString } from '@apex/contracts';
+import { addOsmTiles, ROUTE_COLOR, toLatLngs } from './leaflet';
+
+export interface RoutePreviewMapProps {
+  geometry: LineString;
+  className?: string;
+}
+
+/** Keeps the line clear of the map's edges and its zoom control. */
+const FIT_PADDING: L.PointTuple = [24, 24];
+
+/**
+ * One route on a small map, framed to fit, with its start and finish marked.
+ * The scroll wheel scrolls the page rather than zooming the map it sits in.
+ */
+export function RoutePreviewMap({ geometry, className }: RoutePreviewMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const map = L.map(containerRef.current!, { zoomControl: false, scrollWheelZoom: false });
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    addOsmTiles(map);
+
+    const latLngs = toLatLngs(geometry);
+    const line = L.polyline(latLngs, { color: ROUTE_COLOR, weight: 4 }).addTo(map);
+    const endpoint = { radius: 6, weight: 2, color: '#ffffff', fillOpacity: 1 };
+    L.circleMarker(latLngs[0], { ...endpoint, fillColor: ROUTE_COLOR }).addTo(map);
+    L.circleMarker(latLngs[latLngs.length - 1], { ...endpoint, fillColor: '#171717' }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: FIT_PADDING });
+
+    return () => {
+      map.remove();
+    };
+  }, [geometry]);
+
+  return <div ref={containerRef} className={className} />;
+}
