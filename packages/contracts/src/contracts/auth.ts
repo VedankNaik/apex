@@ -13,6 +13,14 @@ export const authContract = c.router({
   google: {
     method: 'GET',
     path: '/auth/google',
+    query: z.object({
+      /**
+       * Frontend path to land on once signed in, e.g. `/upload`. It rides
+       * through Google as the OAuth `state`; anything off the frontend's own
+       * origin lands on `/` instead.
+       */
+      returnTo: z.string().optional(),
+    }),
     responses: {
       302: c.noBody(),
     },

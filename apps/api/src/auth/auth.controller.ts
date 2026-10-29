@@ -14,6 +14,7 @@ import { CurrentGoogleProfile, CurrentUser } from './current-user.decorator';
 import { GoogleOAuthGuard } from './google-oauth.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { OAuthFailureFilter } from './oauth-failure.filter';
+import { returnPath } from './return-path';
 import type { GoogleProfile } from './auth.types';
 
 // Paths come from the contract, so the controller itself is unprefixed.
@@ -44,7 +45,7 @@ export class AuthController {
     @CurrentGoogleProfile() profile: GoogleProfile,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return tsRestHandler(contract.auth.googleCallback, async () => {
+    return tsRestHandler(contract.auth.googleCallback, async ({ query }) => {
       const user = await this.authService.upsertFromGoogle(profile);
       const token = this.authService.issueSessionToken(user);
 
@@ -53,7 +54,7 @@ export class AuthController {
         token,
         sessionCookieOptions(sessionTtlMs()),
       );
-      res.location(new URL('/', frontendUrl()).toString());
+      res.location(new URL(returnPath(query.state), frontendUrl()).toString());
       return { status: 302, body: undefined };
     });
   }

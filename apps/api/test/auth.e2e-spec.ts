@@ -76,6 +76,16 @@ describe('Auth', () => {
       expect(target.searchParams.get('redirect_uri')).toBe(
         'http://localhost:3000/api/v1/auth/google/callback',
       );
+      expect(target.searchParams.has('state')).toBe(false);
+    });
+
+    it('carries the page to return to through Google as the OAuth state', async () => {
+      const response = await request(ctx.app.getHttpServer())
+        .get('/api/v1/auth/google')
+        .query({ returnTo: '/routes/4b0c?from=map' });
+
+      const target = new URL(response.headers.location);
+      expect(target.searchParams.get('state')).toBe('/routes/4b0c?from=map');
     });
   });
 
@@ -124,6 +134,30 @@ describe('Auth', () => {
       // Same row, so routes uploaded on the first visit stay attached.
       expect(rows[0].id).toBe(before.id);
       expect(rows[0]).toMatchObject({ name: 'Anaya D.', avatarUrl: null });
+    });
+
+    it('lands the rider back on the page they signed in from', async () => {
+      const response = await request(oauthCtx.app.getHttpServer())
+        .get('/api/v1/auth/google/callback')
+        .query({ code: 'valid-authorization-code', state: '/upload?draft=1' });
+
+      expect(response.status).toBe(302);
+      expect(response.headers.location).toBe(
+        'http://localhost:5173/upload?draft=1',
+      );
+    });
+
+    it.each([
+      ['another origin', 'https://evil.example/upload'],
+      ['a protocol-relative URL', '//evil.example/upload'],
+      ['a backslashed host', '/\\evil.example/upload'],
+      ['a relative path', 'upload'],
+    ])('lands the rider on the map when the state is %s', async (_, state) => {
+      const response = await request(oauthCtx.app.getHttpServer())
+        .get('/api/v1/auth/google/callback')
+        .query({ code: 'valid-authorization-code', state });
+
+      expect(response.headers.location).toBe('http://localhost:5173/');
     });
 
     it('redirects back to the frontend when the rider denies consent', async () => {
