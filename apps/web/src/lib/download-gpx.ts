@@ -11,7 +11,8 @@ export async function downloadGpx(route: Pick<Route, 'name' | 'gpxUrl'>): Promis
   try {
     response = await fetch(route.gpxUrl);
   } catch (error) {
-    // Online, a fetch that fails outright is the cross-origin read refused.
+    // Online, a fetch that fails outright is most likely the cross-origin read
+    // refused; the link still downloads the file, just without keeping it.
     if (navigator.onLine) {
       window.location.assign(route.gpxUrl);
       return;

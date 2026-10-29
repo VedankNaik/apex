@@ -87,6 +87,7 @@ function RouteDetail({ route }: { route: ApexRoute }) {
   );
 }
 
+/** Saves the GPX file, kept so it downloads again offline. */
 function DownloadGpxButton({ route }: { route: ApexRoute }) {
   const download = useDownloadGpx(route);
 

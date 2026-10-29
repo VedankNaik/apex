@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { registerSW } from 'virtual:pwa-register';
 import { routeTree } from './routeTree.gen';
 import { failedSignInLanding } from './lib/auth';
@@ -16,6 +16,11 @@ initPostHog();
 // The service worker caches the app shell, map tiles and downloaded GPX files
 // (ADR-0006). A new deploy's worker takes over on its own.
 registerSW({ immediate: true });
+
+// TanStack Query assumes it starts online. Opened offline, it would retry and
+// then report errors over the routes the collection already shows; told the
+// truth, it pauses its fetches until the network is back.
+onlineManager.setOnline(navigator.onLine);
 
 const queryClient = new QueryClient({
   defaultOptions: {

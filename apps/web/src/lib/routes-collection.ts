@@ -18,7 +18,7 @@ import { tagRef, type RouteFilters } from './routes-query';
 export type RoutesCollection = Collection<StoredRoute, string>;
 
 /** A route, and when it was last fetched (ms since the epoch). */
-export type StoredRoute = Route & { storedAt: number };
+export type StoredRoute = Route & { fetchedAt: number };
 
 /**
  * How long a route is kept without being fetched again. Bounds what the
@@ -39,29 +39,31 @@ export function createRoutesCollection(db?: IndexedDBInstance): RoutesCollection
 /**
  * The routes collection stored in IndexedDB, loaded and ready to read — so
  * routes fetched on an earlier visit show with no network. Routes not fetched
- * for 30 days are dropped. Falls back to memory where IndexedDB can't be opened.
+ * for 30 days are dropped. Falls back to memory where IndexedDB can't be opened
+ * or read: the app must render either way.
  */
 export async function openRoutesCollection(
   options: { idbFactory?: IDBFactory; now?: number } = {},
 ): Promise<RoutesCollection> {
-  let db: IndexedDBInstance | undefined;
+  let collection: RoutesCollection;
   try {
-    db = await createIndexedDB({
+    const db = await createIndexedDB({
       name: 'apex',
       version: 1,
       stores: ['routes'],
       idbFactory: options.idbFactory,
     });
+    collection = createRoutesCollection(db);
+    await collection.preload();
   } catch {
-    db = undefined;
+    collection = createRoutesCollection();
   }
-  const collection = createRoutesCollection(db);
-  await collection.preload();
 
   const expiredBefore = (options.now ?? Date.now()) - ROUTE_EXPIRY_MS;
-  const expired = collection.toArray.filter((route) => route.storedAt < expiredBefore);
+  const expired = collection.toArray.filter((route) => route.fetchedAt < expiredBefore);
   if (expired.length > 0) {
-    await collection.delete(expired.map((route) => route.id)).isPersisted.promise;
+    // Housekeeping: if it can't be stored, the next open tries again.
+    await collection.delete(expired.map((route) => route.id)).isPersisted.promise.catch(() => {});
   }
   return collection;
 }
@@ -76,7 +78,7 @@ export async function upsertRoutes(
   now = Date.now(),
 ): Promise<void> {
   const transactions = routes.map((route) => {
-    const stored = { ...route, storedAt: now };
+    const stored = { ...route, fetchedAt: now };
     return collection.has(route.id)
       ? collection.update(route.id, (draft) => Object.assign(draft, stored))
       : collection.insert(stored);

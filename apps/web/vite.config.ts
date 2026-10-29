@@ -46,8 +46,9 @@ export default defineConfig({
           },
         ],
       },
-      // Registered from main.tsx through workbox-window.
-      injectRegister: false,
+      // Registered from main.tsx through workbox-window. Leave `injectRegister`
+      // at its default: that is what makes a new worker take over at once
+      // (`skipWaiting` + `clientsClaim`), including on the first visit.
       workbox: {
         // The app shell is precached, so served cache-first: with its fonts (and
         // the icons above), it loads with no network.
