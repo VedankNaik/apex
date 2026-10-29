@@ -1,11 +1,13 @@
 import { MAX_PAGE_SIZE, type PaginationMeta } from '@apex/contracts';
 
+/** The query key every page of a contributor's uploads is cached under. */
+export function contributorRoutesKey(contributorId: string) {
+  return ['routes', { contributorId }] as const;
+}
+
 /** The `GET /routes` query for one page of a contributor's uploads, newest first. */
-export function contributorRoutesRequest(contributorId: string, offset: number) {
-  return {
-    queryKey: ['routes', { contributorId }] as const,
-    query: { contributorId, limit: MAX_PAGE_SIZE, offset },
-  };
+export function contributorRoutesQuery(contributorId: string, offset: number) {
+  return { contributorId, limit: MAX_PAGE_SIZE, offset };
 }
 
 /** Where the page after `meta` starts, or undefined once every route is in. */

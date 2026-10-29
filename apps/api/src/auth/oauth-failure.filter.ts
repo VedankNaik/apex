@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import type { Response } from 'express';
+import { AUTH_ERROR_PARAM } from '@apex/contracts';
 import { frontendUrl } from '@api/config/env';
 
 /**
@@ -34,7 +35,7 @@ export class OAuthFailureFilter implements ExceptionFilter {
 
     const res = host.switchToHttp().getResponse<Response>();
     const target = new URL('/', frontendUrl());
-    target.searchParams.set('auth_error', 'google');
+    target.searchParams.set(AUTH_ERROR_PARAM, 'google');
     res.redirect(target.toString());
   }
 }

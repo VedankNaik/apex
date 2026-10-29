@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { contributorRoutesRequest, nextPageOffset } from '@/lib/contributor-routes';
+import { contributorRoutesQuery, nextPageOffset } from '@/lib/contributor-routes';
 
 const ANAYA_ID = '6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f';
 
-describe('contributorRoutesRequest', () => {
+describe('contributorRoutesQuery', () => {
   it("asks for one contributor's uploads, a full page at a time", () => {
-    expect(contributorRoutesRequest(ANAYA_ID, 100).query).toEqual({
+    expect(contributorRoutesQuery(ANAYA_ID, 100)).toEqual({
       contributorId: ANAYA_ID,
       limit: 100,
       offset: 100,
     });
-  });
-
-  it('keys every page of one contributor under one query', () => {
-    expect(contributorRoutesRequest(ANAYA_ID, 100).queryKey).toEqual(
-      contributorRoutesRequest(ANAYA_ID, 0).queryKey,
-    );
   });
 });
 

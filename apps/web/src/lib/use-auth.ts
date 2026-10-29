@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { api, ApiError } from './api';
 import { currentUserQuery } from './auth';
-import { contributorRoutesRequest } from './contributor-routes';
+import { contributorRoutesKey } from './contributor-routes';
 
 /**
  * The signed-in rider, or null for an anonymous one. Read from the TanStack
@@ -32,7 +32,7 @@ export function useSignOut() {
       await navigate({ to: '/' });
       queryClient.setQueryData(currentUserQuery.queryKey, null);
       if (user) {
-        queryClient.removeQueries({ queryKey: contributorRoutesRequest(user.id, 0).queryKey });
+        queryClient.removeQueries({ queryKey: contributorRoutesKey(user.id) });
       }
     },
   });

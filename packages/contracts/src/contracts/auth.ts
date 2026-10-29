@@ -5,6 +5,12 @@ import { dataEnvelope, errorBodySchema, userSchema } from '@/schemas';
 const c = initContract();
 
 /**
+ * The query param the OAuth callback adds to the frontend URL when sign-in
+ * fails or is cancelled, e.g. `/?auth_error=google`.
+ */
+export const AUTH_ERROR_PARAM = 'auth_error';
+
+/**
  * The JWT travels in an httpOnly cookie (ADR-0002/0008), so no endpoint here
  * returns or accepts a token — the browser attaches it and the two OAuth
  * endpoints answer with a redirect rather than a body.
@@ -42,7 +48,8 @@ export const authContract = c.router({
       // tab. Failures come back as a query param on the frontend redirect.
       302: c.noBody(),
     },
-    summary: 'Complete the OAuth exchange, set the session cookie, redirect home',
+    summary:
+      'Complete the OAuth exchange, set the session cookie, redirect to the page the rider signed in from',
   },
 
   me: {

@@ -1,7 +1,7 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import type { ClientInferResponses } from '@ts-rest/core';
-import type { contract, User } from '@apex/contracts';
+import { AUTH_ERROR_PARAM, type contract, type User } from '@apex/contracts';
 import { api, API_BASE_URL, ApiError } from './api';
 
 /** The signed-in rider from `GET /auth/me`; a 401 means nobody is signed in, not an error. */
@@ -25,7 +25,9 @@ export const currentUserQuery = queryOptions({
  * through, and sends anyone else to sign in and then back to `returnTo`.
  */
 export async function requireSignIn(queryClient: QueryClient, returnTo: string): Promise<void> {
-  const user = await queryClient.ensureQueryData(currentUserQuery);
+  // `fetchQuery`, not `ensureQueryData`: a stale cached rider may have been
+  // signed out by an expired cookie since.
+  const user = await queryClient.fetchQuery(currentUserQuery);
   if (!user) throw redirect({ href: signInUrl(returnTo) });
 }
 
@@ -37,9 +39,6 @@ export function signInUrl(returnTo: string): string {
   return `${API_BASE_URL}/auth/google?${new URLSearchParams({ returnTo })}`;
 }
 
-/** The flag the API adds to the map URL when a sign-in fails or is cancelled. */
-const SIGN_IN_ERROR_PARAM = 'auth_error';
-
 /**
  * When the page loaded is the API's redirect after a failed sign-in, the same
  * page minus the failure flag, so the flag doesn't outlive the notice; null for
@@ -47,8 +46,8 @@ const SIGN_IN_ERROR_PARAM = 'auth_error';
  */
 export function failedSignInLanding(href: string): string | null {
   const url = new URL(href);
-  if (!url.searchParams.has(SIGN_IN_ERROR_PARAM)) return null;
+  if (!url.searchParams.has(AUTH_ERROR_PARAM)) return null;
 
-  url.searchParams.delete(SIGN_IN_ERROR_PARAM);
+  url.searchParams.delete(AUTH_ERROR_PARAM);
   return url.pathname + url.search + url.hash;
 }

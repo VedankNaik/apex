@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api, ApiError } from './api';
-import { contributorRoutesRequest, nextPageOffset } from './contributor-routes';
+import { contributorRoutesKey, contributorRoutesQuery, nextPageOffset } from './contributor-routes';
 import { routesCollection, upsertRoutes } from './routes-collection';
 
 /**
@@ -9,11 +9,12 @@ import { routesCollection, upsertRoutes } from './routes-collection';
  */
 export function useContributorRoutes(contributorId: string) {
   return useInfiniteQuery({
-    queryKey: contributorRoutesRequest(contributorId, 0).queryKey,
+    queryKey: contributorRoutesKey(contributorId),
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      const { query } = contributorRoutesRequest(contributorId, pageParam);
-      const response = await api.routes.list({ query });
+      const response = await api.routes.list({
+        query: contributorRoutesQuery(contributorId, pageParam),
+      });
       if (response.status !== 200) throw new ApiError(response.status);
       upsertRoutes(routesCollection, response.body.data);
       return response.body;

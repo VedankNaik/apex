@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useLocation } from '@tanstack/react-router';
 import { UploadIcon } from 'lucide-react';
 import type { Route as ApexRoute, User } from '@apex/contracts';
 import { UserAvatar } from '@/components/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { requireSignIn } from '@/lib/auth';
+import { requireSignIn, signInUrl } from '@/lib/auth';
 import { useAuth } from '@/lib/use-auth';
 import { useContributorRoutes } from '@/lib/use-contributor-routes';
 
@@ -18,8 +18,19 @@ export const Route = createFileRoute('/profile')({
 
 function ProfilePage() {
   const { user } = useAuth();
-  // Only while signing out, on the way to the map.
-  if (!user) return null;
+  const location = useLocation();
+
+  // The session ran out while the page was open.
+  if (!user) {
+    return (
+      <main className="flex h-full flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground">
+        <p>You've been signed out.</p>
+        <Button asChild size="sm">
+          <a href={signInUrl(location.href)}>Sign in again</a>
+        </Button>
+      </main>
+    );
+  }
 
   return (
     <main className="h-full overflow-y-auto">
