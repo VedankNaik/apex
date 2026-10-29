@@ -1,23 +1,36 @@
 import { Injectable, type ExecutionContext } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import type { Request } from 'express';
-import { GOOGLE_STRATEGY } from './auth.constants';
-import { returnPath } from './return-path';
+import type { Request, Response } from 'express';
+import {
+  GOOGLE_STRATEGY,
+  OAUTH_STATE_COOKIE_NAME,
+  oauthStateCookieOptions,
+} from './auth.constants';
+import { issueOAuthState } from './oauth-state';
 
 /**
- * Drives the Google side of the handshake: on `/auth/google` it redirects to
- * the consent screen, and on `/auth/google/callback` it exchanges the code and
- * leaves the resolved profile on `req.user`.
+ * Drives the Google side of the handshake: on `/auth/google/callback` it
+ * exchanges the code and leaves the resolved profile on `req.user`.
  */
 @Injectable()
-export class GoogleOAuthGuard extends AuthGuard(GOOGLE_STRATEGY) {
-  /**
-   * Hands `?returnTo` to Google as the OAuth `state`, which Google echoes back
-   * to the callback. The strategy keeps no state store, so passport passes the
-   * value through untouched rather than checking it against a session.
-   */
+export class GoogleOAuthGuard extends AuthGuard(GOOGLE_STRATEGY) {}
+
+/**
+ * On `/auth/google`: redirects to Google's consent screen with an OAuth `state`
+ * carrying a fresh nonce and `?returnTo`, and sets the same nonce as a cookie
+ * for the callback to check. The strategy keeps no state store, so passport
+ * hands the state to Google untouched.
+ */
+@Injectable()
+export class GoogleConsentGuard extends GoogleOAuthGuard {
   getAuthenticateOptions(context: ExecutionContext) {
-    const { returnTo } = context.switchToHttp().getRequest<Request>().query;
-    return returnTo === undefined ? undefined : { state: returnPath(returnTo) };
+    const http = context.switchToHttp();
+    const { nonce, state } = issueOAuthState(
+      http.getRequest<Request>().query.returnTo,
+    );
+    http
+      .getResponse<Response>()
+      .cookie(OAUTH_STATE_COOKIE_NAME, nonce, oauthStateCookieOptions());
+    return { state };
   }
 }

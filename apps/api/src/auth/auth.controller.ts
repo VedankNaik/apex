@@ -11,10 +11,11 @@ import {
 } from './auth.constants';
 import { AuthService } from './auth.service';
 import { CurrentGoogleProfile, CurrentUser } from './current-user.decorator';
-import { GoogleOAuthGuard } from './google-oauth.guard';
+import { GoogleConsentGuard, GoogleOAuthGuard } from './google-oauth.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { OAuthFailureFilter } from './oauth-failure.filter';
-import { returnPath } from './return-path';
+import { returnPathFromState } from './oauth-state';
+import { OAuthStateGuard } from './oauth-state.guard';
 import type { GoogleProfile } from './auth.types';
 
 // Paths come from the contract, so the controller itself is unprefixed.
@@ -27,7 +28,7 @@ export class AuthController {
    * the handler body never runs.
    */
   @TsRestHandler(contract.auth.google)
-  @UseGuards(GoogleOAuthGuard)
+  @UseGuards(GoogleConsentGuard)
   google() {
     return tsRestHandler(contract.auth.google, () => {
       throw new Error('GoogleOAuthGuard should have redirected');
@@ -39,7 +40,7 @@ export class AuthController {
    * on this URL, so the session cookie is set on the way back to the frontend.
    */
   @TsRestHandler(contract.auth.googleCallback)
-  @UseGuards(GoogleOAuthGuard)
+  @UseGuards(OAuthStateGuard, GoogleOAuthGuard)
   @UseFilters(OAuthFailureFilter)
   googleCallback(
     @CurrentGoogleProfile() profile: GoogleProfile,
@@ -54,7 +55,9 @@ export class AuthController {
         token,
         sessionCookieOptions(sessionTtlMs()),
       );
-      res.location(new URL(returnPath(query.state), frontendUrl()).toString());
+      res.location(
+        new URL(returnPathFromState(query.state), frontendUrl()).toString(),
+      );
       return { status: 302, body: undefined };
     });
   }

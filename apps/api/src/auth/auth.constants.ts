@@ -29,3 +29,26 @@ export function clearedSessionCookieOptions(): CookieOptions {
     path: '/',
   };
 }
+
+/** Name of the cookie holding the sign-in nonce that the OAuth `state` must match. */
+export const OAUTH_STATE_COOKIE_NAME = 'apex_oauth_state';
+
+/** Long enough to get through Google's consent screen, short enough to go stale fast. */
+const OAUTH_STATE_TTL_MS = 10 * 60_000;
+
+/**
+ * `sameSite: lax`, unlike the session cookie: the callback is a cross-site
+ * redirect from Google, and a Strict cookie would not be sent on it.
+ */
+export function oauthStateCookieOptions(): CookieOptions {
+  return { ...clearedOAuthStateCookieOptions(), maxAge: OAUTH_STATE_TTL_MS };
+}
+
+export function clearedOAuthStateCookieOptions(): CookieOptions {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProduction(),
+    path: '/',
+  };
+}

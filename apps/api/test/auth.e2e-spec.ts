@@ -13,6 +13,9 @@ import {
   type TestContext,
 } from './support/test-app';
 
+/** The nonce a browser holds in its `apex_oauth_state` cookie mid sign-in. */
+const NONCE = 'test-nonce-3f9a1c7e5b2d';
+
 /** `expect.any(String)` typed so it can sit inside a strictly-typed literal. */
 const ANY_STRING = expect.any(String) as unknown as string;
 
@@ -76,24 +79,55 @@ describe('Auth', () => {
       expect(target.searchParams.get('redirect_uri')).toBe(
         'http://localhost:3000/api/v1/auth/google/callback',
       );
-      expect(target.searchParams.has('state')).toBe(false);
     });
 
-    it('carries the page to return to through Google as the OAuth state', async () => {
+    it('ties the OAuth state to this browser with a single-use nonce cookie', async () => {
+      const response = await request(ctx.app.getHttpServer()).get(
+        '/api/v1/auth/google',
+      );
+
+      const cookie = cookieNamed(response, 'apex_oauth_state');
+      // Lax, not Strict: the browser must send it on Google's cross-site
+      // redirect back to the callback.
+      expect(cookie).toContain('HttpOnly');
+      expect(cookie).toContain('SameSite=Lax');
+
+      const nonce = /^apex_oauth_state=([^;]+)/.exec(cookie ?? '')?.[1];
+      expect(nonce).toMatch(/^[\w-]{22,}$/);
+      const state = new URL(response.headers.location).searchParams.get(
+        'state',
+      );
+      expect(state).toBe(`${nonce}./`);
+    });
+
+    it('carries the page to return to through Google in the OAuth state', async () => {
       const response = await request(ctx.app.getHttpServer())
         .get('/api/v1/auth/google')
         .query({ returnTo: '/routes/4b0c?from=map' });
 
-      const target = new URL(response.headers.location);
-      expect(target.searchParams.get('state')).toBe('/routes/4b0c?from=map');
+      const state = new URL(response.headers.location).searchParams.get(
+        'state',
+      );
+      expect(state).toMatch(/^[\w-]{22,}\.\/routes\/4b0c\?from=map$/);
+    });
+
+    it('gives every sign-in its own nonce', async () => {
+      const first = await request(ctx.app.getHttpServer()).get(
+        '/api/v1/auth/google',
+      );
+      const second = await request(ctx.app.getHttpServer()).get(
+        '/api/v1/auth/google',
+      );
+
+      expect(cookieNamed(first, 'apex_oauth_state')).not.toBe(
+        cookieNamed(second, 'apex_oauth_state'),
+      );
     });
   });
 
   describe('GET /auth/google/callback', () => {
     it('creates the rider, sets the session cookie and redirects to the frontend', async () => {
-      const response = await request(oauthCtx.app.getHttpServer()).get(
-        '/api/v1/auth/google/callback?code=valid-authorization-code',
-      );
+      const response = await callback({ state: `${NONCE}./` });
 
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe('http://localhost:5173/');
@@ -114,6 +148,14 @@ describe('Auth', () => {
         email: RIDER.email,
         avatarUrl: RIDER.avatarUrl,
       });
+    });
+
+    it('spends the nonce cookie', async () => {
+      const response = await callback({ state: `${NONCE}./` });
+
+      expect(cookieNamed(response, 'apex_oauth_state')).toMatch(
+        /^apex_oauth_state=;/,
+      );
     });
 
     it('signs a returning rider back into the same account', async () => {
@@ -137,9 +179,7 @@ describe('Auth', () => {
     });
 
     it('lands the rider back on the page they signed in from', async () => {
-      const response = await request(oauthCtx.app.getHttpServer())
-        .get('/api/v1/auth/google/callback')
-        .query({ code: 'valid-authorization-code', state: '/upload?draft=1' });
+      const response = await callback({ state: `${NONCE}./upload?draft=1` });
 
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe(
@@ -152,20 +192,50 @@ describe('Auth', () => {
       ['a protocol-relative URL', '//evil.example/upload'],
       ['a backslashed host', '/\\evil.example/upload'],
       ['a relative path', 'upload'],
-    ])('lands the rider on the map when the state is %s', async (_, state) => {
-      const response = await request(oauthCtx.app.getHttpServer())
-        .get('/api/v1/auth/google/callback')
-        .query({ code: 'valid-authorization-code', state });
+    ])(
+      'lands the rider on the map when the return path is %s',
+      async (_, path) => {
+        const response = await callback({ state: `${NONCE}.${path}` });
 
-      expect(response.headers.location).toBe('http://localhost:5173/');
-    });
+        expect(response.headers.location).toBe('http://localhost:5173/');
+      },
+    );
+
+    // Login CSRF: an attacker's own callback URL, replayed in a rider's
+    // browser, must not sign the rider into the attacker's account.
+    it.each([
+      ['no nonce cookie', { state: `${NONCE}./` }],
+      [
+        'a different nonce',
+        { state: `${NONCE}./`, cookie: 'someone-elses-nonce-123' },
+      ],
+      ['no state', { cookie: NONCE }],
+    ])(
+      'refuses a callback with %s',
+      async (_, attempt: { state?: string; cookie?: string }) => {
+        const response = await request(oauthCtx.app.getHttpServer())
+          .get('/api/v1/auth/google/callback')
+          .query({ code: 'valid-authorization-code', state: attempt.state })
+          .set(
+            'Cookie',
+            attempt.cookie ? `apex_oauth_state=${attempt.cookie}` : '',
+          );
+
+        expect(response.status).toBe(302);
+        expect(response.headers.location).toBe(
+          'http://localhost:5173/?auth_error=google',
+        );
+        expect(sessionCookie(response)).toBeUndefined();
+      },
+    );
 
     it('redirects back to the frontend when the rider denies consent', async () => {
       // The rider's browser is sitting on this URL, so an error envelope would
       // render as raw JSON in the tab. Failures come back as a query param.
-      const response = await request(ctx.app.getHttpServer()).get(
-        '/api/v1/auth/google/callback?error=access_denied',
-      );
+      const response = await request(ctx.app.getHttpServer())
+        .get('/api/v1/auth/google/callback')
+        .query({ error: 'access_denied', state: `${NONCE}./` })
+        .set('Cookie', `apex_oauth_state=${NONCE}`);
 
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe(
@@ -270,11 +340,17 @@ describe('Auth', () => {
     });
   });
 
-  /** Runs the OAuth callback and returns the `Set-Cookie` value it issued. */
+  /** Google's redirect back to the callback, from a browser holding the nonce cookie. */
+  function callback({ state }: { state: string }) {
+    return request(oauthCtx.app.getHttpServer())
+      .get('/api/v1/auth/google/callback')
+      .query({ code: 'valid-authorization-code', state })
+      .set('Cookie', `apex_oauth_state=${NONCE}`);
+  }
+
+  /** Runs the OAuth callback and returns the session `Set-Cookie` value it issued. */
   async function signIn(): Promise<string> {
-    const response = await request(oauthCtx.app.getHttpServer()).get(
-      '/api/v1/auth/google/callback?code=valid-authorization-code',
-    );
+    const response = await callback({ state: `${NONCE}./` });
     const cookie = sessionCookie(response);
     if (!cookie) {
       throw new Error('OAuth callback issued no session cookie');
@@ -283,12 +359,20 @@ describe('Auth', () => {
   }
 });
 
-/** The single `Set-Cookie` header a response carries, or `undefined` if it set none. */
+/** The session `Set-Cookie` header a response carries, or `undefined` if it set none. */
 function sessionCookie(response: request.Response): string | undefined {
+  return cookieNamed(response, 'apex_session');
+}
+
+/** The `Set-Cookie` header for one cookie, or `undefined` if the response set none. */
+function cookieNamed(
+  response: request.Response,
+  name: string,
+): string | undefined {
   const header = response.headers['set-cookie'] as
     string | string[] | undefined;
-  if (!header) return undefined;
-  return Array.isArray(header) ? header[0] : header;
+  const headers = Array.isArray(header) ? header : header ? [header] : [];
+  return headers.find((cookie) => cookie.startsWith(`${name}=`));
 }
 
 /** Supertest types `body` as `any`; this is where that stops. */
