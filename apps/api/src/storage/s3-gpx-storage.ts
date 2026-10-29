@@ -40,6 +40,9 @@ export class S3GpxStorage extends GpxStorage {
         Key: key,
         Body: body,
         ContentType: 'application/gpx+xml',
+        // The web app links here from another origin, where browsers ignore the
+        // `download` attribute — this makes the link save the file, not show it.
+        ContentDisposition: 'attachment',
       }),
     );
     return `${this.publicUrl}/${key}`;
