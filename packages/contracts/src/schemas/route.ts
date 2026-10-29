@@ -27,6 +27,12 @@ export const routeSchema = z.object({
   geometry: lineStringSchema,
   distanceKm: z.number().nonnegative(),
   elevationGainM: z.number().int().nonnegative(),
+  /**
+   * Elevation in metres at each point of `geometry`, index for index — what the
+   * elevation profile is drawn from. Null when the GPX recorded no elevation at
+   * some point.
+   */
+  elevationsM: z.array(z.number()).nullable(),
   gpxUrl: z.string().url(),
   tags: z.array(routeTagSchema),
   contributor: contributorSchema,

@@ -26,6 +26,7 @@ const validRoute = {
   geometry: validGeometry,
   distanceKm: 62.4,
   elevationGainM: 810,
+  elevationsM: [560, 612.5],
   gpxUrl: 'https://storage.example.com/gpx/tamhini.gpx',
   tags: [
     {
@@ -87,10 +88,11 @@ describe('routeSchema', () => {
     expect(routeSchema.parse(validRoute)).toEqual(validRoute);
   });
 
-  it('allows a null description and avatar', () => {
+  it('allows a null description, elevations and avatar', () => {
     const result = routeSchema.safeParse({
       ...validRoute,
       description: null,
+      elevationsM: null,
       contributor: { ...validRoute.contributor, avatarUrl: null },
     });
     expect(result.success).toBe(true);

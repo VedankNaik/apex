@@ -99,7 +99,8 @@ export class RoutesService {
     metadata: UploadRouteMetadata,
     file: Buffer,
   ): Promise<Route> {
-    const { geometry, distanceKm, elevationGainM } = parseGpx(file);
+    const { geometry, distanceKm, elevationGainM, elevationsM } =
+      parseGpx(file);
     const tagValueIds = await this.tags.resolveRefs(metadata.tags);
 
     // Minted here so the stored object can be keyed by the route it belongs to.
@@ -115,6 +116,7 @@ export class RoutesService {
         geometry,
         distanceKm,
         elevationGainM,
+        elevationsM,
         gpxUrl,
       });
       if (tagValueIds.length > 0) {
@@ -188,6 +190,7 @@ export class RoutesService {
       geometry: route.geometry,
       distanceKm: route.distanceKm,
       elevationGainM: route.elevationGainM,
+      elevationsM: route.elevationsM,
       gpxUrl: route.gpxUrl,
       tags: tagsByRoute.get(route.id) ?? [],
       // Picked field by field — the contributor's email must never be listed.

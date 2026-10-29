@@ -26,6 +26,7 @@ function route(overrides: Partial<Route> & Pick<Route, 'id' | 'name'>): Route {
     },
     distanceKm: 34.2,
     elevationGainM: 120,
+    elevationsM: null,
     gpxUrl: 'https://cdn.example.com/routes/a.gpx',
     tags: [],
     contributor: { id: '00000000-0000-4000-8000-0000000000c1', name: 'Apex', avatarUrl: null },

@@ -102,6 +102,23 @@ describe('POST /routes', () => {
     );
   });
 
+  it('returns the elevation at every point, for the elevation profile', async () => {
+    const response = await upload();
+
+    const { data } = routesContract.create.responses[201].parse(response.body);
+    expect(data.elevationsM).toEqual([500, 620, 580]);
+  });
+
+  it('returns null elevations for a GPX recorded without them', async () => {
+    const response = await upload(
+      NORTHBOUND_GPX.replace(/<ele>\d+<\/ele>/g, ''),
+    );
+
+    const { data } = routesContract.create.responses[201].parse(response.body);
+    expect(data.elevationsM).toBeNull();
+    expect(data.elevationGainM).toBe(0);
+  });
+
   it('stores the raw GPX and returns its URL', async () => {
     const response = await upload();
 

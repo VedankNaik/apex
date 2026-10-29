@@ -69,7 +69,8 @@ export class RouteSeeder {
     route: SeedRoute,
   ): Promise<void> {
     const file = await readFile(join(__dirname, 'gpx', `${route.slug}.gpx`));
-    const { geometry, distanceKm, elevationGainM } = parseGpx(file);
+    const { geometry, distanceKm, elevationGainM, elevationsM } =
+      parseGpx(file);
     const tagValueIds = await this.tags.resolveRefs(route.tags);
 
     // Keyed like an upload, so the object sits where a contributor's would.
@@ -87,6 +88,7 @@ export class RouteSeeder {
           geometry,
           distanceKm,
           elevationGainM,
+          elevationsM,
           gpxUrl,
         })
         .onConflictDoUpdate({
@@ -97,6 +99,7 @@ export class RouteSeeder {
             geometry: sql`excluded.geometry`,
             distanceKm: sql`excluded.distance_km`,
             elevationGainM: sql`excluded.elevation_gain_m`,
+            elevationsM: sql`excluded.elevations_m`,
             gpxUrl: sql`excluded.gpx_url`,
           },
           setWhere: withoutDeleted(routes),

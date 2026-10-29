@@ -3,6 +3,7 @@ import {
   index,
   integer,
   pgTable,
+  real,
   text,
   timestamp,
   uuid,
@@ -24,6 +25,8 @@ export const routes = pgTable(
     geometry: lineString('geometry', { srid: 4326 }).notNull(),
     distanceKm: doublePrecision('distance_km').notNull(),
     elevationGainM: integer('elevation_gain_m').notNull(),
+    /** Elevation at each geometry point, index for index; null if the GPX lacked any. */
+    elevationsM: real('elevations_m').array(),
     gpxUrl: text('gpx_url').notNull(),
     /** Set instead of deleting the row — see ADR-0009. */
     deletedAt: timestamp('deleted_at', { withTimezone: true }),

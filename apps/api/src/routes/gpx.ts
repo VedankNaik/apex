@@ -14,6 +14,8 @@ export interface ParsedGpx {
   geometry: LineStringGeoJson;
   distanceKm: number;
   elevationGainM: number;
+  /** Elevation at each geometry point, or null if any point lacks one. */
+  elevationsM: number[] | null;
 }
 
 /**
@@ -51,6 +53,10 @@ export function parseGpx(file: Buffer): ParsedGpx {
     },
     distanceKm: round(sum(segments.map(segmentDistanceKm)), 2),
     elevationGainM: Math.round(sum(segments.map(segmentElevationGainM))),
+    // A profile with gaps would draw a misleading line, so it's all or nothing.
+    elevationsM: points.every((point) => point[2] !== undefined)
+      ? points.map((point) => point[2])
+      : null,
   };
 }
 

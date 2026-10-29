@@ -67,6 +67,7 @@ describe('route seed', () => {
       expect(route.geometry.coordinates.length).toBeGreaterThan(1);
       expect(route.distanceKm).toBeGreaterThan(0);
       expect(route.elevationGainM).toBeGreaterThan(0);
+      expect(route.elevationsM).toHaveLength(route.geometry.coordinates.length);
       expect(new Set(route.tags.map((tag) => tag.categorySlug))).toEqual(
         new Set(TAG_CATEGORIES),
       );
