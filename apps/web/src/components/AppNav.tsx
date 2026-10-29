@@ -1,10 +1,11 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { LogInIcon, LogOutIcon, UploadIcon } from 'lucide-react';
+import { LogInIcon, LogOutIcon, SmartphoneIcon, UploadIcon } from 'lucide-react';
 import type { User } from '@apex/contracts';
 import { UserAvatar } from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { signInUrl } from '@/lib/auth';
 import { useAuth, useSignOut } from '@/lib/use-auth';
+import { useInstallPrompt } from '@/lib/use-install-prompt';
 
 /** The bar across every page: the way home, and signing in or out. */
 export function AppNav() {
@@ -15,9 +16,25 @@ export function AppNav() {
       <Link to="/" className="text-lg font-semibold">
         Apex
       </Link>
-      {/* Nothing until `/auth/me` answers, so a signed-in rider never sees "Sign in" flash past. */}
-      {!isPending && (user ? <SignedInActions user={user} /> : <SignInButton />)}
+      <div className="flex items-center gap-1">
+        <InstallButton />
+        {/* Nothing until `/auth/me` answers, so a signed-in rider never sees "Sign in" flash past. */}
+        {!isPending && (user ? <SignedInActions user={user} /> : <SignInButton />)}
+      </div>
     </nav>
+  );
+}
+
+/** Installs Apex as an app, where the browser offers to (Chrome Android, Edge). */
+function InstallButton() {
+  const { canInstall, install } = useInstallPrompt();
+  if (!canInstall) return null;
+
+  return (
+    <Button variant="ghost" size="sm" onClick={() => void install()}>
+      <SmartphoneIcon />
+      <span className="sr-only sm:not-sr-only">Install app</span>
+    </Button>
   );
 }
 
