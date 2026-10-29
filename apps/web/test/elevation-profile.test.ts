@@ -26,4 +26,8 @@ describe('elevationProfile', () => {
   it('has no profile for a route recorded without elevation', () => {
     expect(elevationProfile(NORTHBOUND, null)).toBeNull();
   });
+
+  it('has no profile when the elevations do not line up with the points', () => {
+    expect(elevationProfile(NORTHBOUND, [500, 620])).toBeNull();
+  });
 });
