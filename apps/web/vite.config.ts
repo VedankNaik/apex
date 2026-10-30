@@ -53,8 +53,9 @@ export default defineConfig({
         // The app shell is precached, so served cache-first: with its fonts (and
         // the icons above), it loads with no network.
         globPatterns: ['**/*.{js,css,html,woff2}'],
-        // `/api` navigations (the Google sign-in) belong to the API, not the app shell.
-        navigateFallbackDenylist: [/^\/api\//],
+        // `/api` navigations (the Google sign-in) belong to the API, not the app
+        // shell; the privacy policy is a page of its own.
+        navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html$/],
         // Route data is stored by the routes collection (ADR-0006), not here.
         runtimeCaching: [
           {
