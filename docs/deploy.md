@@ -7,7 +7,7 @@ Where v1 runs (ADR-0001):
 | Web app     | Vercel                   | `apps/web/vercel.json`           |
 | API         | Render, free web service | `render.yaml`                    |
 | Database    | Neon, free Postgres      | `DATABASE_URL` on Render         |
-| GPX storage | Cloudflare R2            | `STORAGE_*` on Render (ADR-0007) |
+| GPX storage | Neon Object Storage      | `STORAGE_*` on Render (ADR-0007) |
 
 The browser only ever talks to Vercel. Vercel proxies `/api/*` to Render (ADR-0010).
 
@@ -15,7 +15,9 @@ Commands below are for PowerShell, run from the repo root.
 
 ## 1. Database: Neon
 
-1. Create a Neon project in the **AWS Asia Pacific (Singapore)** region. Singapore is also where Render runs the API.
+Production uses the Neon project `apex` (`sweet-math-21920384`) in your personal organisation, `vedankn01@gmail.com`.
+
+1. Create a Neon project in the **AWS Asia Pacific (Singapore)** region. Singapore is also where Render runs the API, and Neon offers Object Storage there.
 2. Copy the **direct** connection string (not the pooled one). Change its query string to `?sslmode=verify-full`, which makes `pg` check the server's certificate.
 3. Apply the migrations. The first one runs `CREATE EXTENSION postgis`.
 
@@ -26,28 +28,51 @@ Commands below are for PowerShell, run from the repo root.
 
 Re-run step 3 after every release that adds a migration.
 
-## 2. GPX storage: R2
+## 2. GPX storage: Neon Object Storage
 
-1. Create the bucket `apex-gpx`, and turn on public access (its `r2.dev` domain or a custom one). The public domain is `STORAGE_PUBLIC_URL`.
-2. Add a CORS rule so the web app can fetch GPX files. The service worker can only keep a downloaded file for offline use if this rule allows it (ADR-0006, ADR-0007):
+Neon Object Storage speaks S3 at a branch-scoped endpoint, path-style. Public objects are served at `<endpoint>/<bucket>/<key>`, which is the API's default public URL, so `STORAGE_PUBLIC_URL` stays unset. The CLI is `npx neonctl`.
 
-   ```json
-   [{ "AllowedOrigins": ["https://<app>.vercel.app"], "AllowedMethods": ["GET"] }]
+1. Create a public-read bucket on the project's main branch:
+
+   ```powershell
+   npx neonctl buckets create apex-gpx --access-level public_read --project-id <project-id>
    ```
 
-3. Create an R2 API token with read and write access to the bucket. Its key pair goes in `STORAGE_ACCESS_KEY` and `STORAGE_SECRET_KEY`. The S3 endpoint `https://<account-id>.r2.cloudflarestorage.com` goes in `STORAGE_ENDPOINT`.
+2. Create a credential for the API. It prints `token_id` (goes in `STORAGE_ACCESS_KEY`) and `s3_secret_access_key` (goes in `STORAGE_SECRET_KEY`) once, so store them straight away:
+
+   ```powershell
+   npx neonctl credentials create --project-id <project-id> --name apex-api-storage --scope storage:read --scope storage:write
+   ```
+
+3. Get the endpoint (`STORAGE_ENDPOINT`) and region (`STORAGE_REGION`) into a file outside the repo, so `.env` isn't touched:
+
+   ```powershell
+   npx neonctl env pull --project-id <project-id> -e AWS_ENDPOINT_URL_S3,AWS_REGION --file storage.env
+   ```
+
+4. Add a CORS rule so the web app can fetch GPX files. The service worker can only keep a downloaded file for offline use if this rule allows it (ADR-0006, ADR-0007). The CLI has no CORS command, so use the S3 API (`PutBucketCors`, via the AWS SDK or CLI against the endpoint):
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://<app>.vercel.app"],
+       "AllowedMethods": ["GET"],
+       "AllowedHeaders": ["*"]
+     }
+   ]
+   ```
 
 ## 3. Seed routes
 
-Seeding writes the tag taxonomy and the seed routes, and uploads their GPX files to R2. It is safe to re-run.
+Seeding writes the tag taxonomy and the seed routes, and uploads their GPX files to the bucket. It is safe to re-run.
 
 ```powershell
 $env:DATABASE_URL = 'postgresql://…neon.tech/neondb?sslmode=verify-full'
-$env:STORAGE_ENDPOINT = 'https://<account-id>.r2.cloudflarestorage.com'
-$env:STORAGE_ACCESS_KEY = '…'
-$env:STORAGE_SECRET_KEY = '…'
+$env:STORAGE_ENDPOINT = 'https://<branch-id>.storage.c-2.ap-southeast-1.aws.neon.tech'
+$env:STORAGE_REGION = 'ap-southeast-1'
+$env:STORAGE_ACCESS_KEY = '<token_id>'
+$env:STORAGE_SECRET_KEY = '<s3_secret_access_key>'
 $env:STORAGE_BUCKET = 'apex-gpx'
-$env:STORAGE_PUBLIC_URL = 'https://pub-….r2.dev'
 pnpm seed
 ```
 
@@ -56,7 +81,7 @@ pnpm seed
 1. In Render, go to **New → Blueprint** and pick this repo. Render reads `render.yaml`.
 2. Fill in the values the Blueprint asks for:
    - `DATABASE_URL`: from step 1.
-   - `STORAGE_*`: from step 2.
+   - `STORAGE_ACCESS_KEY` and `STORAGE_SECRET_KEY`: from step 2. `render.yaml` already sets the endpoint, region and bucket.
    - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
    - `GOOGLE_CALLBACK_URL`: `https://<app>.vercel.app/api/v1/auth/google/callback`.
    - `FRONTEND_URL`: `https://<app>.vercel.app`.
@@ -89,3 +114,4 @@ In Google Cloud Console, open the OAuth client and add both of these:
 
 - **Render:** the API sleeps after 15 idle minutes, so the next request waits for it to start, which can take up to a minute. Stored routes and map tiles still show while it wakes.
 - **Neon:** compute suspends after 5 idle minutes and wakes on the next connection. The free plan has a monthly compute-hour budget. If the project runs out, the database is suspended until the next month. Watch usage in the Neon dashboard.
+- **Neon egress:** GPX downloads and database traffic share the project's 5 GB a month. Object Storage holds up to 5 GB free.

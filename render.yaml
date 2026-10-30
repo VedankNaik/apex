@@ -1,5 +1,6 @@
 # Render Blueprint for the API (ADR-0001). The web app stays on Vercel, which
-# proxies /api here (ADR-0010); the database is Neon. Setup: docs/deploy.md.
+# proxies /api here (ADR-0010); the database and GPX storage are on Neon.
+# Setup: docs/deploy.md.
 services:
   - type: web
     name: apex-api
@@ -41,9 +42,12 @@ services:
       # https://<app>.vercel.app
       - key: FRONTEND_URL
         sync: false
-      # https://<account-id>.r2.cloudflarestorage.com
+      # Neon Object Storage on the apex project's main branch (ADR-0007). Public
+      # GPX URLs are this endpoint plus the bucket, so STORAGE_PUBLIC_URL isn't set.
       - key: STORAGE_ENDPOINT
-        sync: false
+        value: https://br-still-waterfall-aoxgscvs.storage.c-2.ap-southeast-1.aws.neon.tech
+      # A Neon credential with storage:read and storage:write: its token_id and
+      # s3_secret_access_key.
       - key: STORAGE_ACCESS_KEY
         sync: false
       - key: STORAGE_SECRET_KEY
@@ -51,9 +55,6 @@ services:
       - key: STORAGE_BUCKET
         value: apex-gpx
       - key: STORAGE_REGION
-        value: auto
-      # The bucket's public domain, e.g. https://pub-xxxx.r2.dev
-      - key: STORAGE_PUBLIC_URL
-        sync: false
+        value: ap-southeast-1
       - key: SENTRY_DSN
         sync: false

@@ -73,8 +73,8 @@ export default defineConfig({
             },
           },
           {
-            // GPX files on storage (R2, or MinIO in development), fetched only
-            // when a rider downloads one.
+            // GPX files on storage (Neon Object Storage, or MinIO in
+            // development), fetched only when a rider downloads one.
             urlPattern: /^https?:\/\/.+\/routes\/[^/]+\.gpx$/i,
             handler: 'CacheFirst',
             options: {

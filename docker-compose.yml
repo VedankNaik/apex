@@ -28,7 +28,7 @@ services:
       - minio_data:/data
 
   # Creates the GPX bucket with anonymous read, so `routes.gpx_url` downloads
-  # without signing — the same as a public R2 bucket.
+  # without signing — the same as the public bucket in production.
   storage-init:
     # minio/minio bundles `mc`; the standalone minio/mc image is no longer pullable.
     image: minio/minio

@@ -4,8 +4,8 @@ import { requireEnv } from '@api/config/env';
 import { GpxStorage } from './gpx-storage';
 
 /**
- * R2 in production, MinIO in development — both speak S3, so only the env vars
- * differ (ADR-0007).
+ * Neon Object Storage in production, MinIO in development — both speak S3, so
+ * only the env vars differ (ADR-0007).
  */
 @Injectable()
 export class S3GpxStorage extends GpxStorage {
@@ -17,14 +17,14 @@ export class S3GpxStorage extends GpxStorage {
     super();
     const endpoint = process.env.STORAGE_ENDPOINT ?? 'http://localhost:9000';
     this.bucket = process.env.STORAGE_BUCKET ?? 'apex-gpx';
-    // R2 serves public reads from a different host than its S3 API; MinIO
-    // serves both from the endpoint, path-style.
+    // Neon and MinIO serve public reads from the endpoint, path-style. A store
+    // with a separate public domain (R2) sets STORAGE_PUBLIC_URL.
     this.publicUrl =
       process.env.STORAGE_PUBLIC_URL ?? `${endpoint}/${this.bucket}`;
     this.client = new S3Client({
       endpoint,
       region: process.env.STORAGE_REGION ?? 'auto',
-      // MinIO only answers path-style requests; R2 accepts either.
+      // Neon and MinIO only answer path-style requests.
       forcePathStyle: true,
       credentials: {
         accessKeyId: requireEnv('STORAGE_ACCESS_KEY', 'minioadmin'),
