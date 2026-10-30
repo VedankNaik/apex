@@ -11,7 +11,9 @@ import { tagCategoriesCollection } from './tag-categories-store';
 export function useTagCategories() {
   return useQuery({
     queryKey: ['tags'],
-    staleTime: Infinity,
+    // Stored data is dated 0 (below), and `Infinity` from 0 would never go
+    // stale; only fetched data is fresh for the session.
+    staleTime: (query) => (query.state.dataUpdatedAt === 0 ? 0 : Infinity),
     queryFn: async () => {
       const response = await api.tags.list();
       if (response.status !== 200) throw new ApiError(response.status);

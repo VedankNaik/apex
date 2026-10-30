@@ -1,12 +1,49 @@
-import { createIndexedDB, type IndexedDBInstance } from '@tanstack/react-db';
+import {
+  createCollection,
+  createIndexedDB,
+  indexedDBCollectionOptions,
+  localOnlyCollectionOptions,
+  type Collection,
+  type IndexedDBInstance,
+} from '@tanstack/react-db';
 
 /**
- * Apex's IndexedDB database, one object store per stored collection (ADR-0006).
- * Bump `version` when adding a store; the upgrade only adds what's missing, so
- * stored rows survive it.
+ * Apex's IndexedDB object stores, one per stored collection (ADR-0006). Adding
+ * one means bumping `DATABASE_VERSION`; the upgrade only adds what's missing,
+ * so stored rows survive it.
+ */
+const STORES = ['routes', 'tag-categories'] as const;
+const DATABASE_VERSION = 2;
+
+type StoreName = (typeof STORES)[number];
+
+/**
+ * Rejects if an upgrade is blocked by a connection that won't close, rather than
+ * waiting on it: the app renders only once its stores are open.
  */
 function openAppDatabase(idbFactory?: IDBFactory): Promise<IndexedDBInstance> {
-  return createIndexedDB({ name: 'apex', version: 2, stores: ['routes', 'tags'], idbFactory });
+  return new Promise((resolve, reject) => {
+    createIndexedDB({
+      name: 'apex',
+      version: DATABASE_VERSION,
+      stores: STORES,
+      idbFactory,
+      onBlocked: () => reject(new Error('Opening the app database is blocked by another tab')),
+    }).then(resolve, reject);
+  });
+}
+
+/** A collection held in memory only, or kept in `store` of `db` so it outlives a reload. */
+export function createStoredCollection<T extends object>(
+  store: StoreName,
+  getKey: (row: T) => string,
+  db?: IndexedDBInstance,
+): Collection<T, string> {
+  return createCollection(
+    db
+      ? indexedDBCollectionOptions<T, string>({ db, name: store, getKey })
+      : localOnlyCollectionOptions<T, string>({ getKey }),
+  );
 }
 
 /**

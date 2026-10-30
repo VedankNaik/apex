@@ -1,13 +1,10 @@
 import {
-  createCollection,
-  indexedDBCollectionOptions,
-  localOnlyCollectionOptions,
   type Collection,
   type IndexedDBInstance,
   type InitialQueryBuilder,
 } from '@tanstack/react-db';
 import type { BoundingBox, Route } from '@apex/contracts';
-import { openStoredCollection } from './app-database';
+import { createStoredCollection, openStoredCollection } from './app-database';
 import { tagRef, type RouteFilters } from './routes-query';
 
 /**
@@ -28,12 +25,7 @@ const ROUTE_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Held in memory only, or stored in `db` so it outlives a reload. */
 export function createRoutesCollection(db?: IndexedDBInstance): RoutesCollection {
-  const getKey = (route: StoredRoute) => route.id;
-  return createCollection(
-    db
-      ? indexedDBCollectionOptions<StoredRoute, string>({ db, name: 'routes', getKey })
-      : localOnlyCollectionOptions<StoredRoute, string>({ getKey }),
-  );
+  return createStoredCollection<StoredRoute>('routes', (row) => row.id, db);
 }
 
 /**
