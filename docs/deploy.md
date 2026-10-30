@@ -1,6 +1,11 @@
 # Deploying Apex
 
-Where v1 runs (ADR-0001):
+Where v1 runs (ADR-0001). Production today:
+
+- Web app: `https://rideapex.vercel.app`, Vercel project `rideapex`.
+- API: Render service `apex-api` (`https://apex-api-fyrl.onrender.com`), Singapore.
+- Database and GPX bucket `apex-gpx`: Neon project `apex`, Singapore.
+- Google OAuth client: "Apex production", in the Google Cloud project `Apex`.
 
 | Part        | Host                     | Config                           |
 | ----------- | ------------------------ | -------------------------------- |
@@ -78,7 +83,9 @@ pnpm seed
 
 ## 4. API: Render
 
-1. In Render, go to **New → Blueprint** and pick this repo. Render reads `render.yaml`.
+Render's GitHub app needs access to this repo, which is private: grant it at https://github.com/settings/installations.
+
+1. In Render, go to **New → Blueprint** and pick this repo. Render reads `render.yaml`. (Production was created through Render's API with the same settings, so it isn't tied to the Blueprint; keep the two in step by hand.)
 2. Fill in the values the Blueprint asks for:
    - `DATABASE_URL`: from step 1.
    - `STORAGE_ACCESS_KEY` and `STORAGE_SECRET_KEY`: from step 2. `render.yaml` already sets the endpoint, region and bucket.
@@ -95,14 +102,21 @@ pnpm seed
 ## 5. Web app: Vercel
 
 1. In `apps/web/vercel.json`, set the `/api/:path*` rewrite's destination to `https://<service>.onrender.com/api/:path*`, and commit it.
-2. Deploy with the `Deploy` workflow, or with Vercel's Git integration and `apps/web` as the root directory.
+2. The Vercel project's settings: root directory `apps/web`, framework Vite, Node 24. `vercel.json` has the build command, which builds the contracts package first.
+3. For the `Deploy` workflow, set the GitHub secrets `VERCEL_TOKEN` (a token scoped to the team that owns the project), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. The workflow runs `vercel deploy --prod` from the repo root. `VITE_*` build variables (Sentry, PostHog) go on the Vercel project, not in GitHub.
+
+## Deploying a release
+
+Run the **Deploy** workflow in GitHub Actions (manual for now). It triggers Render's deploy hook for the API and deploys the web app with the Vercel CLI. If the release adds a migration, apply it to Neon first (step 1.3).
 
 ## 6. Google sign-in
 
-In Google Cloud Console, open the OAuth client and add both of these:
+Create a **Web application** OAuth client, and add both of these to it:
 
 - `https://<app>.vercel.app/api/v1/auth/google/callback` as an authorized redirect URI.
 - `https://<app>.vercel.app` as an authorized JavaScript origin.
+
+The consent screen's branding needs a home page (`https://<app>.vercel.app`), a privacy policy (`https://<app>.vercel.app/privacy.html`) and the authorized domain `<app>.vercel.app` before the app can be published to production. Leave the logo empty: adding one sends the app to Google's review.
 
 ## 7. Check it
 
