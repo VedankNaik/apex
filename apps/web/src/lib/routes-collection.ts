@@ -1,6 +1,5 @@
 import {
   createCollection,
-  createIndexedDB,
   indexedDBCollectionOptions,
   localOnlyCollectionOptions,
   type Collection,
@@ -8,6 +7,7 @@ import {
   type InitialQueryBuilder,
 } from '@tanstack/react-db';
 import type { BoundingBox, Route } from '@apex/contracts';
+import { openStoredCollection } from './app-database';
 import { tagRef, type RouteFilters } from './routes-query';
 
 /**
@@ -39,25 +39,12 @@ export function createRoutesCollection(db?: IndexedDBInstance): RoutesCollection
 /**
  * The routes collection stored in IndexedDB, loaded and ready to read — so
  * routes fetched on an earlier visit show with no network. Routes not fetched
- * for 30 days are dropped. Falls back to memory where IndexedDB can't be opened
- * or read: the app must render either way.
+ * for 30 days are dropped.
  */
 export async function openRoutesCollection(
   options: { idbFactory?: IDBFactory; now?: number } = {},
 ): Promise<RoutesCollection> {
-  let collection: RoutesCollection;
-  try {
-    const db = await createIndexedDB({
-      name: 'apex',
-      version: 1,
-      stores: ['routes'],
-      idbFactory: options.idbFactory,
-    });
-    collection = createRoutesCollection(db);
-    await collection.preload();
-  } catch {
-    collection = createRoutesCollection();
-  }
+  const collection = await openStoredCollection(createRoutesCollection, options.idbFactory);
 
   const expiredBefore = (options.now ?? Date.now()) - ROUTE_EXPIRY_MS;
   const expired = collection.toArray.filter((route) => route.fetchedAt < expiredBefore);

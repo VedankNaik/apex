@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError } from './api';
+import { replaceTagCategories, storedTagCategories } from './tag-categories-collection';
+import { tagCategoriesCollection } from './tag-categories-store';
 
-/** The tag taxonomy, in display order. Seeded and read-only, so cached for the session. */
+/**
+ * The tag taxonomy, in display order. Seeded and read-only, so fetched once a
+ * session. The taxonomy stored on an earlier visit shows while it's fetched,
+ * and stands in when there's no network.
+ */
 export function useTagCategories() {
   return useQuery({
     queryKey: ['tags'],
@@ -9,7 +15,14 @@ export function useTagCategories() {
     queryFn: async () => {
       const response = await api.tags.list();
       if (response.status !== 200) throw new ApiError(response.status);
+      void replaceTagCategories(tagCategoriesCollection, response.body.data);
       return response.body.data;
     },
+    initialData: () => {
+      const stored = storedTagCategories(tagCategoriesCollection);
+      return stored.length > 0 ? stored : undefined;
+    },
+    // Stored data is shown, but counts as stale so it's fetched at once.
+    initialDataUpdatedAt: 0,
   });
 }

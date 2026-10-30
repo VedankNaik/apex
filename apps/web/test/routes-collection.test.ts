@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { createLiveQueryCollection } from '@tanstack/react-db';
+import { createIndexedDB, createLiveQueryCollection } from '@tanstack/react-db';
 import type { Route, RouteTag } from '@apex/contracts';
 import {
   createRoutesCollection,
@@ -177,5 +177,24 @@ describe('routes collection stored in IndexedDB', () => {
     });
 
     expect(await visibleNames(after, { bbox: GOA, tagRefs: [] })).toEqual(['Anmod Ghat']);
+  });
+
+  it('keeps routes stored before the tag store was added', async () => {
+    const idbFactory = new IDBFactory();
+    // The database as #14 shipped it: version 1, routes only. Left open, like
+    // a tab still running the old app.
+    const versionOne = await createIndexedDB({
+      name: 'apex',
+      version: 1,
+      stores: ['routes'],
+      idbFactory,
+    });
+    await upsertRoutes(createRoutesCollection(versionOne), [
+      route({ id: '00000000-0000-4000-8000-000000000001', name: 'Chorla Ghat' }),
+    ]);
+
+    const upgraded = await openRoutesCollection({ idbFactory });
+
+    expect(await visibleNames(upgraded, { bbox: GOA, tagRefs: [] })).toEqual(['Chorla Ghat']);
   });
 });

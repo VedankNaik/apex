@@ -103,7 +103,10 @@ function TagFilterPanel({
 }) {
   const categories = useTagCategories();
 
-  if (categories.isPending) return <p className="text-sm text-muted-foreground">Loading tags…</p>;
+  // Stored tags beat an error: a failed refresh still leaves them usable.
+  if (categories.data) {
+    return <TagFilter categories={categories.data} selected={selected} onChange={onChange} />;
+  }
   if (categories.isError) return <p className="text-sm text-destructive">Could not load tags.</p>;
-  return <TagFilter categories={categories.data} selected={selected} onChange={onChange} />;
+  return <p className="text-sm text-muted-foreground">Loading tags…</p>;
 }
