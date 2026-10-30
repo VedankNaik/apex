@@ -62,7 +62,14 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'osm-tiles',
-              expiration: { maxEntries: 500, maxAgeSeconds: 7 * 24 * 60 * 60 },
+              // Only tiles a rider has viewed (OSM's usage policy rules out
+              // prefetching). At 10–30 KB a tile, 3000 is about 30–90 MB; a
+              // full disk evicts tiles rather than failing the request.
+              expiration: {
+                maxEntries: 3000,
+                maxAgeSeconds: 7 * 24 * 60 * 60,
+                purgeOnQuotaError: true,
+              },
             },
           },
           {
