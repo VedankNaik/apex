@@ -3,9 +3,9 @@ import {
   type IndexedDBInstance,
   type InitialQueryBuilder,
 } from '@tanstack/react-db';
-import type { BoundingBox, Route } from '@apex/contracts';
+import type { BoundingBox, LineString, PaginationMeta, Route } from '@apex/contracts';
 import { createStoredCollection, openStoredCollection } from './app-database';
-import { tagRef, type RouteFilters } from './routes-query';
+import { tagRef, type RouteFilters, type RoutesRequest } from './routes-query';
 
 /**
  * Every route the map has fetched, keyed by id (ADR-0006). Each `GET /routes`
@@ -66,6 +66,25 @@ export async function upsertRoutes(
 }
 
 /**
+ * Drops stored routes that were deleted on the server. A page fetched with no
+ * tag filter, and not cut off by its limit, lists every live route crossing
+ * the box it asked for; a stored route crossing that box but missing from it
+ * is gone.
+ */
+export async function dropDeletedRoutes(
+  collection: RoutesCollection,
+  request: RoutesRequest,
+  page: { data: Route[]; meta: PaginationMeta },
+): Promise<void> {
+  if (request.query.tags || page.meta.total > page.data.length) return;
+  const live = new Set(page.data.map((route) => route.id));
+  const deleted = collection.toArray
+    .filter((route) => !live.has(route.id) && crossesBox(route.geometry, request.bbox))
+    .map((route) => route.id);
+  if (deleted.length > 0) await collection.delete(deleted).isPersisted.promise;
+}
+
+/**
  * The routes to draw for the current filters. Runs over everything fetched so
  * far, so it re-applies the filters the API already did — and is stricter on
  * tags, matching each by category where the API only sees bare value slugs.
@@ -101,6 +120,46 @@ function overlapsViewport(route: Route, bbox: BoundingBox): boolean {
   return (
     minLon <= bbox.maxLon && maxLon >= bbox.minLon && minLat <= bbox.maxLat && maxLat >= bbox.minLat
   );
+}
+
+/**
+ * Whether the line crosses the box, as PostGIS `ST_Intersects` decides it for
+ * `GET /routes` — exact, unlike the envelope check above.
+ */
+function crossesBox(line: LineString, bbox: BoundingBox): boolean {
+  const points = line.coordinates;
+  for (let i = 1; i < points.length; i++) {
+    if (segmentCrossesBox(points[i - 1], points[i], bbox)) return true;
+  }
+  return false;
+}
+
+/**
+ * Liang–Barsky clipping: narrows the segment's `[0, 1]` parameter range by
+ * each edge of the box; any range left means part of the segment is inside.
+ */
+function segmentCrossesBox([x0, y0]: number[], [x1, y1]: number[], bbox: BoundingBox): boolean {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  let enter = 0;
+  let leave = 1;
+  for (const [p, q] of [
+    [-dx, x0 - bbox.minLon],
+    [dx, bbox.maxLon - x0],
+    [-dy, y0 - bbox.minLat],
+    [dy, bbox.maxLat - y0],
+  ]) {
+    if (p === 0) {
+      // Parallel to this edge: inside it all along, or never.
+      if (q < 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) enter = Math.max(enter, t);
+    else leave = Math.min(leave, t);
+    if (enter > leave) return false;
+  }
+  return true;
 }
 
 function carriesAllTags(route: Route, tagRefs: string[]): boolean {

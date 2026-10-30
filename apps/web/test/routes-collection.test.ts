@@ -4,13 +4,15 @@ import { createIndexedDB, createLiveQueryCollection } from '@tanstack/react-db';
 import type { Route, RouteTag } from '@apex/contracts';
 import {
   createRoutesCollection,
+  dropDeletedRoutes,
   openRoutesCollection,
   upsertRoutes,
   visibleRoutesQuery,
 } from '@/lib/routes-collection';
-import type { RouteFilters } from '@/lib/routes-query';
+import { routesRequest, type RouteFilters } from '@/lib/routes-query';
 
 const GOA = { minLon: 73.6, minLat: 14.9, maxLon: 74.4, maxLat: 15.8 };
+const INDIA = { minLon: 68, minLat: 6, maxLon: 98, maxLat: 36 };
 
 const GHAT_ROAD: RouteTag = {
   id: '00000000-0000-4000-8000-0000000000a1',
@@ -196,5 +198,98 @@ describe('routes collection stored in IndexedDB', () => {
     const upgraded = await openRoutesCollection({ idbFactory });
 
     expect(await visibleNames(upgraded, { bbox: GOA, tagRefs: [] })).toEqual(['Chorla Ghat']);
+  });
+});
+
+describe('routes deleted on the server', () => {
+  const CHORLA = route({ id: '00000000-0000-4000-8000-000000000001', name: 'Chorla Ghat' });
+  // Deleted on the server since this browser stored it.
+  const ANMOD = route({ id: '00000000-0000-4000-8000-000000000002', name: 'Anmod Ghat' });
+
+  it('drops a stored route a complete fetch of its area no longer returns', async () => {
+    const collection = createRoutesCollection();
+    await upsertRoutes(collection, [CHORLA, ANMOD]);
+
+    await dropDeletedRoutes(collection, routesRequest({ bbox: GOA, tagRefs: [] }), {
+      data: [CHORLA],
+      meta: { total: 1, limit: 100, offset: 0 },
+    });
+
+    expect(await visibleNames(collection, { bbox: GOA, tagRefs: [] })).toEqual(['Chorla Ghat']);
+  });
+
+  it("keeps stored routes whose line doesn't cross the box", async () => {
+    const collection = createRoutesCollection();
+    await upsertRoutes(collection, [
+      CHORLA,
+      route({
+        id: '00000000-0000-4000-8000-000000000003',
+        name: 'Munnar Loop',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [76.9, 9.9],
+            [77.1, 10.1],
+          ],
+        },
+      }),
+      // Its envelope covers Goa, but the line runs north of it, then east.
+      route({
+        id: '00000000-0000-4000-8000-000000000004',
+        name: 'Kolhapur to Hubballi',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [73.0, 16.5],
+            [75.0, 16.5],
+            [75.0, 14.0],
+          ],
+        },
+      }),
+    ]);
+
+    await dropDeletedRoutes(collection, routesRequest({ bbox: GOA, tagRefs: [] }), {
+      data: [CHORLA],
+      meta: { total: 1, limit: 100, offset: 0 },
+    });
+
+    expect(await visibleNames(collection, { bbox: INDIA, tagRefs: [] })).toEqual([
+      'Chorla Ghat',
+      'Munnar Loop',
+      'Kolhapur to Hubballi',
+    ]);
+  });
+
+  it('keeps everything when the page was cut off by its limit', async () => {
+    const collection = createRoutesCollection();
+    await upsertRoutes(collection, [CHORLA, ANMOD]);
+
+    // 2 live routes cross the box, but the page only had room for 1.
+    await dropDeletedRoutes(collection, routesRequest({ bbox: GOA, tagRefs: [] }), {
+      data: [CHORLA],
+      meta: { total: 2, limit: 1, offset: 0 },
+    });
+
+    expect(await visibleNames(collection, { bbox: GOA, tagRefs: [] })).toEqual([
+      'Chorla Ghat',
+      'Anmod Ghat',
+    ]);
+  });
+
+  it('keeps everything when the fetch was filtered by tags', async () => {
+    const collection = createRoutesCollection();
+    await upsertRoutes(collection, [CHORLA, ANMOD]);
+
+    // Anmod Ghat is missing because it lacks the tag, not because it's gone.
+    await dropDeletedRoutes(
+      collection,
+      routesRequest({ bbox: GOA, tagRefs: ['road-type/ghat-road'] }),
+      { data: [CHORLA], meta: { total: 1, limit: 100, offset: 0 } },
+    );
+
+    expect(await visibleNames(collection, { bbox: GOA, tagRefs: [] })).toEqual([
+      'Chorla Ghat',
+      'Anmod Ghat',
+    ]);
   });
 });

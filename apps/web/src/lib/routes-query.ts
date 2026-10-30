@@ -21,28 +21,33 @@ const BBOX_PRECISION = 100;
  */
 const GRID_EPSILON = 1e-6;
 
+export type RoutesRequest = ReturnType<typeof routesRequest>;
+
 const floorTo = (value: number) =>
   Math.floor(value * BBOX_PRECISION + GRID_EPSILON) / BBOX_PRECISION;
 const ceilTo = (value: number) => Math.ceil(value * BBOX_PRECISION - GRID_EPSILON) / BBOX_PRECISION;
 
 const clamp = (value: number, limit: number) => Math.min(Math.max(value, -limit), limit);
 
-/** The `GET /routes` query for the current filters. */
+/** The `GET /routes` query for the current filters, and the box it asks for. */
 export function routesRequest(filters: RouteFilters) {
   // A zoomed-out Leaflet viewport runs past ±180°/±90°, which the API rejects.
   const minLon = clamp(floorTo(filters.bbox.minLon), 180);
   const minLat = clamp(floorTo(filters.bbox.minLat), 90);
   const maxLon = clamp(ceilTo(filters.bbox.maxLon), 180);
   const maxLat = clamp(ceilTo(filters.bbox.maxLat), 90);
-  const bbox = [minLon, minLat, maxLon, maxLat].join(',');
+  const bbox = { minLon, minLat, maxLon, maxLat };
 
   // The API matches bare value slugs, so `traffic/moderate` and
   // `difficulty/moderate` collapse into one `moderate`. The response is then a
   // superset; the collection's live query narrows it back by category.
   const tags = [...new Set(filters.tagRefs.map(valueSlug))].sort();
 
-  const query = { bbox, ...(tags.length > 0 && { tags }) };
-  return { queryKey: ['routes', query] as const, query };
+  const query = {
+    bbox: [minLon, minLat, maxLon, maxLat].join(','),
+    ...(tags.length > 0 && { tags }),
+  };
+  return { queryKey: ['routes', query] as const, query, bbox };
 }
 
 /** The ref picking one tag, e.g. `road-type` + `ghat-road` → `road-type/ghat-road`. */
