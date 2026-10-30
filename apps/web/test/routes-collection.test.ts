@@ -292,4 +292,30 @@ describe('routes deleted on the server', () => {
       'Anmod Ghat',
     ]);
   });
+
+  it('drops by the box actually requested, which rounds the viewport outward', async () => {
+    const collection = createRoutesCollection();
+    // Runs just east of the viewport's edge (74.395°), inside the 74.40° the
+    // request rounds that edge out to.
+    const margin = route({
+      id: '00000000-0000-4000-8000-000000000005',
+      name: 'Mollem Spur',
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [74.397, 15.3],
+          [74.399, 15.4],
+        ],
+      },
+    });
+    await upsertRoutes(collection, [CHORLA, margin]);
+
+    const viewport = { minLon: 73.6, minLat: 14.9, maxLon: 74.395, maxLat: 15.8 };
+    await dropDeletedRoutes(collection, routesRequest({ bbox: viewport, tagRefs: [] }), {
+      data: [CHORLA],
+      meta: { total: 1, limit: 100, offset: 0 },
+    });
+
+    expect(await visibleNames(collection, { bbox: INDIA, tagRefs: [] })).toEqual(['Chorla Ghat']);
+  });
 });

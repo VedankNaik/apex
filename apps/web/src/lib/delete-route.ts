@@ -6,6 +6,6 @@
 export function deleteRouteErrorMessage(status: number | null): string {
   if (status === null) return "Couldn't reach Apex. Check your connection and try again.";
   if (status === 401) return 'You were signed out. Sign in again, then delete the route.';
-  if (status === 403) return 'Only the rider who uploaded this route can delete it.';
+  if (status === 403) return 'Only the contributor who uploaded this route can delete it.';
   return "Something went wrong on our side and the route wasn't deleted. Try again in a moment.";
 }

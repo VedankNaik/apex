@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError } from './api';
-import { upsertRoutes } from './routes-collection';
+import { forgetRoute, upsertRoutes } from './routes-collection';
+import { routeKey } from './routes-query';
 import { routesCollection } from './routes-store';
 
 /** A 400 is a malformed id, which names no route any more than an unknown one. */
@@ -14,11 +15,11 @@ const isNotFound = (error: unknown) =>
  */
 export function useRoute(id: string) {
   const query = useQuery({
-    queryKey: ['routes', id],
+    queryKey: routeKey(id),
     queryFn: async () => {
       const response = await api.routes.get({ params: { id } });
       if (response.status !== 200) {
-        if (response.status === 404 && routesCollection.has(id)) routesCollection.delete(id);
+        if (response.status === 404) forgetRoute(routesCollection, id);
         throw new ApiError(response.status);
       }
       void upsertRoutes(routesCollection, [response.body.data]);

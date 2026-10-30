@@ -65,6 +65,11 @@ export async function upsertRoutes(
   await Promise.all(transactions.map((transaction) => transaction.isPersisted.promise));
 }
 
+/** Drops one route the API no longer has (a 404, or its contributor deleted it). */
+export function forgetRoute(collection: RoutesCollection, id: string): void {
+  if (collection.has(id)) collection.delete(id);
+}
+
 /**
  * Drops stored routes that were deleted on the server. A page fetched with no
  * tag filter, and not cut off by its limit, lists every live route crossing

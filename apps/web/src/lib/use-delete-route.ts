@@ -4,6 +4,8 @@ import type { Route } from '@apex/contracts';
 import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
 import { deleteRouteErrorMessage } from './delete-route';
+import { forgetRoute } from './routes-collection';
+import { routeKey } from './routes-query';
 import { routesCollection } from './routes-store';
 
 /**
@@ -31,12 +33,14 @@ export function useDeleteRoute(route: Pick<Route, 'id' | 'contributor'>) {
       }
     },
     onSuccess: async () => {
-      // Off the detail page first: dropping its query while it's mounted
-      // would refetch it and flash "Route not found".
+      forgetRoute(routesCollection, route.id);
+      // Dropped rather than refreshed, so the profile loads the list afresh
+      // instead of first showing the cached one with this route still in it.
+      queryClient.removeQueries({ queryKey: contributorRoutesKey(route.contributor.id) });
       await navigate({ to: '/profile' });
-      if (routesCollection.has(route.id)) routesCollection.delete(route.id);
-      queryClient.removeQueries({ queryKey: ['routes', route.id] });
-      await queryClient.invalidateQueries({ queryKey: contributorRoutesKey(route.contributor.id) });
+      // Only once off the detail page: dropping its query while it's mounted
+      // would refetch it and flash "Route not found".
+      queryClient.removeQueries({ queryKey: routeKey(route.id) });
     },
   });
 }

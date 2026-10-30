@@ -10,7 +10,7 @@ describe('deleteRouteErrorMessage', () => {
 
   it("says why someone else's route can't be deleted", () => {
     expect(deleteRouteErrorMessage(403)).toBe(
-      'Only the rider who uploaded this route can delete it.',
+      'Only the contributor who uploaded this route can delete it.',
     );
   });
 

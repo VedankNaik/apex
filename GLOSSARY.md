@@ -57,7 +57,7 @@ Wikiloc and similar tools exist but mix motorcycle routes with hiking, cycling, 
 
 ## User Roles
 
-| Role                    | Can do                                      |
-| ----------------------- | ------------------------------------------- |
-| Anonymous rider         | Browse map, view route detail, download GPX |
-| Contributor (logged in) | Everything above + upload routes, add tags  |
+| Role                    | Can do                                                              |
+| ----------------------- | ------------------------------------------------------------------- |
+| Anonymous rider         | Browse map, view route detail, download GPX                         |
+| Contributor (logged in) | Everything above + upload routes, add tags, delete their own routes |

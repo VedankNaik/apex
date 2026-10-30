@@ -50,6 +50,11 @@ export function routesRequest(filters: RouteFilters) {
   return { queryKey: ['routes', query] as const, query, bbox };
 }
 
+/** The query key for one route's `GET /routes/:id`. */
+export function routeKey(id: string) {
+  return ['routes', id] as const;
+}
+
 /** The ref picking one tag, e.g. `road-type` + `ghat-road` → `road-type/ghat-road`. */
 export function tagRef(categorySlug: string, valueSlug: string): string {
   return `${categorySlug}/${valueSlug}`;
