@@ -10,8 +10,8 @@ jobs:
     name: Deploy API to Render
     runs-on: ubuntu-latest
     steps:
-      # Render builds from the repo itself (render.yaml); the hook starts a
-      # deploy of the latest commit on main.
+      # Render builds the latest commit on main itself, with the service's
+      # build settings (mirrored in render.yaml); the hook only starts it.
       - name: Trigger Render deploy
         run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
         env:
@@ -23,29 +23,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Version comes from `packageManager` in package.json.
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: pnpm build
-        env:
-          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
-          VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
-          VITE_POSTHOG_HOST: ${{ secrets.VITE_POSTHOG_HOST }}
-
+      # Vercel builds on its side, from the repo root: the project's root
+      # directory is apps/web, and apps/web/vercel.json has the build command.
+      # VITE_* build variables (Sentry, PostHog) are set on the Vercel project.
       - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          working-directory: apps/web
-          vercel-args: '--prod'
+        run: npx --yes vercel@65 deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
