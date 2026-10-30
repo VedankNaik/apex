@@ -1,24 +1,21 @@
 name: Deploy
 
-# Manual only until v1 is feature-complete and the Railway/Vercel secrets are
+# Manual only until v1 is feature-complete and the Render/Vercel secrets are
 # set. Restore `push: branches: [main]` to deploy on every merge.
 on:
   workflow_dispatch:
 
 jobs:
   deploy-api:
-    name: Deploy API to Railway
+    name: Deploy API to Render
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Railway CLI
-        run: npm install -g @railway/cli
-
-      - name: Deploy to Railway
-        run: railway up --service api
+      # Render builds from the repo itself (render.yaml); the hook starts a
+      # deploy of the latest commit on main.
+      - name: Trigger Render deploy
+        run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
 
   deploy-web:
     name: Deploy Web to Vercel

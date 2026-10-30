@@ -1,0 +1,59 @@
+# Render Blueprint for the API (ADR-0001). The web app stays on Vercel, which
+# proxies /api here (ADR-0010); the database is Neon. Setup: docs/deploy.md.
+services:
+  - type: web
+    name: apex-api
+    runtime: node
+    plan: free
+    # Closest Render region to India; create the Neon project in Singapore too.
+    region: singapore
+    # Manual until v1 is live, like the GitHub deploy workflow.
+    autoDeploy: false
+    # NODE_ENV=production would make pnpm skip the devDependencies the build
+    # needs (Nest CLI, TypeScript, turbo), so install with development.
+    buildCommand: >-
+      corepack enable &&
+      NODE_ENV=development pnpm install --frozen-lockfile &&
+      pnpm turbo build --filter=@apex/api
+    startCommand: pnpm --filter @apex/api start:prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Neon's direct connection string, ending `?sslmode=verify-full`.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # The Vercel origin, not Render's: https://<app>.vercel.app/api/v1/auth/google/callback
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      # https://<app>.vercel.app
+      - key: FRONTEND_URL
+        sync: false
+      # https://<account-id>.r2.cloudflarestorage.com
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_ACCESS_KEY
+        sync: false
+      - key: STORAGE_SECRET_KEY
+        sync: false
+      - key: STORAGE_BUCKET
+        value: apex-gpx
+      - key: STORAGE_REGION
+        value: auto
+      # The bucket's public domain, e.g. https://pub-xxxx.r2.dev
+      - key: STORAGE_PUBLIC_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false

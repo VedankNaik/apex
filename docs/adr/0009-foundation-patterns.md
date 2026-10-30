@@ -57,3 +57,7 @@ The MIME check accepts `application/gpx+xml`, `text/xml` and `application/octet-
 - Ad-hoc error response shapes (the envelope is the contract)
 - SEO / prerendering in v1 (pure SPA, revisit when community is large enough to warrant it)
 - Client-side-only GPX validation (server must validate independently)
+
+## Amendments
+
+- 2026-10-30: The API deploys to Render, not Railway (ADR-0001). The `Deploy` workflow calls Render's deploy hook; Render builds from `render.yaml`.

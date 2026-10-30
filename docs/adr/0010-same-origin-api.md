@@ -28,3 +28,7 @@ Proxying through Vercel makes every API call same-origin. The cookie keeps `Same
 ## Cost
 
 Every API request takes an extra hop through Vercel's edge, which adds a little latency.
+
+## Amendments
+
+- 2026-10-30: The API moved from Railway to Render (ADR-0001). The rewrite now points at the `*.onrender.com` service. Nothing else changes: the API's host is still a different site from `*.vercel.app`.
