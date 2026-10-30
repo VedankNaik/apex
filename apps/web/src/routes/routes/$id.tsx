@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { createFileRoute, Link, useCanGoBack, useRouter } from '@tanstack/react-router';
-import { ArrowLeftIcon, DownloadIcon } from 'lucide-react';
+import { ArrowLeftIcon, DownloadIcon, Trash2Icon } from 'lucide-react';
 import type { Route as ApexRoute, RouteTag } from '@apex/contracts';
 import { ElevationChart } from '@/components/ElevationChart';
 import { NotFound } from '@/components/NotFound';
@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { elevationProfile } from '@/lib/elevation-profile';
 import { groupTagsByCategory } from '@/lib/group-tags';
+import { useAuth } from '@/lib/use-auth';
+import { useDeleteRoute } from '@/lib/use-delete-route';
 import { useDownloadGpx } from '@/lib/use-download-gpx';
 import { useRoute } from '@/lib/use-route';
 import { useTagCategories } from '@/lib/use-tag-categories';
@@ -82,6 +84,8 @@ function RouteDetail({ route }: { route: ApexRoute }) {
         {route.tags.length > 0 && <RouteTags tags={route.tags} />}
 
         <DownloadGpxButton route={route} />
+
+        <DeleteRouteSection route={route} />
       </div>
     </main>
   );
@@ -101,6 +105,58 @@ function DownloadGpxButton({ route }: { route: ApexRoute }) {
       <DownloadIcon />
       {download.isError ? 'Download failed — retry' : 'Download GPX'}
     </Button>
+  );
+}
+
+/** Lets the route's contributor delete it, once they've confirmed. Hidden from everyone else. */
+function DeleteRouteSection({ route }: { route: ApexRoute }) {
+  const { user } = useAuth();
+  const remove = useDeleteRoute(route);
+  const [confirming, setConfirming] = useState(false);
+
+  if (user?.id !== route.contributor.id) return null;
+
+  return (
+    <section className="flex flex-col gap-2 border-t pt-6">
+      {confirming ? (
+        <>
+          <p className="text-sm">
+            Delete this route? It's removed from the map and your profile, and can't be brought back
+            from the app.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="destructive"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
+              <Trash2Icon />
+              {remove.isPending ? 'Deleting…' : 'Delete route'}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={remove.isPending}
+              onClick={() => {
+                setConfirming(false);
+                remove.reset();
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button variant="destructive" className="self-start" onClick={() => setConfirming(true)}>
+          <Trash2Icon />
+          Delete route
+        </Button>
+      )}
+      {remove.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {remove.error.message}
+        </p>
+      )}
+    </section>
   );
 }
 
