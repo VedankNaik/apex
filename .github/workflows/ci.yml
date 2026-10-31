@@ -1,6 +1,9 @@
 name: CI
 
 on:
+  # Work lands on main directly, so check every push, not only pull requests.
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 
