@@ -3,6 +3,23 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["leaflet", "leaflet/*", "@/components/map/leaflet"],
+            "message": "Only src/components/map knows about Leaflet (ADR-0001): use its components, or move a shared value out of the adapter."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/components/map/**"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
 }
