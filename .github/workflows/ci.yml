@@ -47,7 +47,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # Matches production (Render and Vercel); jsdom needs 22.22 or later.
+          node-version: '24'
           cache: 'pnpm'
 
       - name: Install dependencies
