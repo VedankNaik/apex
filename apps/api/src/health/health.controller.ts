@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- a platform probe for Render, not part of the ts-rest contract riders' clients use. */
 import { Controller, Get } from '@nestjs/common';
 import {
   HealthCheck,

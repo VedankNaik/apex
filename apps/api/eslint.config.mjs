@@ -46,4 +46,26 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Every endpoint is defined in packages/contracts first and handled with
+    // `@TsRestHandler` (ADR-0005), so its path and verb come from the contract.
+    files: ['src/**/*.controller.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "Decorator > CallExpression[callee.name='Controller'][arguments.length>0]",
+          message:
+            'Use a bare @Controller(): the path comes from the ts-rest contract.',
+        },
+        {
+          selector:
+            "ImportDeclaration[source.value='@nestjs/common'] > ImportSpecifier[imported.name=/^(Get|Post|Put|Patch|Delete|All|Head|Options)$/]",
+          message:
+            'Handle the contract route with @TsRestHandler instead of a Nest verb decorator.',
+        },
+      ],
+    },
+  },
 );
