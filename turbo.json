@@ -15,6 +15,7 @@
       "env": ["DATABASE_URL", "NODE_ENV", "STORAGE_*"]
     },
     "lint": {
+      "dependsOn": ["^build"],
       "outputs": []
     },
     "typecheck": {
