@@ -1,11 +1,8 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { gpx } from '@tmcw/togeojson';
 import { DOMParser } from '@xmldom/xmldom';
-import { positionSchema } from '@apex/contracts';
+import { haversineKm, positionSchema } from '@apex/contracts';
 import type { LineStringGeoJson } from '@apex/db';
-
-/** Mean Earth radius — the sphere the haversine distance is measured on. */
-const EARTH_RADIUS_KM = 6371;
 
 /** `[lon, lat]`, optionally followed by elevation in metres. */
 type Position = number[];
@@ -94,16 +91,6 @@ function segmentElevationGainM(segment: Position[]): number {
       a[2] === undefined || b[2] === undefined ? 0 : Math.max(0, b[2] - a[2]),
     ),
   );
-}
-
-function haversineKm([lon1, lat1]: Position, [lon2, lat2]: Position): number {
-  const toRad = (degrees: number) => (degrees * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
 function pairs<T>(items: T[]): [T, T][] {

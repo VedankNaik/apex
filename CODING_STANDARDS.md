@@ -7,6 +7,10 @@
 - Keep queries in services that use `@InjectDatabase()`. Map rows to contract types before returning them.
 - Run every `routes` query through `withoutDeleted`.
 
+## Contracts
+
+- If the API and the web app need the same rule (a schema, bound, constant, query-param name or calculation), put it in `packages/contracts` and import it on both sides.
+
 ## Database
 
 - After a schema change, run `pnpm db:generate` and commit the migration.

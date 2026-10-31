@@ -15,3 +15,24 @@ export const lineStringSchema = z.object({
 });
 
 export type LineString = z.infer<typeof lineStringSchema>;
+
+/** Mean Earth radius — the sphere route distance is measured on. */
+const EARTH_RADIUS_KM = 6371;
+
+/**
+ * Great-circle distance between two `[lon, lat]` positions. Shared so the API's
+ * stored distance and the web app's elevation profile measure the same way; any
+ * ordinate past latitude (elevation) is ignored.
+ */
+export function haversineKm(
+  [lon1, lat1]: readonly number[],
+  [lon2, lat2]: readonly number[],
+): number {
+  const toRad = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
+}
