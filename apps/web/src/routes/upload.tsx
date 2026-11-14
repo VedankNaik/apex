@@ -106,7 +106,7 @@ function UploadForm({ categories }: { categories: TagCategory[] }) {
         name="route"
         validators={{
           onChange: ({ value }) =>
-            !value ? `${source.prompt}` : value.preview.ok ? undefined : value.preview.error,
+            !value ? source.prompt : value.preview.ok ? undefined : value.preview.error,
         }}
       >
         {(field) => {
