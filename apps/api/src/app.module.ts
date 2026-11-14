@@ -7,6 +7,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { TsRestModule } from '@ts-rest/nest';
 import { AuthModule } from './auth/auth.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ContributorsModule } from './contributors/contributors.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { RoutesModule } from './routes/routes.module';
@@ -48,6 +49,7 @@ import { TagsModule } from './tags/tags.module';
     DatabaseModule,
     AuthModule,
     HealthModule,
+    ContributorsModule,
     RoutesModule,
     TagsModule,
   ],
