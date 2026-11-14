@@ -1,8 +1,6 @@
-import { resolve } from 'node:path';
 import { expect, test } from '@e2e/fixtures';
 import { expectRouteDrawn } from '@e2e/map';
-
-const GPX = resolve(__dirname, '..', 'fixtures', 'ghat-loop.gpx');
+import { GHAT_LOOP_GPX, pickRouteTags } from '@e2e/upload';
 
 // J8: a signed-in contributor uploads a GPX, sees the preview, is held to the
 // tag rules, and publishes.
@@ -11,7 +9,7 @@ test('a member previews, tags and publishes a route', async ({ page, member }) =
   await expect(page.getByRole('heading', { name: 'Upload a route' })).toBeVisible();
 
   // Preview: the picked line is drawn before anything is sent.
-  await page.getByLabel('GPX file').setInputFiles(GPX);
+  await page.getByLabel('GPX file').setInputFiles(GHAT_LOOP_GPX);
   await expectRouteDrawn(page);
 
   // Validation: no name and no tags.
@@ -27,21 +25,7 @@ test('a member previews, tags and publishes a route', async ({ page, member }) =
   // One tag in each of the 8 categories.
   await page.getByLabel('Name').fill('Ghat loop');
   await page.getByLabel('Description').fill('A short test loop through the ghats.');
-  for (const [category, label] of [
-    ['Road type', 'Ghat road'],
-    ['Surface', 'Good tarmac'],
-    ['Scenery', 'Ghats/hills'],
-    ['Traffic', 'Low'],
-    ['Twistiness', 'Twisty'],
-    ['Fuel stops', 'Moderate (~50km)'],
-    ['Best season', 'Winter'],
-    ['Difficulty', 'Moderate'],
-  ]) {
-    await page
-      .getByRole('group', { name: category })
-      .getByRole('button', { name: label, exact: true })
-      .click();
-  }
+  await pickRouteTags(page);
 
   // Publish: lands on the new route's page.
   await page.getByRole('button', { name: 'Upload route' }).click();

@@ -31,3 +31,16 @@ export async function expectRoutesOnMap(page: Page): Promise<void> {
     )
     .toBe(true);
 }
+
+/** The seeded Agumbe Ghat route, and a map view centred on one of its vertices. */
+export const AGUMBE = {
+  name: 'Agumbe Ghat — Hebri to Thirthahalli',
+  mapUrl: '/?lat=13.458867&lon=74.996655&zoom=13',
+};
+
+/** Opens the map at `mapUrl` and taps its middle, which lands on the route drawn there. */
+export async function tapRouteAt(page: Page, mapUrl: string): Promise<void> {
+  await page.goto(mapUrl);
+  await expect(page.getByText('Loading routes…')).toBeHidden();
+  await page.locator('.leaflet-container').click();
+}
