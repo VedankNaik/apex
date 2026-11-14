@@ -7,7 +7,7 @@ import type { LineStringGeoJson } from '@apex/db';
 /** `[lon, lat]`, optionally followed by elevation in metres. */
 type Position = number[];
 
-export interface ParsedGpx {
+export interface RouteGeometry {
   geometry: LineStringGeoJson;
   distanceKm: number;
   elevationGainM: number;
@@ -23,7 +23,7 @@ export interface ParsedGpx {
  *
  * Throws 422 for anything that isn't a GPX path riders could follow.
  */
-export function parseGpx(file: Buffer): ParsedGpx {
+export function parseGpx(file: Buffer): RouteGeometry {
   const segments = readSegments(file);
   const points = segments.flat();
   if (points.length < 2) {

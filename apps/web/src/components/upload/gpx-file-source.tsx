@@ -29,5 +29,6 @@ function GpxFileSourceInput({ id, invalid, describedBy, onChange }: RouteSourceP
 export const gpxFileSource: RouteSource = {
   id: 'gpx',
   label: 'GPX file',
+  prompt: 'Choose a GPX file.',
   Component: GpxFileSourceInput,
 };

@@ -36,7 +36,7 @@ import type {
 import { InjectDatabase } from '@api/database/database.module';
 import { GpxStorage } from '@api/storage/gpx-storage';
 import { TagsService } from '@api/tags/tags.service';
-import { parseGpx, type ParsedGpx } from './gpx';
+import { parseGpx, type RouteGeometry } from './gpx';
 import {
   ROUTE_CREATED,
   ROUTE_DELETED,
@@ -112,7 +112,7 @@ export class RoutesService {
   async createFromGeometry(
     contributorId: string,
     metadata: UploadRouteMetadata,
-    { geometry, distanceKm, elevationGainM, elevationsM }: ParsedGpx,
+    { geometry, distanceKm, elevationGainM, elevationsM }: RouteGeometry,
     gpx: Buffer,
   ): Promise<Route> {
     const tagValueIds = await this.tags.resolveRefs(metadata.tags);

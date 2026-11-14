@@ -21,5 +21,7 @@ export interface RouteSourceProps {
 export interface RouteSource {
   id: string;
   label: string;
+  /** Shown when the contributor submits without a route from this source. */
+  prompt: string;
   Component: ComponentType<RouteSourceProps>;
 }
