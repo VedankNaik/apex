@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
@@ -8,13 +8,15 @@ import {
   type TagCategory,
 } from '@apex/contracts';
 import { TagPicker } from '@/components/TagPicker';
+import { gpxFileSource } from '@/components/upload/gpx-file-source';
+import type { PickedRoute, RouteSource } from '@/components/upload/route-source';
+import { SourceSwitch } from '@/components/upload/source-switch';
 import { RoutePreviewMap } from '@/components/map/RoutePreviewMap';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { requireSignIn } from '@/lib/auth';
-import { readGpxFile, type GpxPreview } from '@/lib/gpx-preview';
 import { useTagCategories } from '@/lib/use-tag-categories';
 import { useUploadRoute } from '@/lib/use-upload-route';
 
@@ -23,11 +25,8 @@ export const Route = createFileRoute('/upload')({
   component: UploadPage,
 });
 
-/** A GPX file the contributor picked, with what was read from it. */
-interface PickedGpx {
-  file: File;
-  preview: GpxPreview;
-}
+/** Where a route can come from. Each source feeds the shared preview and form below. */
+const ROUTE_SOURCES: RouteSource[] = [gpxFileSource];
 
 function UploadPage() {
   const categories = useTagCategories();
@@ -62,20 +61,21 @@ function UploadPage() {
 function UploadForm({ categories }: { categories: TagCategory[] }) {
   const upload = useUploadRoute();
   const navigate = useNavigate();
+  const [source, setSource] = useState(ROUTE_SOURCES[0]);
 
   const form = useForm({
     defaultValues: {
-      gpx: null as PickedGpx | null,
+      route: null as PickedRoute | null,
       name: '',
       description: '',
       tags: [] as string[],
     },
     onSubmit: ({ value }) => {
-      // Validation has already ruled out a missing or unreadable file.
-      if (!value.gpx) return;
+      // Validation has already ruled out a missing or unreadable route.
+      if (!value.route) return;
       upload.mutate(
         {
-          gpx: value.gpx.file,
+          gpx: value.route.file,
           name: value.name.trim(),
           description: value.description.trim(),
           tags: value.tags,
@@ -84,6 +84,12 @@ function UploadForm({ categories }: { categories: TagCategory[] }) {
       );
     },
   });
+
+  // A route from the old source mustn't linger under the new one.
+  const switchSource = (next: RouteSource) => {
+    setSource(next);
+    form.setFieldValue('route', null);
+  };
 
   return (
     <form
@@ -95,32 +101,28 @@ function UploadForm({ categories }: { categories: TagCategory[] }) {
       }}
     >
       <form.Field
-        name="gpx"
+        name="route"
         validators={{
           onChange: ({ value }) =>
-            !value ? 'Choose a GPX file.' : value.preview.ok ? undefined : value.preview.error,
+            !value
+              ? `Choose a ${source.label}.`
+              : value.preview.ok
+                ? undefined
+                : value.preview.error,
         }}
       >
         {(field) => {
           const error = field.state.meta.errors[0];
           const preview = field.state.value?.preview;
           return (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={field.name}>GPX file</Label>
-              <Input
+            <div className="flex flex-col gap-3">
+              <SourceSwitch sources={ROUTE_SOURCES} active={source} onChange={switchSource} />
+              <source.Component
+                key={source.id}
                 id={field.name}
-                type="file"
-                accept=".gpx"
-                aria-invalid={!!error}
-                aria-describedby={error ? `${field.name}-error` : undefined}
-                onChange={async (event) => {
-                  const input = event.target;
-                  const file = input.files?.[0];
-                  if (!file) return field.handleChange(null);
-                  const preview = await readGpxFile(file);
-                  // A file picked while this one was read wins, however the reads finish.
-                  if (input.files?.[0] === file) field.handleChange({ file, preview });
-                }}
+                invalid={!!error}
+                describedBy={error ? `${field.name}-error` : undefined}
+                onChange={field.handleChange}
               />
               {error && <FieldError id={`${field.name}-error`}>{error}</FieldError>}
               {preview?.ok && (

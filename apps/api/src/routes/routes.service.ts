@@ -36,7 +36,7 @@ import type {
 import { InjectDatabase } from '@api/database/database.module';
 import { GpxStorage } from '@api/storage/gpx-storage';
 import { TagsService } from '@api/tags/tags.service';
-import { parseGpx } from './gpx';
+import { parseGpx, type ParsedGpx } from './gpx';
 import {
   ROUTE_CREATED,
   ROUTE_DELETED,
@@ -88,25 +88,39 @@ export class RoutesService {
     return route;
   }
 
-  /**
-   * Publishes an uploaded GPX as a new route. Every check that can reject the
-   * upload runs before the file is stored, so a bad request leaves no orphan
-   * object behind. A database failure after the upload still can — v1 accepts
-   * that rather than adding a storage delete for a rare case.
-   */
+  /** Publishes an uploaded GPX file as a new route. */
   async create(
     contributorId: string,
     metadata: UploadRouteMetadata,
     file: Buffer,
   ): Promise<Route> {
-    const { geometry, distanceKm, elevationGainM, elevationsM } =
-      parseGpx(file);
+    return this.createFromGeometry(
+      contributorId,
+      metadata,
+      parseGpx(file),
+      file,
+    );
+  }
+
+  /**
+   * Publishes a route from its path and stats, plus the GPX stored for download.
+   * Every source (GPX upload today) ends here. Every check that can reject the
+   * request runs before the file is stored, so a bad request leaves no orphan
+   * object behind. A database failure after the upload still can — v1 accepts
+   * that rather than adding a storage delete for a rare case.
+   */
+  async createFromGeometry(
+    contributorId: string,
+    metadata: UploadRouteMetadata,
+    { geometry, distanceKm, elevationGainM, elevationsM }: ParsedGpx,
+    gpx: Buffer,
+  ): Promise<Route> {
     const tagValueIds = await this.tags.resolveRefs(metadata.tags);
     await this.tags.requireEveryCategory(metadata.tags);
 
     // Minted here so the stored object can be keyed by the route it belongs to.
     const id = randomUUID();
-    const gpxUrl = await this.storage.put(`routes/${id}.gpx`, file);
+    const gpxUrl = await this.storage.put(`routes/${id}.gpx`, gpx);
 
     await this.db.transaction(async (tx) => {
       await tx.insert(routes).values({

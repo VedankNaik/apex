@@ -1,0 +1,25 @@
+import type { ComponentType } from 'react';
+import type { GpxPreview } from '@/lib/gpx-preview';
+
+/** A route a source produced: what the shared form previews and submits. */
+export interface PickedRoute {
+  /** The GPX file the API stores and parses. */
+  file: File;
+  preview: GpxPreview;
+}
+
+/** What every source receives from the shared form. */
+export interface RouteSourceProps {
+  /** Id of the field, so the shared label, error and hint line up with the source's input. */
+  id: string;
+  invalid: boolean;
+  describedBy: string | undefined;
+  /** Called with the picked route, or null once it is cleared. */
+  onChange: (route: PickedRoute | null) => void;
+}
+
+export interface RouteSource {
+  id: string;
+  label: string;
+  Component: ComponentType<RouteSourceProps>;
+}
