@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, expect } from '@playwright/test';
-import { Client } from 'pg';
+import { createDatabase, createPool, users } from '@apex/db';
 import { sign } from 'jsonwebtoken';
 import { E2E_DATABASE_URL, JWT_SECRET, STORAGE_ORIGIN, WEB_ORIGIN } from './env';
 
@@ -73,15 +73,14 @@ export { expect };
 async function createMember(): Promise<Member> {
   const unique = randomUUID();
   const name = `Test Rider ${unique.slice(0, 8)}`;
-  const client = new Client({ connectionString: E2E_DATABASE_URL });
-  await client.connect();
+  const pool = createPool(E2E_DATABASE_URL, { min: 0, max: 1 });
   try {
-    const { rows } = await client.query<{ id: string }>(
-      'INSERT INTO users (google_id, name, email) VALUES ($1, $2, $3) RETURNING id',
-      [`e2e-${unique}`, name, `${unique}@e2e.invalid`],
-    );
-    return { id: rows[0].id, name };
+    const [{ id }] = await createDatabase(pool)
+      .insert(users)
+      .values({ googleId: `e2e-${unique}`, name, email: `${unique}@e2e.invalid` })
+      .returning({ id: users.id });
+    return { id, name };
   } finally {
-    await client.end();
+    await pool.end();
   }
 }

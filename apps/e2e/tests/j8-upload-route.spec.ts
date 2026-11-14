@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { expect, test } from '@e2e/fixtures';
+import { expectRouteDrawn } from '@e2e/map';
 
 const GPX = resolve(__dirname, '..', 'fixtures', 'ghat-loop.gpx');
 
@@ -11,9 +12,7 @@ test('a member previews, tags and publishes a route', async ({ page, member }) =
 
   // Preview: the picked line is drawn before anything is sent.
   await page.getByLabel('GPX file').setInputFiles(GPX);
-  await expect(
-    page.locator('.leaflet-overlay-pane path.leaflet-interactive').first(),
-  ).toHaveAttribute('d', /M\d/);
+  await expectRouteDrawn(page);
 
   // Validation: no name and no tags.
   await page.getByRole('button', { name: 'Upload route' }).click();

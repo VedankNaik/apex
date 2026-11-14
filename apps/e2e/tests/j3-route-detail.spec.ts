@@ -1,4 +1,5 @@
 import { expect, test } from '@e2e/fixtures';
+import { expectRouteDrawn } from '@e2e/map';
 
 // J3: a rider taps a route, reads its card, and opens its detail page.
 test('tapping a route opens its card, then its detail page', async ({ page }) => {
@@ -22,9 +23,7 @@ test('tapping a route opens its card, then its detail page', async ({ page }) =>
   await expect(page.getByRole('definition').filter({ hasText: '721 m' })).toBeVisible();
 
   // The line is drawn on the map.
-  await expect(
-    page.locator('.leaflet-overlay-pane path.leaflet-interactive').first(),
-  ).toHaveAttribute('d', /M\d/);
+  await expectRouteDrawn(page);
 
   // Every tag, under its category.
   const tags = page
