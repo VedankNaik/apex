@@ -10,9 +10,25 @@ GitHub: [VedankNaik/apex](https://github.com/VedankNaik/apex)
 
 **Route** — a recorded motorcycle path from start to finish, with geo-coordinates, distance, elevation, and rider-annotated tags. The core entity of the platform.
 
-**Contributor** — a logged-in rider who uploads and tags routes. Requires Google OAuth.
+**Member** — a logged-in rider. Requires Google OAuth. Can do everything a Rider can, plus the account-bound actions (upload, delete own routes, and in v2 save routes and review them).
 
-**Rider** — any visitor to the platform. Can browse and download routes without an account.
+**Contributor** — a Member who has uploaded at least one route.
+
+**Rider** — any visitor to the platform, logged in or not. Can browse and download routes without an account.
+
+**Contributor page** — a public, read-only page for one Contributor: their name, avatar and routes. Opened from a route's detail page. No bio, follow or bike garage. Distinct from the private profile page where a Member manages their own uploads.
+
+**Saved route** — a Route a Member has bookmarked to find again. Private to that Member.
+
+**Rating** — a 1–5 star score a Member gives a Route. Shown on a Route as an average and a count.
+
+**Review** — a Member's Rating of a Route plus optional text. One per Member per Route. A Member can't review their own Route.
+
+**Waypoint** — a point a rider picks that a Route must pass through. Drawing a Route or importing a Google Maps link starts from waypoints, and the road-following path between them is worked out for the rider.
+
+**Recording** — a Route captured live from the rider's phone GPS while riding. Foreground only: it needs the screen on, so a gap in the track is kept as recorded.
+
+**Pending upload** — a Route a Member has prepared (from a GPX file or a Recording) that is waiting for a connection to be published. Kept until it is published or the Member discards it.
 
 **Tag** — a rider-annotated attribute describing a route's character. Tags are categorical, not computed. See Tag Taxonomy below.
 
@@ -26,9 +42,9 @@ GitHub: [VedankNaik/apex](https://github.com/VedankNaik/apex)
 
 **Cold start** — the bootstrapping problem: no routes → no users → no routes. Solved by seed routes (founder uploads) and importing from public GPX sources (e.g. OpenStreetMap trail data).
 
-**v1** — the initial launch scope. See ADR-0004.
+**v1** — the initial launch scope. See ADR-0003.
 
-**v2** — post-launch scope, unlocked after real users validate v1.
+**v2** — the next scope: a broad set of features shipped together to give riders enough reason to come. Not gated on usage data from v1.
 
 ---
 
@@ -57,7 +73,7 @@ Wikiloc and similar tools exist but mix motorcycle routes with hiking, cycling, 
 
 ## User Roles
 
-| Role                    | Can do                                                              |
-| ----------------------- | ------------------------------------------------------------------- |
-| Anonymous rider         | Browse map, view route detail, download GPX                         |
-| Contributor (logged in) | Everything above + upload routes, add tags, delete their own routes |
+| Role               | Can do                                                              |
+| ------------------ | ------------------------------------------------------------------- |
+| Anonymous rider    | Browse map, view route detail, download GPX                         |
+| Member (logged in) | Everything above + upload routes, add tags, delete their own routes |
