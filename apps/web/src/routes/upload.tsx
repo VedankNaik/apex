@@ -87,6 +87,8 @@ function UploadForm({ categories }: { categories: TagCategory[] }) {
 
   // A route from the old source mustn't linger under the new one.
   const switchSource = (next: RouteSource) => {
+    // The active source keeps its input, so clearing the route here would desync them.
+    if (next.id === source.id) return;
     setSource(next);
     form.setFieldValue('route', null);
   };
