@@ -94,12 +94,12 @@ NestJS CORS configured to allow credentials from Vercel frontend origin only.
 
 ### PWA caching
 
-| Resource | Strategy |
-|----------|----------|
-| App shell (HTML/JS/CSS) | Cache-first via service worker |
-| OSM map tiles | Cache-first via service worker with expiry |
+| Resource                | Strategy                                                      |
+| ----------------------- | ------------------------------------------------------------- |
+| App shell (HTML/JS/CSS) | Cache-first via service worker                                |
+| OSM map tiles           | Cache-first via service worker with expiry                    |
 | API data (routes, tags) | TanStack DB + IndexedDB — offline reads from local collection |
-| GPX file downloads | Cache-first via service worker on explicit download |
+| GPX file downloads      | Cache-first via service worker on explicit download           |
 
 ### Modules (NestJS)
 
@@ -117,20 +117,21 @@ NestJS CORS configured to allow credentials from Vercel frontend origin only.
 
 ### API contracts (v1)
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/routes` | No | List routes. Query params: `bbox`, `tags[]`, `limit`, `offset` |
-| GET | `/routes/:id` | No | Route detail including tags and geometry |
-| POST | `/routes` | Yes | Upload route. Multipart form: GPX file + metadata + tag slugs |
-| DELETE | `/routes/:id` | Yes (owner only) | Delete a route |
-| GET | `/tags` | No | Full tag taxonomy |
-| GET | `/auth/google` | No | Initiate Google OAuth |
-| GET | `/auth/google/callback` | No | OAuth callback, issues JWT |
-| GET | `/auth/me` | Yes | Current user profile |
+| Method | Path                    | Auth             | Description                                                    |
+| ------ | ----------------------- | ---------------- | -------------------------------------------------------------- |
+| GET    | `/routes`               | No               | List routes. Query params: `bbox`, `tags[]`, `limit`, `offset` |
+| GET    | `/routes/:id`           | No               | Route detail including tags and geometry                       |
+| POST   | `/routes`               | Yes              | Upload route. Multipart form: GPX file + metadata + tag slugs  |
+| DELETE | `/routes/:id`           | Yes (owner only) | Delete a route                                                 |
+| GET    | `/tags`                 | No               | Full tag taxonomy                                              |
+| GET    | `/auth/google`          | No               | Initiate Google OAuth                                          |
+| GET    | `/auth/google/callback` | No               | OAuth callback, issues JWT                                     |
+| GET    | `/auth/me`              | Yes              | Current user profile                                           |
 
 ### GPX processing
 
 On `POST /routes`, the backend:
+
 1. Receives GPX file via Multer
 2. Parses with `togeojson` → GeoJSON LineString
 3. Stores raw GPX file to cloud storage (URL saved in `routes.gpx_url`)
@@ -168,18 +169,18 @@ Test external behaviour, not implementation details. A test should survive a ref
 
 ### Suites
 
-| Suite | What it covers |
-|-------|---------------|
-| `GET /routes` | Listing routes, bounding box filter, tag filter, pagination |
-| `GET /routes/:id` | Route detail shape, 404 for unknown id |
-| `POST /routes` | GPX upload (valid file, invalid file, missing tags, unauthenticated) |
-| `DELETE /routes/:id` | Owner can delete, non-owner cannot, 404 for unknown |
-| `GET /tags` | Returns full taxonomy |
-| Auth flow | Google OAuth callback issues a valid JWT |
+| Suite                | What it covers                                                       |
+| -------------------- | -------------------------------------------------------------------- |
+| `GET /routes`        | Listing routes, bounding box filter, tag filter, pagination          |
+| `GET /routes/:id`    | Route detail shape, 404 for unknown id                               |
+| `POST /routes`       | GPX upload (valid file, invalid file, missing tags, unauthenticated) |
+| `DELETE /routes/:id` | Owner can delete, non-owner cannot, 404 for unknown                  |
+| `GET /tags`          | Returns full taxonomy                                                |
+| Auth flow            | Google OAuth callback issues a valid JWT                             |
 
-### No frontend tests in v1
+### Frontend tests
 
-Frontend component tests are premature for a greenfield solo project. The API contract is the seam that matters. Add frontend tests once the UI stabilises post-launch.
+The web app has vitest unit tests (`apps/web/test`) for its logic. Every story a rider can see is also covered by a Playwright journey in `apps/e2e`, run in a real browser against the built app and API on Chromium, WebKit and a phone viewport. `docs/v1-coverage.md` maps each story to its tests.
 
 ## Out of Scope
 

@@ -98,8 +98,8 @@ jobs:
           docker compose up -d --wait db storage
           docker compose run --rm storage-init
 
-      - name: Install Chromium
-        run: pnpm --filter @apex/e2e exec playwright install --with-deps chromium
+      - name: Install browsers
+        run: pnpm --filter @apex/e2e exec playwright install --with-deps chromium webkit
 
       - name: Build
         run: pnpm turbo build --filter=@apex/api --filter=@apex/web

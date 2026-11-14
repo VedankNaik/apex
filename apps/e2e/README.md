@@ -1,11 +1,14 @@
 # Browser tests
 
-Playwright drives a real Chromium against the built web app and API, with Postgres and RustFS behind them. Journeys only (J1 open the map, J3 route to card to detail, J8 upload); edge cases stay in the API and unit tests.
+Playwright drives a real browser against the built web app and API, with Postgres and RustFS behind them. Journeys only, each a rider's path through the app; edge cases stay in the API and unit tests. [`docs/v1-coverage.md`](../../docs/v1-coverage.md) maps every v1 story to the journeys that cover it.
+
+Every journey runs in three projects: `chromium`, `webkit` (Safari's engine) and `phone` (a Pixel 7 viewport on Chromium). Run one with `--project=webkit`.
 
 ## Run
 
 ```bash
 docker compose up -d db storage && docker compose run --rm storage-init   # once
+pnpm --filter @apex/e2e exec playwright install chromium webkit          # once
 pnpm e2e                                                                  # builds api + web, then runs
 ```
 
@@ -17,7 +20,8 @@ The run uses its own database, `apex_e2e` (`E2E_DATABASE_URL`), dropped, migrate
 
 - **Sign-in skips Google.** The `member` fixture inserts a user and sets an `apex_session` cookie signed with the secret the API was started with. Use it in any test that needs a signed-in rider.
 - **Nothing external.** The `isolatedNetwork` fixture (automatic) serves a blank image for OpenStreetMap tiles and fails the test on any request to a host other than the app and RustFS. Fake any new provider there.
-- **One worker, service workers blocked.** Journeys share one database; the service worker would answer requests before the tests can fake them. A journey that tests offline behaviour turns it back on for its own project.
+- **One worker, service workers blocked.** Journeys share one database; the service worker would answer requests before the tests can fake them. A journey that tests offline behaviour (J6) turns them back on for itself with `test.use({ serviceWorkers: 'allow' })`; the tile fake still answers the worker's requests, so the tiles it keeps are blank ones.
+- **Google is never reached.** J7 reads the API's redirect to Google and stops it there. Only Chromium offers an install prompt, so J5 dispatches `beforeinstallprompt` itself.
 
 ## Flakes
 
