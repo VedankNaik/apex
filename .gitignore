@@ -47,3 +47,7 @@ drizzle/meta
 # Generated — routeTree.gen.ts is committed so CI can typecheck without a dev run
 # Vercel CLI project link (`vercel link`)
 .vercel
+
+# Playwright
+test-results
+playwright-report

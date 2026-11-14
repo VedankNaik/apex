@@ -11,7 +11,8 @@
     "test": "turbo test",
     "seed": "turbo seed",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .gitignore",
-    "prepare": "husky"
+    "prepare": "husky",
+    "e2e": "turbo build --filter=@apex/api --filter=@apex/web && pnpm --filter @apex/e2e e2e"
   },
   "keywords": [],
   "license": "ISC",

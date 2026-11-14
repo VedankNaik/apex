@@ -23,6 +23,7 @@
 - DB: vitest in `packages/db/test`.
 - Write expected values as literals taken from the spec.
 - When you add a table, add it to both `resetDatabase` helpers.
+- Browser: Playwright journeys in `apps/e2e`; how to run them and handle flakes is in its README.
 
 ## Gotchas
 
