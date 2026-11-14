@@ -58,7 +58,16 @@ function RouteDetail({ route }: { route: ApexRoute }) {
         <header className="flex flex-col gap-2">
           <BackButton />
           <h1 className="text-2xl font-semibold">{route.name}</h1>
-          <p className="text-sm text-muted-foreground">Shared by {route.contributor.name}</p>
+          <p className="text-sm text-muted-foreground">
+            Shared by{' '}
+            <Link
+              to="/contributors/$id"
+              params={{ id: route.contributor.id }}
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              {route.contributor.name}
+            </Link>
+          </p>
         </header>
 
         <dl className="grid grid-cols-2 gap-3">

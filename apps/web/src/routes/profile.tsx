@@ -1,15 +1,12 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router';
 import { UploadIcon } from 'lucide-react';
-import type { Route as ApexRoute, User } from '@apex/contracts';
+import type { User } from '@apex/contracts';
+import { ContributorRoutes } from '@/components/ContributorRoutes';
 import { UserAvatar } from '@/components/UserAvatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { requireSignIn, signInUrl } from '@/lib/auth';
 import { useAuth } from '@/lib/use-auth';
 import { useContributorRoutes } from '@/lib/use-contributor-routes';
-
-/** Tags arrive in taxonomy order (road type, surface, scenery…), so the first few lead. */
-const KEY_TAG_COUNT = 3;
 
 export const Route = createFileRoute('/profile')({
   beforeLoad: ({ context, location }) => requireSignIn(context.queryClient, location.href),
@@ -42,15 +39,15 @@ function ProfilePage() {
             <p className="truncate text-sm text-muted-foreground">{user.email}</p>
           </div>
         </header>
-        <ContributedRoutes user={user} />
+        <OwnRoutes user={user} />
       </div>
     </main>
   );
 }
 
-function ContributedRoutes({ user }: { user: User }) {
-  const routes = useContributorRoutes(user.id);
-  const total = routes.data?.pages[0].meta.total;
+function OwnRoutes({ user }: { user: User }) {
+  // Shares the list's cached first page, so the count costs no request.
+  const total = useContributorRoutes(user.id).data?.pages[0].meta.total;
 
   return (
     <section className="flex flex-col gap-4">
@@ -65,69 +62,11 @@ function ContributedRoutes({ user }: { user: User }) {
           </Link>
         </Button>
       </div>
-
-      {routes.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading your routes…</p>
-      ) : routes.isError ? (
-        <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
-          <p>Could not load your routes.</p>
-          <Button variant="outline" size="sm" onClick={() => void routes.refetch()}>
-            Try again
-          </Button>
-        </div>
-      ) : total === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          You haven't uploaded any routes yet. Share a ride you love and it shows up here.
-        </p>
-      ) : (
-        <>
-          <ul className="flex flex-col gap-3">
-            {routes.data.pages.flatMap((page) =>
-              page.data.map((route) => (
-                <li key={route.id}>
-                  <RouteListItem route={route} />
-                </li>
-              )),
-            )}
-          </ul>
-          {routes.hasNextPage && (
-            <Button
-              variant="outline"
-              className="self-center"
-              disabled={routes.isFetchingNextPage}
-              onClick={() => void routes.fetchNextPage()}
-            >
-              {routes.isFetchingNextPage ? 'Loading…' : 'Show more'}
-            </Button>
-          )}
-        </>
-      )}
+      <ContributorRoutes
+        contributorId={user.id}
+        noun="your routes"
+        empty="You haven't uploaded any routes yet. Share a ride you love and it shows up here."
+      />
     </section>
-  );
-}
-
-const uploadedOn = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
-
-function RouteListItem({ route }: { route: ApexRoute }) {
-  return (
-    <Link
-      to="/routes/$id"
-      params={{ id: route.id }}
-      className="flex flex-col gap-2 rounded-xl border p-4 transition-colors hover:bg-muted"
-    >
-      <span className="font-medium">{route.name}</span>
-      <span className="text-sm text-muted-foreground">
-        {route.distanceKm.toFixed(1)} km · uploaded {uploadedOn.format(new Date(route.createdAt))}
-      </span>
-      {route.tags.length > 0 && (
-        <span className="flex flex-wrap gap-1.5">
-          {route.tags.slice(0, KEY_TAG_COUNT).map((tag) => (
-            <Badge key={tag.id} variant="secondary">
-              {tag.label}
-            </Badge>
-          ))}
-        </span>
-      )}
-    </Link>
   );
 }
