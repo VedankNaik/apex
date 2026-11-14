@@ -1,15 +1,15 @@
 import { expect, test } from '@e2e/fixtures';
-import { expectRouteDrawn } from '@e2e/map';
+import { AGUMBE, expectRouteDrawn } from '@e2e/map';
 
 // J3: a rider taps a route, reads its card, and opens its detail page.
 test('tapping a route opens its card, then its detail page', async ({ page }) => {
   // Centred on a point of the seeded Agumbe Ghat line (a vertex of agumbe-ghat.gpx),
   // so a tap in the middle of the map lands on the route.
-  await page.goto('/?lat=13.458867&lon=74.996655&zoom=13');
+  await page.goto(AGUMBE.mapUrl);
   await expect(page.getByText('Loading routes…')).toBeHidden();
   await page.locator('.leaflet-container').click();
 
-  const name = 'Agumbe Ghat — Hebri to Thirthahalli';
+  const name = AGUMBE.name;
   const card = page.getByRole('link', { name });
   await expect(card).toBeVisible();
   await expect(page.getByText('51.3 km')).toBeVisible();
