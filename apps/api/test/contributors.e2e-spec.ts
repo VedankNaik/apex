@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { routes, users } from '@apex/db';
-import { contributorsContract } from '@apex/contracts';
+import { contributorsContract, routesContract } from '@apex/contracts';
 import {
   createTestApp,
   resetDatabase,
@@ -80,7 +80,10 @@ describe('GET /contributors/:id', () => {
 
     const response = await lookup(contributorId);
 
-    expect(response.body.data.routeCount).toBe(1);
+    expect(
+      contributorsContract.get.responses[200].parse(response.body).data
+        .routeCount,
+    ).toBe(1);
   });
 
   it('counts zero for a contributor with no live routes', async () => {
@@ -89,7 +92,10 @@ describe('GET /contributors/:id', () => {
     const response = await lookup(contributorId);
 
     expect(response.status).toBe(200);
-    expect(response.body.data.routeCount).toBe(0);
+    expect(
+      contributorsContract.get.responses[200].parse(response.body).data
+        .routeCount,
+    ).toBe(0);
   });
 
   it('lists only live routes, newest first, through the routes list', async () => {
@@ -102,7 +108,9 @@ describe('GET /contributors/:id', () => {
     );
 
     expect(
-      response.body.data.map((route: { name: string }) => route.name),
+      routesContract.list.responses[200]
+        .parse(response.body)
+        .data.map((route) => route.name),
     ).toEqual(['Sinhagad Climb', 'Tamhini Ghat']);
   });
 

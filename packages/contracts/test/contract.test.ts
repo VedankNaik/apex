@@ -31,6 +31,7 @@ describe('v1 contract surface', () => {
         'POST /routes',
         'DELETE /routes/:id',
         'GET /tags',
+        'GET /contributors/:id',
         'GET /auth/google',
         'GET /auth/google/callback',
         'GET /auth/me',
