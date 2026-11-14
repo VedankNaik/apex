@@ -42,7 +42,9 @@ services:
       /bin/sh -c "
       until aws --endpoint-url http://storage:9000 s3api create-bucket --bucket apex-gpx; do sleep 1; done;
       aws --endpoint-url http://storage:9000 s3api put-bucket-policy --bucket apex-gpx --policy
-      '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]},\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::apex-gpx/*\"]}]}'
+      '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]},\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::apex-gpx/*\"]}]}';
+      aws --endpoint-url http://storage:9000 s3api put-bucket-cors --bucket apex-gpx --cors-configuration
+      '{\"CORSRules\":[{\"AllowedOrigins\":[\"http://localhost:5173\",\"http://localhost:4173\"],\"AllowedMethods\":[\"GET\"],\"AllowedHeaders\":[\"*\"]}]}'
       "
 
 volumes:
