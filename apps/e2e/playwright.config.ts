@@ -24,7 +24,12 @@ export default defineConfig({
     // The service worker would answer some requests before the tests can see or fake them.
     serviceWorkers: 'block',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The whole journey set runs in each: Chromium, WebKit (Safari's engine) and a phone.
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'phone', use: { ...devices['Pixel 7'] } },
+  ],
   webServer: [
     {
       command: 'node scripts/prepare-database.mjs && node ../api/dist/main.js',
