@@ -67,7 +67,7 @@ jobs:
         run: pnpm test
 
   # Browser tests run apart from the fast checks above, and only need what the
-  # journeys touch: Postgres and MinIO, started from docker-compose.yml as in development.
+  # journeys touch: Postgres and RustFS, started from docker-compose.yml as in development.
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest

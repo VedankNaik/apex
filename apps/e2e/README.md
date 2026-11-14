@@ -1,6 +1,6 @@
 # Browser tests
 
-Playwright drives a real Chromium against the built web app and API, with Postgres and MinIO behind them. Journeys only (J1 open the map, J3 route to card to detail, J8 upload); edge cases stay in the API and unit tests.
+Playwright drives a real Chromium against the built web app and API, with Postgres and RustFS behind them. Journeys only (J1 open the map, J3 route to card to detail, J8 upload); edge cases stay in the API and unit tests.
 
 ## Run
 
@@ -16,7 +16,7 @@ The run uses its own database, `apex_e2e` (`E2E_DATABASE_URL`), dropped, migrate
 ## How it works
 
 - **Sign-in skips Google.** The `member` fixture inserts a user and sets an `apex_session` cookie signed with the secret the API was started with. Use it in any test that needs a signed-in rider.
-- **Nothing external.** The `isolatedNetwork` fixture (automatic) serves a blank image for OpenStreetMap tiles and fails the test on any request to a host other than the app and MinIO. Fake any new provider there.
+- **Nothing external.** The `isolatedNetwork` fixture (automatic) serves a blank image for OpenStreetMap tiles and fails the test on any request to a host other than the app and RustFS. Fake any new provider there.
 - **One worker, service workers blocked.** Journeys share one database; the service worker would answer requests before the tests can fake them. A journey that tests offline behaviour turns it back on for its own project.
 
 ## Flakes

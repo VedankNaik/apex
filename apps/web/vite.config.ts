@@ -74,7 +74,7 @@ export default defineConfig({
             },
           },
           {
-            // GPX files on storage (Neon Object Storage, or MinIO in
+            // GPX files on storage (Neon Object Storage, or RustFS in
             // development), fetched only when a rider downloads one.
             urlPattern: /^https?:\/\/.+\/routes\/[^/]+\.gpx$/i,
             handler: 'CacheFirst',

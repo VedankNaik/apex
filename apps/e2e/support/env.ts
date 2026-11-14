@@ -3,7 +3,7 @@ export const WEB_PORT = 4173;
 export const API_PORT = 3000;
 export const WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
 
-/** MinIO from `docker-compose.yml` — the one place besides the app the browser may reach. */
+/** RustFS from `docker-compose.yml` — the one place besides the app the browser may reach. */
 export const STORAGE_ORIGIN = process.env.STORAGE_ENDPOINT ?? 'http://localhost:9000';
 
 /**
