@@ -1,5 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_PORT, E2E_DATABASE_URL, JWT_SECRET, WEB_ORIGIN, WEB_PORT } from './support/env';
+import {
+  API_PORT,
+  E2E_DATABASE_URL,
+  JWT_SECRET,
+  PROVIDERS_ORIGIN,
+  PROVIDERS_PORT,
+  WEB_ORIGIN,
+  WEB_PORT,
+} from './support/env';
 
 const inCi = !!process.env.CI;
 
@@ -32,6 +40,12 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // Routing and elevation, faked: the API never calls the public servers (ADR-0011).
+      command: `node scripts/fake-providers.mjs ${PROVIDERS_PORT}`,
+      url: `${PROVIDERS_ORIGIN}/health`,
+      reuseExistingServer: false,
+    },
+    {
       command: 'node scripts/prepare-database.mjs && node ../api/dist/main.js',
       url: `http://localhost:${API_PORT}/api/v1/health`,
       // Resetting the database and seeding 12 routes comes before the API listens.
@@ -47,6 +61,8 @@ export default defineConfig({
         FRONTEND_URL: WEB_ORIGIN,
         JWT_SECRET,
         JWT_EXPIRES_IN: '1h',
+        ROUTING_URL: PROVIDERS_ORIGIN,
+        ELEVATION_URL: `${PROVIDERS_ORIGIN}/elevation`,
       },
     },
     {

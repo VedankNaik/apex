@@ -15,3 +15,7 @@ export const E2E_DATABASE_URL =
 
 /** Signs the session cookie the tests mint; the API is started with the same secret. */
 export const JWT_SECRET = 'e2e-jwt-secret';
+
+/** The fake routing and elevation server the API is pointed at (`scripts/fake-providers.mjs`). */
+export const PROVIDERS_PORT = 4010;
+export const PROVIDERS_ORIGIN = `http://localhost:${PROVIDERS_PORT}`;
