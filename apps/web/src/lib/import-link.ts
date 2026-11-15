@@ -1,12 +1,11 @@
 import { errorBodySchema } from '@apex/contracts';
 import { api } from './api';
 import type { GpxPreview } from './gpx-preview';
+import { loadPlannedRoute, UNREACHABLE } from './plan-route';
 
 export type ImportedLink =
   | { ok: true; file: File; preview: Extract<GpxPreview, { ok: true }> }
   | { ok: false; error: string };
-
-const UNREACHABLE = "Couldn't reach Apex. Check your connection and try again.";
 
 /**
  * Asks the API to plan the route behind a Google Maps directions link, then
@@ -25,15 +24,9 @@ export async function importLink(url: string): Promise<ImportedLink> {
     return { ok: false, error: importLinkErrorMessage(response.status, response.body) };
   }
 
-  const { geometry, gpxUrl } = response.body.data;
-  try {
-    const gpx = await fetch(gpxUrl);
-    if (!gpx.ok) throw new Error(`GPX fetch answered ${gpx.status}`);
-    const file = new File([await gpx.blob()], 'route.gpx', { type: 'application/gpx+xml' });
-    return { ok: true, file, preview: { ok: true, geometry } };
-  } catch {
-    return { ok: false, error: "Couldn't load the imported route. Try again." };
-  }
+  const loaded = await loadPlannedRoute(response.body.data);
+  if (!loaded.ok) return { ok: false, error: "Couldn't load the imported route. Try again." };
+  return { ok: true, file: loaded.file, preview: loaded.preview };
 }
 
 /** Why an import was turned away, in words the contributor can act on. */

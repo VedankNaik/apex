@@ -23,5 +23,7 @@ export interface RouteSource {
   label: string;
   /** Shown when the contributor submits without a route from this source. */
   prompt: string;
+  /** The source already draws the route it produced, so the form skips its own preview map. */
+  showsOwnMap?: boolean;
   Component: ComponentType<RouteSourceProps>;
 }
