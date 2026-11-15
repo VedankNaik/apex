@@ -14,9 +14,8 @@
     "target": "ES2023",
     "sourceMap": true,
     "outDir": "./dist",
-    "baseUrl": "./",
     "paths": {
-      "@api/*": ["src/*"]
+      "@api/*": ["./src/*"]
     },
     "incremental": true,
     "skipLibCheck": true,
