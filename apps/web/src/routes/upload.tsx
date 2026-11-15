@@ -8,6 +8,7 @@ import {
   type TagCategory,
 } from '@apex/contracts';
 import { TagPicker } from '@/components/TagPicker';
+import { googleMapsLinkSource } from '@/components/upload/google-maps-link-source';
 import { gpxFileSource } from '@/components/upload/gpx-file-source';
 import type { PickedRoute, RouteSource } from '@/components/upload/route-source';
 import { SourceSwitch } from '@/components/upload/source-switch';
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/upload')({
 });
 
 /** Where a route can come from. Each source feeds the shared preview and form below. */
-const ROUTE_SOURCES: RouteSource[] = [gpxFileSource];
+const ROUTE_SOURCES: RouteSource[] = [gpxFileSource, googleMapsLinkSource];
 
 function UploadPage() {
   const categories = useTagCategories();
@@ -37,7 +38,8 @@ function UploadPage() {
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">Upload a route</h1>
           <p className="text-sm text-muted-foreground">
-            Share a ride you love: pick its GPX recording, then tell riders what it's like.
+            Share a ride you love: pick its GPX recording or paste a Google Maps link, then tell
+            riders what it's like.
           </p>
         </header>
 
