@@ -117,6 +117,10 @@ export class RoutesService {
     metadata: UploadRouteMetadata,
     file: Buffer,
   ): Promise<Route> {
+    // A retried upload gets its route back before anything is parsed or stored.
+    const published = await this.findByClientId(contributorId, metadata);
+    if (published) return published;
+
     const parsed = parseGpx(file);
     const route =
       parsed.elevationsM === null
@@ -163,17 +167,72 @@ export class RoutesService {
     const id = randomUUID();
     const gpxUrl = await this.storage.put(`routes/${id}.gpx`, gpx);
 
+    try {
+      await this.insertRoute(
+        id,
+        contributorId,
+        metadata,
+        geometry,
+        {
+          distanceKm,
+          elevationGainM,
+          elevationsM,
+          gpxUrl,
+        },
+        tagValueIds,
+      );
+    } catch (error) {
+      // The same upload landed twice at once and the other one won. Its route is the answer.
+      const winner = isUniqueViolation(error)
+        ? await this.findByClientId(contributorId, metadata)
+        : null;
+      if (winner) return winner;
+      throw error;
+    }
+
+    this.events.emit(ROUTE_CREATED, {
+      routeId: id,
+      contributorId,
+    } satisfies RouteCreatedEvent);
+    return this.get(id);
+  }
+
+  /** The live route this contributor already published under the upload's `clientId`, if any. */
+  private async findByClientId(
+    contributorId: string,
+    { clientId }: UploadRouteMetadata,
+  ): Promise<Route | null> {
+    if (!clientId) return null;
+    const rows = await this.selectRoutes(
+      withoutDeleted(
+        routes,
+        eq(routes.userId, contributorId),
+        eq(routes.clientId, clientId),
+      ),
+    );
+    return (await this.toRoutes(rows))[0] ?? null;
+  }
+
+  private async insertRoute(
+    id: string,
+    contributorId: string,
+    metadata: UploadRouteMetadata,
+    geometry: RouteGeometry['geometry'],
+    stats: Pick<
+      RouteGeometry,
+      'distanceKm' | 'elevationGainM' | 'elevationsM'
+    > & { gpxUrl: string },
+    tagValueIds: string[],
+  ): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.insert(routes).values({
         id,
         userId: contributorId,
+        clientId: metadata.clientId,
         name: metadata.name,
         description: metadata.description || null,
         geometry,
-        distanceKm,
-        elevationGainM,
-        elevationsM,
-        gpxUrl,
+        ...stats,
       });
       if (tagValueIds.length > 0) {
         await tx
@@ -183,12 +242,6 @@ export class RoutesService {
           );
       }
     });
-
-    this.events.emit(ROUTE_CREATED, {
-      routeId: id,
-      contributorId,
-    } satisfies RouteCreatedEvent);
-    return this.get(id);
   }
 
   /**
@@ -335,4 +388,13 @@ export class RoutesService {
     }
     return byRoute;
   }
+}
+
+/** Postgres `23505`, which drizzle wraps as the `cause` of its own error. */
+function isUniqueViolation(error: unknown): boolean {
+  const code = (e: unknown) => (e as { code?: unknown } | null)?.code;
+  return (
+    code(error) === '23505' ||
+    code((error as { cause?: unknown } | null)?.cause) === '23505'
+  );
 }

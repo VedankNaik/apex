@@ -131,6 +131,75 @@ describe('POST /routes', () => {
     );
   });
 
+  describe('with a clientId', () => {
+    const CLIENT_ID = '6f1c2f0e-3b54-4d8e-9a57-0d2f6a1c9b11';
+
+    it('returns the same route and stores nothing more when the upload is sent again', async () => {
+      const first = await upload().field('clientId', CLIENT_ID);
+      const storedAfterFirst = storage.objects.size;
+      const again = await upload().field('clientId', CLIENT_ID);
+
+      expect(first.status).toBe(201);
+      expect(again.status).toBe(201);
+      expect(
+        routesContract.create.responses[201].parse(again.body).data,
+      ).toEqual(routesContract.create.responses[201].parse(first.body).data);
+      expect(await ctx.db.select().from(routes)).toHaveLength(1);
+      expect(storage.objects.size).toBe(storedAfterFirst);
+    });
+
+    it('makes one route when the same upload arrives twice at once', async () => {
+      const responses = await Promise.all([
+        upload().field('clientId', CLIENT_ID),
+        upload().field('clientId', CLIENT_ID),
+      ]);
+
+      expect(responses.map((response) => response.status)).toEqual([201, 201]);
+      expect(responses[0].body.data.id).toBe(responses[1].body.data.id);
+      expect(await ctx.db.select().from(routes)).toHaveLength(1);
+    });
+
+    it('lets the same ride be uploaded again once its route was deleted', async () => {
+      const first = await upload().field('clientId', CLIENT_ID);
+      await http()
+        .delete(`/api/v1/routes/${first.body.data.id}`)
+        .set('Cookie', cookie);
+
+      const again = await upload().field('clientId', CLIENT_ID);
+
+      expect(again.status).toBe(201);
+      expect(again.body.data.id).not.toBe(first.body.data.id);
+    });
+
+    it('scopes the clientId to its contributor', async () => {
+      const [other] = await ctx.db
+        .insert(users)
+        .values({
+          googleId: 'google-other',
+          name: 'Ravi',
+          email: 'r@example.com',
+        })
+        .returning();
+      await upload().field('clientId', CLIENT_ID);
+
+      const theirs = await upload()
+        .set(
+          'Cookie',
+          `apex_session=${ctx.app.get(JwtService).sign({ sub: other.id })}`,
+        )
+        .field('clientId', CLIENT_ID);
+
+      expect(theirs.status).toBe(201);
+      expect(await ctx.db.select().from(routes)).toHaveLength(2);
+    });
+
+    it('rejects a clientId that is not a UUID', async () => {
+      const response = await upload().field('clientId', 'not-a-uuid');
+
+      expect(response.status).toBe(400);
+    });
+  });
+
   it('returns the elevation at every point, for the elevation profile', async () => {
     const response = await upload();
 
