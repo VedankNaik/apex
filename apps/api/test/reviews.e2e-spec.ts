@@ -126,7 +126,9 @@ describe('reviews', () => {
     const response = await review(route.id, asha, { rating: 3, text: '   ' });
 
     expect(response.status).toBe(200);
-    expect(response.body.data.text).toBeNull();
+    expect(
+      reviewsContract.save.responses[200].parse(response.body).data.text,
+    ).toBeNull();
   });
 
   it("edits the Member's own review instead of adding a second", async () => {
