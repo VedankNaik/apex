@@ -20,6 +20,12 @@ describe('ratingLabel', () => {
 });
 
 describe('reviewErrorMessage', () => {
+  it('asks for a valid rating and text when the API rejects them', () => {
+    expect(reviewErrorMessage(400)).toBe(
+      'Pick a rating from 1 to 5 stars, with a review under 2000 characters.',
+    );
+  });
+
   it('asks the Member to sign in again when the session ran out', () => {
     expect(reviewErrorMessage(401)).toBe('You were signed out. Sign in again, then try again.');
   });

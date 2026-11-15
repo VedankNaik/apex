@@ -21,6 +21,8 @@ export function ratingLabel(rating: RatingSummary | undefined): string {
  */
 export function reviewErrorMessage(status: number | null): string {
   if (status === null) return "Couldn't reach Apex. Check your connection and try again.";
+  if (status === 400)
+    return 'Pick a rating from 1 to 5 stars, with a review under 2000 characters.';
   if (status === 401) return 'You were signed out. Sign in again, then try again.';
   if (status === 403) return "You can't review your own route.";
   if (status === 404) return 'This route no longer exists.';
