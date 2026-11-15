@@ -8,6 +8,8 @@ import { latitudeSchema, longitudeSchema } from './common';
  */
 export const positionSchema = z.tuple([longitudeSchema, latitudeSchema]);
 
+export type Position = z.infer<typeof positionSchema>;
+
 /** GeoJSON LineString — the wire form of a route's path. */
 export const lineStringSchema = z.object({
   type: z.literal('LineString'),
