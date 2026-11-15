@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { routeTags, routes, tagCategories, tagValues, users } from '@db/schema';
+import { reviews, routeTags, routes, tagCategories, tagValues, users } from '@db/schema';
 import { createRoute, createTagValue, createUser } from './fixtures';
 import { openTestDb, resetDatabase } from './test-db';
 
@@ -128,5 +128,42 @@ describe('tag taxonomy uniqueness', () => {
     const scenery = await createTagValue(db, 'forest', 'scenery');
 
     expect(scenery.slug).toBe('forest');
+  });
+});
+
+describe('reviews', () => {
+  const CHECK_VIOLATION = '23514';
+
+  it('rejects a second review by the same Member of the same route', async () => {
+    const owner = await createUser(db);
+    const rider = await createUser(db);
+    const route = await createRoute(db, { userId: owner.id });
+    await db.insert(reviews).values({ userId: rider.id, routeId: route.id, rating: 4 });
+
+    await expectSqlState(
+      db.insert(reviews).values({ userId: rider.id, routeId: route.id, rating: 2 }),
+      UNIQUE_VIOLATION,
+    );
+  });
+
+  it.each([0, 6, -1])('rejects a rating of %i', async (rating) => {
+    const owner = await createUser(db);
+    const rider = await createUser(db);
+    const route = await createRoute(db, { userId: owner.id });
+
+    await expectSqlState(
+      db.insert(reviews).values({ userId: rider.id, routeId: route.id, rating }),
+      CHECK_VIOLATION,
+    );
+  });
+
+  it.each([1, 5])('accepts a rating of %i', async (rating) => {
+    const owner = await createUser(db);
+    const rider = await createUser(db);
+    const route = await createRoute(db, { userId: owner.id });
+
+    await db.insert(reviews).values({ userId: rider.id, routeId: route.id, rating });
+
+    expect(await db.select().from(reviews)).toHaveLength(1);
   });
 });
