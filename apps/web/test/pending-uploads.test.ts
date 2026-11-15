@@ -113,14 +113,17 @@ describe('syncing pending uploads', () => {
     ]);
   });
 
-  it('keeps an upload the server failed on, to try again later', async () => {
-    const { collection, sync } = setup(async () => refused(502));
-    await queueUpload(collection, values(), { id: 'a' });
+  it.each([408, 429, 502])(
+    'keeps an upload the server answered %i to, to try again later',
+    async (status) => {
+      const { collection, sync } = setup(async () => refused(status));
+      await queueUpload(collection, values(), { id: 'a' });
 
-    await sync();
+      await sync();
 
-    expect(collection.get('a')).toMatchObject({ status: 'waiting', error: null });
-  });
+      expect(collection.get('a')).toMatchObject({ status: 'waiting', error: null });
+    },
+  );
 
   it('keeps every upload and asks for a sign-in once the session has ended, then publishes after it', async () => {
     let signedIn = false;

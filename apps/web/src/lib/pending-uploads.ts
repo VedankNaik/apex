@@ -140,7 +140,8 @@ export function pendingUploadSyncer(
           await setStatus(waiting.id, 'needs-sign-in', error);
         }
         return;
-      } else if (result.status >= 500) {
+      } else if (result.status >= 500 || result.status === 408 || result.status === 429) {
+        // The API's trouble or a rate limit, not this route's: try again later.
         return;
       } else {
         await setStatus(upload.id, 'rejected', uploadErrorMessage(result.status, result.body));
