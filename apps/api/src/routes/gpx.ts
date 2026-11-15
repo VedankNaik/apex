@@ -93,6 +93,13 @@ function segmentElevationGainM(segment: Position[]): number {
   );
 }
 
+/** Whole metres climbed along a line of elevations, ignoring descents. */
+export function climbM(elevationsM: number[]): number {
+  return Math.round(
+    sum(pairs(elevationsM).map(([a, b]) => Math.max(0, b - a))),
+  );
+}
+
 function pairs<T>(items: T[]): [T, T][] {
   return items.slice(1).map((item, i) => [items[i], item]);
 }

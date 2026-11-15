@@ -1,10 +1,15 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
-import { seedTagTaxonomy, users } from '@apex/db';
+import { routes, seedTagTaxonomy, users } from '@apex/db';
 import { routesContract } from '@apex/contracts';
+import { ElevationProvider, RoutingProvider } from '@api/routing/providers';
 import { GpxStorage } from '@api/storage/gpx-storage';
 import { FakeGpxStorage } from './support/fake-gpx-storage';
+import {
+  FakeElevationProvider,
+  FakeRoutingProvider,
+} from './support/fake-providers';
 import {
   createTestApp,
   resetDatabase,
@@ -42,12 +47,19 @@ const EVERY_CATEGORY = [
 describe('POST /routes', () => {
   let ctx: TestContext;
   const storage = new FakeGpxStorage();
+  const elevation = new FakeElevationProvider();
   let cookie: string;
 
   beforeAll(async () => {
     ctx = await createTestApp({
       customize: (builder) =>
-        builder.overrideProvider(GpxStorage).useValue(storage),
+        builder
+          .overrideProvider(GpxStorage)
+          .useValue(storage)
+          .overrideProvider(RoutingProvider)
+          .useValue(new FakeRoutingProvider())
+          .overrideProvider(ElevationProvider)
+          .useValue(elevation),
     });
   });
 
@@ -57,6 +69,7 @@ describe('POST /routes', () => {
 
   beforeEach(async () => {
     storage.objects.clear();
+    elevation.reset();
     await resetDatabase(ctx.db);
     await seedTagTaxonomy(ctx.db);
     const [rider] = await ctx.db
@@ -125,14 +138,36 @@ describe('POST /routes', () => {
     expect(data.elevationsM).toEqual([500, 620, 580]);
   });
 
-  it('returns null elevations for a GPX recorded without them', async () => {
+  it('fills elevation from the lookup for a GPX recorded without it', async () => {
     const response = await upload(
       NORTHBOUND_GPX.replace(/<ele>\d+<\/ele>/g, ''),
     );
 
+    expect(response.status).toBe(201);
     const { data } = routesContract.create.responses[201].parse(response.body);
-    expect(data.elevationsM).toBeNull();
-    expect(data.elevationGainM).toBe(0);
+    expect(data.elevationsM).toEqual([180, 181, 182]);
+    expect(data.elevationGainM).toBe(2);
+  });
+
+  it('keeps the elevation a GPX recorded without asking the lookup', async () => {
+    await upload();
+
+    expect(elevation.requests).toHaveLength(0);
+  });
+
+  it('fails with a try-again 502 and saves nothing when the lookup is down', async () => {
+    elevation.fail = true;
+
+    const response = await upload(
+      NORTHBOUND_GPX.replace(/<ele>\d+<\/ele>/g, ''),
+    );
+
+    expect(response.status).toBe(502);
+    expect(
+      routesContract.create.responses[502].parse(response.body).error.message,
+    ).toMatch(/try again/i);
+    expect(storage.objects.size).toBe(0);
+    expect(await ctx.db.select().from(routes)).toHaveLength(0);
   });
 
   it('stores the raw GPX and returns its URL', async () => {

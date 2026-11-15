@@ -4,6 +4,8 @@ import {
   errorBodySchema,
   listRoutesQuerySchema,
   paginatedEnvelope,
+  planRouteBodySchema,
+  plannedRouteSchema,
   routeIdSchema,
   routeSchema,
   type UploadRouteBody,
@@ -53,8 +55,25 @@ export const routesContract = c.router({
       413: errorBodySchema,
       /** Not a GPX file, or coordinates outside WGS 84 range (ADR-0009). */
       422: errorBodySchema,
+      /** The GPX had no elevation and the lookup failed. Nothing is saved; try again. */
+      502: errorBodySchema,
     },
     summary: 'Upload a GPX recording as a new route',
+  },
+
+  plan: {
+    method: 'POST',
+    path: '/routes/plan',
+    body: planRouteBodySchema,
+    responses: {
+      200: dataEnvelope(plannedRouteSchema),
+      /** Fewer than two or more than `MAX_WAYPOINTS` waypoints, or one out of range. */
+      400: errorBodySchema,
+      401: errorBodySchema,
+      /** The routing or elevation provider failed. Nothing is stored; try again. */
+      502: errorBodySchema,
+    },
+    summary: 'Plan a road-following route from waypoints',
   },
 
   delete: {

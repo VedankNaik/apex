@@ -29,6 +29,7 @@ describe('v1 contract surface', () => {
         'GET /routes',
         'GET /routes/:id',
         'POST /routes',
+        'POST /routes/plan',
         'DELETE /routes/:id',
         'GET /tags',
         'GET /contributors/:id',
@@ -72,7 +73,7 @@ describe('routes contract', () => {
 
   it('returns 201 on upload and documents auth, size and validation failures', () => {
     const statuses = Object.keys(routes['routes.create'].responses).map(Number).sort();
-    expect(statuses).toEqual([201, 400, 401, 413, 422]);
+    expect(statuses).toEqual([201, 400, 401, 413, 422, 502]);
   });
 
   it('documents a malformed and an unknown route id on detail', () => {

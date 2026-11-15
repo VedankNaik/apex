@@ -101,6 +101,16 @@ export class RoutesController {
     });
   }
 
+  /** Signed-in only: each plan spends the shared provider quota (ADR-0011). */
+  @TsRestHandler(contract.routes.plan)
+  @UseGuards(JwtAuthGuard)
+  plan() {
+    return tsRestHandler(contract.routes.plan, async ({ body }) => ({
+      status: 200,
+      body: { data: await this.routesService.plan(body.waypoints) },
+    }));
+  }
+
   @TsRestHandler(contract.routes.delete)
   @UseGuards(JwtAuthGuard)
   delete(@CurrentUser() user: User) {

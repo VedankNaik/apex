@@ -28,11 +28,16 @@ export async function pickRouteTags(page: Page): Promise<void> {
 
 /**
  * A GPX recording of a straight three-point line starting at `lat`, `lon`, held
- * in memory, so a journey can put a route exactly where it wants one.
+ * in memory, so a journey can put a route exactly where it wants one. It carries
+ * elevation, since a GPX without it is sent to the elevation provider (ADR-0011)
+ * and journeys make no network calls beyond the app.
  */
 export function gpxAt(lat: number, lon: number) {
   const points = [0, 1, 2]
-    .map((step) => `<trkpt lat="${lat + step * 0.004}" lon="${lon + step * 0.004}"/>`)
+    .map(
+      (step) =>
+        `<trkpt lat="${lat + step * 0.004}" lon="${lon + step * 0.004}"><ele>${100 + step}</ele></trkpt>`,
+    )
     .join('');
   return {
     name: 'ride.gpx',

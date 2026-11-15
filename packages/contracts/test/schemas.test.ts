@@ -4,6 +4,7 @@ import {
   errorBodySchema,
   lineStringSchema,
   paginatedEnvelope,
+  planRouteBodySchema,
   reviewInputSchema,
   routeSchema,
   tagCategorySchema,
@@ -210,5 +211,28 @@ describe('response envelopes', () => {
     const payload = { error: { code: 'NOT_FOUND', message: 'Route not found' } };
     expect(errorBodySchema.parse(payload)).toEqual(payload);
     expect(errorBodySchema.safeParse({ message: 'Route not found' }).success).toBe(false);
+  });
+});
+
+describe('planRouteBodySchema', () => {
+  const at = (lon: number) => [lon, 18] as [number, number];
+
+  it('accepts two to 25 waypoints', () => {
+    expect(planRouteBodySchema.safeParse({ waypoints: [at(73), at(74)] }).success).toBe(true);
+    expect(
+      planRouteBodySchema.safeParse({
+        waypoints: Array.from({ length: 25 }, (_, i) => at(73 + i / 100)),
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects one waypoint, 26 waypoints and an out-of-range point', () => {
+    expect(planRouteBodySchema.safeParse({ waypoints: [at(73)] }).success).toBe(false);
+    expect(
+      planRouteBodySchema.safeParse({
+        waypoints: Array.from({ length: 26 }, (_, i) => at(73 + i / 100)),
+      }).success,
+    ).toBe(false);
+    expect(planRouteBodySchema.safeParse({ waypoints: [at(73), [73, 91]] }).success).toBe(false);
   });
 });

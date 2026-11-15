@@ -6,7 +6,7 @@ import {
   stringListParam,
   uuidSchema,
 } from './common';
-import { lineStringSchema } from './geometry';
+import { lineStringSchema, positionSchema } from './geometry';
 import { ratingSummarySchema } from './review';
 import { routeTagSchema, tagRefSchema } from './tag';
 import { contributorSchema } from './user';
@@ -17,6 +17,8 @@ export const MAX_ROUTE_NAME_LENGTH = 120;
 export const MAX_ROUTE_DESCRIPTION_LENGTH = 2000;
 /** Upload ceiling for a GPX file (ADR-0009). */
 export const MAX_GPX_BYTES = 10 * 1024 * 1024;
+/** Most waypoints a route plan may pass through (ADR-0011). */
+export const MAX_WAYPOINTS = 25;
 
 /**
  * A route as the API returns it. Listing and detail share one shape: the web app
@@ -83,3 +85,28 @@ export type UploadRouteMetadata = z.infer<typeof uploadRouteMetadataSchema>;
 export type UploadRouteBody = z.input<typeof uploadRouteMetadataSchema> & {
   gpx: File;
 };
+
+/** Body of `POST /routes/plan`: the points the route must pass through, in order. */
+export const planRouteBodySchema = z.object({
+  waypoints: z
+    .array(positionSchema)
+    .min(2, 'A route needs at least two waypoints')
+    .max(MAX_WAYPOINTS, `A route can have at most ${MAX_WAYPOINTS} waypoints`),
+});
+
+export type PlanRouteBody = z.infer<typeof planRouteBodySchema>;
+
+/**
+ * A road-following route worked out from waypoints, before it is published.
+ * Elevation is always present: a plan that can't look it up fails instead.
+ */
+export const plannedRouteSchema = z.object({
+  geometry: lineStringSchema,
+  distanceKm: z.number().nonnegative(),
+  elevationGainM: z.number().int().nonnegative(),
+  elevationsM: z.array(z.number()),
+  /** The GPX generated for this path, stored the way an upload is. */
+  gpxUrl: z.string().url(),
+});
+
+export type PlannedRoute = z.infer<typeof plannedRouteSchema>;

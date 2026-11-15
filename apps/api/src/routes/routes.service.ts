@@ -31,6 +31,7 @@ import {
 import type {
   ListRoutesQuery,
   PaginationMeta,
+  PlannedRoute,
   RatingSummary,
   Route,
   RouteTag,
@@ -38,7 +39,9 @@ import type {
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 import { GpxStorage } from '@api/storage/gpx-storage';
+import { RoutingService } from '@api/routing/routing.service';
 import { TagsService } from '@api/tags/tags.service';
+import type { LonLat } from '@api/routing/providers';
 import { parseGpx, type RouteGeometry } from './gpx';
 import {
   ROUTE_CREATED,
@@ -53,6 +56,7 @@ export class RoutesService {
     @InjectDatabase() private readonly db: Database,
     private readonly storage: GpxStorage,
     private readonly tags: TagsService,
+    private readonly routing: RoutingService,
     private readonly events: EventEmitter2,
   ) {}
 
@@ -101,18 +105,32 @@ export class RoutesService {
     return ids.flatMap((id) => byId.get(id) ?? []);
   }
 
-  /** Publishes an uploaded GPX file as a new route. */
+  /**
+   * Publishes an uploaded GPX file as a new route. A file recorded without
+   * elevation gets it from the lookup; if that fails the upload fails, rather
+   * than saving a route with made-up numbers.
+   */
   async create(
     contributorId: string,
     metadata: UploadRouteMetadata,
     file: Buffer,
   ): Promise<Route> {
-    return this.createFromGeometry(
-      contributorId,
-      metadata,
-      parseGpx(file),
-      file,
-    );
+    const parsed = parseGpx(file);
+    const route =
+      parsed.elevationsM === null
+        ? await this.routing.withElevation(parsed)
+        : parsed;
+    return this.createFromGeometry(contributorId, metadata, route, file);
+  }
+
+  /**
+   * Plans a road-following route and stores its generated GPX, the way an
+   * upload is stored. Nothing is stored if routing or elevation fails.
+   */
+  async plan(waypoints: LonLat[]): Promise<PlannedRoute> {
+    const { route, gpx } = await this.routing.plan(waypoints);
+    const gpxUrl = await this.storage.put(`plans/${randomUUID()}.gpx`, gpx);
+    return { ...route, gpxUrl };
   }
 
   /**
