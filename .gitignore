@@ -51,3 +51,4 @@ drizzle/meta
 # Playwright
 test-results
 playwright-report
+*.tsbuildinfo
