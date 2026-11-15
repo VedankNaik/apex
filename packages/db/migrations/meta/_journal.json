@@ -22,6 +22,13 @@
       "when": 1793292126511,
       "tag": "0002_route_elevations",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794751956463,
+      "tag": "0003_saved_routes",
+      "breakpoints": true
     }
   ]
 }
