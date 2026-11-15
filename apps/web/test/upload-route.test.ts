@@ -18,6 +18,19 @@ describe('uploadRouteFormData', () => {
     expect(body.get('name')).toBe('Amboli Ghat');
     expect(body.get('description')).toBe('Waterfalls all the way down in July.');
     expect(body.getAll('tags')).toEqual(['road-type/ghat-road', 'traffic/moderate']);
+    expect(body.has('clientId')).toBe(false);
+  });
+
+  it('sends the client id when the upload has one, so a retry is not a second route', () => {
+    const body = uploadRouteFormData({
+      gpx: new File(['<gpx/>'], 'a.gpx'),
+      name: 'Amboli Ghat',
+      description: '',
+      tags: [],
+      clientId: '6f1c2f0e-3b54-4d8e-9a57-0d2f6a1c9b11',
+    });
+
+    expect(body.get('clientId')).toBe('6f1c2f0e-3b54-4d8e-9a57-0d2f6a1c9b11');
   });
 });
 

@@ -8,6 +8,8 @@ export interface UploadRouteValues {
   description: string;
   /** `category-slug/value-slug` refs. */
   tags: string[];
+  /** Names this upload, so sending it again returns its route instead of making another. */
+  clientId?: string;
 }
 
 /**
@@ -21,6 +23,7 @@ export function uploadRouteFormData(values: UploadRouteValues): FormData {
   body.append('name', values.name);
   body.append('description', values.description);
   for (const tag of values.tags) body.append('tags', tag);
+  if (values.clientId) body.append('clientId', values.clientId);
   return body;
 }
 

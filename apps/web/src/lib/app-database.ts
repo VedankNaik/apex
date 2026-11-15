@@ -12,8 +12,8 @@ import {
  * one means bumping `DATABASE_VERSION`; the upgrade only adds what's missing,
  * so stored rows survive it.
  */
-const STORES = ['routes', 'tag-categories'] as const;
-const DATABASE_VERSION = 2;
+const STORES = ['routes', 'tag-categories', 'pending-uploads'] as const;
+const DATABASE_VERSION = 3;
 
 type StoreName = (typeof STORES)[number];
 
