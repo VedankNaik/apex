@@ -77,6 +77,12 @@ export const uploadRouteMetadataSchema = z.object({
   description: z.string().trim().max(MAX_ROUTE_DESCRIPTION_LENGTH).optional(),
   /** `category-slug/value-slug` references — see `tagRefSchema`. */
   tags: stringListParam(tagRefSchema).default([]),
+  /**
+   * Made up by the client for one upload and sent again on every retry of it.
+   * The API publishes at most one live route per contributor and key, so a
+   * retry after a dropped connection returns the route instead of a duplicate.
+   */
+  clientId: uuidSchema.optional(),
 });
 
 export type UploadRouteMetadata = z.infer<typeof uploadRouteMetadataSchema>;
