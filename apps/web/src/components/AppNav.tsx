@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { LogInIcon, LogOutIcon, SmartphoneIcon, UploadIcon } from 'lucide-react';
+import { HeartIcon, LogInIcon, LogOutIcon, SmartphoneIcon, UploadIcon } from 'lucide-react';
 import type { User } from '@apex/contracts';
 import { UserAvatar } from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
@@ -61,6 +61,12 @@ function SignedInActions({ user }: { user: User }) {
         <Link to="/upload">
           <UploadIcon />
           <span className="sr-only sm:not-sr-only">Upload</span>
+        </Link>
+      </Button>
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/saved">
+          <HeartIcon />
+          <span className="sr-only sm:not-sr-only">Saved</span>
         </Link>
       </Button>
       <Button asChild variant="ghost" size="sm">

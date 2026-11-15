@@ -5,6 +5,7 @@ import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
 import { deleteRouteErrorMessage } from './delete-route';
 import { forgetRoute } from './routes-collection';
+import { savedRoutesKey } from './saved-routes';
 import { routeKey } from './routes-query';
 import { routesCollection } from './routes-store';
 
@@ -37,6 +38,7 @@ export function useDeleteRoute(route: Pick<Route, 'id' | 'contributor'>) {
       // Dropped rather than refreshed, so the profile loads the list afresh
       // instead of first showing the cached one with this route still in it.
       queryClient.removeQueries({ queryKey: contributorRoutesKey(route.contributor.id) });
+      queryClient.removeQueries({ queryKey: savedRoutesKey });
       await navigate({ to: '/profile' });
       // Only once off the detail page: dropping its query while it's mounted
       // would refetch it and flash "Route not found".

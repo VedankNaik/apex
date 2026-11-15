@@ -6,6 +6,7 @@ import { ElevationChart } from '@/components/ElevationChart';
 import { NotFound } from '@/components/NotFound';
 import { RoutePreviewMap } from '@/components/map/RoutePreviewMap';
 import { Badge } from '@/components/ui/badge';
+import { SaveRouteButton } from '@/components/SaveRouteButton';
 import { Button } from '@/components/ui/button';
 import { elevationProfile } from '@/lib/elevation-profile';
 import { groupTagsByCategory } from '@/lib/group-tags';
@@ -92,7 +93,10 @@ function RouteDetail({ route }: { route: ApexRoute }) {
 
         {route.tags.length > 0 && <RouteTags tags={route.tags} />}
 
-        <DownloadGpxButton route={route} />
+        <div className="flex flex-wrap items-start gap-2">
+          <DownloadGpxButton route={route} />
+          <SaveRouteButton route={route} />
+        </div>
 
         <DeleteRouteSection route={route} />
       </div>

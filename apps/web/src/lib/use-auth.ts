@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 import { api, ApiError } from './api';
 import { currentUserQuery } from './auth';
 import { contributorRoutesKey } from './contributor-routes';
+import { savedRoutesKey } from './saved-routes';
 
 /**
  * The signed-in rider, or null for an anonymous one. Read from the TanStack
@@ -32,6 +33,7 @@ export function useSignOut() {
       // rider already on the map stays put, at the view they were looking at.
       if (router.state.location.pathname !== '/') await router.navigate({ to: '/' });
       queryClient.setQueryData(currentUserQuery.queryKey, null);
+      queryClient.removeQueries({ queryKey: savedRoutesKey });
       if (user) {
         queryClient.removeQueries({ queryKey: contributorRoutesKey(user.id) });
       }

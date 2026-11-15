@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SavedRouteImport } from './routes/saved'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as ContributorsIdRouteImport } from './routes/contributors/$id'
 import { Route as RoutesIdRouteImport } from './routes/routes/$id'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavedRoute = SavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UploadRoute = UploadRouteImport.update({
@@ -44,6 +50,7 @@ const RoutesIdRoute = RoutesIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/profile': typeof ProfileRoute
+  '/saved': typeof SavedRoute
   '/upload': typeof UploadRoute
   '/contributors/$id': typeof ContributorsIdRoute
   '/routes/$id': typeof RoutesIdRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/profile': typeof ProfileRoute
+  '/saved': typeof SavedRoute
   '/upload': typeof UploadRoute
   '/contributors/$id': typeof ContributorsIdRoute
   '/routes/$id': typeof RoutesIdRoute
@@ -59,19 +67,33 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/profile': typeof ProfileRoute
+  '/saved': typeof SavedRoute
   '/upload': typeof UploadRoute
   '/contributors/$id': typeof ContributorsIdRoute
   '/routes/$id': typeof RoutesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/profile' | '/upload' | '/contributors/$id' | '/routes/$id'
+  fullPaths:
+    | '/'
+    | '/profile'
+    | '/saved'
+    | '/upload'
+    | '/contributors/$id'
+    | '/routes/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/profile' | '/upload' | '/contributors/$id' | '/routes/$id'
+  to:
+    | '/'
+    | '/profile'
+    | '/saved'
+    | '/upload'
+    | '/contributors/$id'
+    | '/routes/$id'
   id:
     | '__root__'
     | '/'
     | '/profile'
+    | '/saved'
     | '/upload'
     | '/contributors/$id'
     | '/routes/$id'
@@ -80,6 +102,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProfileRoute: typeof ProfileRoute
+  SavedRoute: typeof SavedRoute
   UploadRoute: typeof UploadRoute
   ContributorsIdRoute: typeof ContributorsIdRoute
   RoutesIdRoute: typeof RoutesIdRoute
@@ -99,6 +122,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saved': {
+      id: '/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/upload': {
@@ -128,6 +158,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProfileRoute: ProfileRoute,
+  SavedRoute: SavedRoute,
   UploadRoute: UploadRoute,
   ContributorsIdRoute: ContributorsIdRoute,
   RoutesIdRoute: RoutesIdRoute,

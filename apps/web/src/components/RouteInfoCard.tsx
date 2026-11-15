@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { XIcon } from 'lucide-react';
 import type { Route } from '@apex/contracts';
+import { SaveRouteButton } from '@/components/SaveRouteButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,6 +42,7 @@ export function RouteInfoCard({ route, onClose, className }: RouteInfoCardProps)
             ))}
           </div>
         )}
+        <SaveRouteButton route={route} />
       </CardContent>
     </Card>
   );
