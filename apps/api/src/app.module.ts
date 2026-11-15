@@ -10,6 +10,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ContributorsModule } from './contributors/contributors.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { ReviewsModule } from './reviews/reviews.module';
 import { RoutesModule } from './routes/routes.module';
 import { SavedRoutesModule } from './saved-routes/saved-routes.module';
 import { TagsModule } from './tags/tags.module';
@@ -51,6 +52,7 @@ import { TagsModule } from './tags/tags.module';
     AuthModule,
     HealthModule,
     ContributorsModule,
+    ReviewsModule,
     RoutesModule,
     SavedRoutesModule,
     TagsModule,

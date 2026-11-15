@@ -7,6 +7,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   asc,
+  avg,
   count,
   countDistinct,
   desc,
@@ -16,6 +17,7 @@ import {
 } from 'drizzle-orm';
 import {
   intersectsBbox,
+  reviews,
   routes,
   routeTags,
   tagCategories,
@@ -29,6 +31,7 @@ import {
 import type {
   ListRoutesQuery,
   PaginationMeta,
+  RatingSummary,
   Route,
   RouteTag,
   UploadRouteMetadata,
@@ -207,7 +210,11 @@ export class RoutesService {
   private async toRoutes(
     rows: { route: RouteRow; contributor: User }[],
   ): Promise<Route[]> {
-    const tagsByRoute = await this.tagsFor(rows.map(({ route }) => route.id));
+    const routeIds = rows.map(({ route }) => route.id);
+    const [tagsByRoute, ratingsByRoute] = await Promise.all([
+      this.tagsFor(routeIds),
+      this.ratingsFor(routeIds),
+    ]);
     return rows.map(({ route, contributor }) => ({
       id: route.id,
       name: route.name,
@@ -224,8 +231,36 @@ export class RoutesService {
         name: contributor.name,
         avatarUrl: contributor.avatarUrl,
       },
+      rating: ratingsByRoute.get(route.id) ?? { average: null, count: 0 },
       createdAt: route.createdAt.toISOString(),
     }));
+  }
+
+  /** Each reviewed route's average rating (to one decimal place) and review count. */
+  private async ratingsFor(
+    routeIds: string[],
+  ): Promise<Map<string, RatingSummary>> {
+    const byRoute = new Map<string, RatingSummary>();
+    if (routeIds.length === 0) return byRoute;
+
+    const rows = await this.db
+      .select({
+        routeId: reviews.routeId,
+        average: avg(reviews.rating),
+        count: count(),
+      })
+      .from(reviews)
+      .where(inArray(reviews.routeId, routeIds))
+      .groupBy(reviews.routeId);
+
+    for (const { routeId, average, count: total } of rows) {
+      byRoute.set(routeId, {
+        average:
+          average === null ? null : Math.round(Number(average) * 10) / 10,
+        count: total,
+      });
+    }
+    return byRoute;
   }
 
   /**
