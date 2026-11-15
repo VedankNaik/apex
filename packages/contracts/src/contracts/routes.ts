@@ -2,6 +2,7 @@ import { initContract } from '@ts-rest/core';
 import {
   dataEnvelope,
   errorBodySchema,
+  importLinkBodySchema,
   listRoutesQuerySchema,
   paginatedEnvelope,
   planRouteBodySchema,
@@ -74,6 +75,23 @@ export const routesContract = c.router({
       502: errorBodySchema,
     },
     summary: 'Plan a road-following route from waypoints',
+  },
+
+  importLink: {
+    method: 'POST',
+    path: '/routes/import-link',
+    body: importLinkBodySchema,
+    responses: {
+      200: dataEnvelope(plannedRouteSchema),
+      /** Empty, or longer than `MAX_IMPORT_LINK_LENGTH`. A string that isn't a readable link is a 422. */
+      400: errorBodySchema,
+      401: errorBodySchema,
+      /** A single place, too many places, or a link whose places can't be read. Never guessed. */
+      422: errorBodySchema,
+      /** The link expander, routing or elevation provider failed. Nothing is stored; try again. */
+      502: errorBodySchema,
+    },
+    summary: 'Turn a Google Maps directions link into a planned route',
   },
 
   delete: {

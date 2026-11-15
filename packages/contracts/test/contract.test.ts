@@ -30,6 +30,7 @@ describe('v1 contract surface', () => {
         'GET /routes/:id',
         'POST /routes',
         'POST /routes/plan',
+        'POST /routes/import-link',
         'DELETE /routes/:id',
         'GET /tags',
         'GET /contributors/:id',

@@ -110,3 +110,13 @@ export const plannedRouteSchema = z.object({
 });
 
 export type PlannedRoute = z.infer<typeof plannedRouteSchema>;
+
+/** Longest link the import accepts. Long Google Maps links run to a few hundred characters. */
+export const MAX_IMPORT_LINK_LENGTH = 2048;
+
+/** Body of `POST /routes/import-link`: a pasted Google Maps directions link. */
+export const importLinkBodySchema = z.object({
+  url: z.string().trim().min(1, 'Paste a link').max(MAX_IMPORT_LINK_LENGTH),
+});
+
+export type ImportLinkBody = z.infer<typeof importLinkBodySchema>;
