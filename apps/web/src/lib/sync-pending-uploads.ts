@@ -1,4 +1,4 @@
-import { onlineManager, type QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
 import {
@@ -29,9 +29,13 @@ async function publishPendingUpload(upload: PendingUpload): Promise<PublishResul
 
 let sync: (() => Promise<void>) | null = null;
 
-/** Publishes what is waiting, if there is a connection. Safe to call as often as you like. */
+/**
+ * Publishes what is waiting, if there is a connection. Safe to call as often as you like.
+ * Asks the browser rather than TanStack Query: on the `online` event this listener can
+ * run before Query has heard of it.
+ */
 export async function syncPendingUploads(): Promise<void> {
-  if (sync && onlineManager.isOnline()) await sync();
+  if (sync && navigator.onLine) await sync();
 }
 
 /**

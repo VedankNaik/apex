@@ -2,7 +2,7 @@
 
 Which tests cover each of the 23 user stories in [spec-v1.md](spec-v1.md). Every story has at least one, and every story a rider sees has a browser journey.
 
-- **Journeys** are Playwright tests in `apps/e2e/tests`, run on Chromium, WebKit and a phone viewport ([how to run them](../apps/e2e/README.md)). J1 open the map, J2 filter, J3 route to detail, J4 download, J5 install, J6 offline, J7 sign-in gate, J8 upload, J9 profile and delete, J10 upload failures.
+- **Journeys** are Playwright tests in `apps/e2e/tests`, run on Chromium, WebKit and a phone viewport ([how to run them](../apps/e2e/README.md)). J1 open the map, J2 filter, J3 route to detail, J4 download, J5 install, J6 offline, J7 sign-in gate, J8 upload, J9 profile and delete, J10 upload failures, J16 offline upload queue.
 - **API** tests are supertest in `apps/api/test`. **Web** tests are vitest in `apps/web/test`.
 
 | #   | Story                                | Journeys                                        | Other tests                                                                                                                |
