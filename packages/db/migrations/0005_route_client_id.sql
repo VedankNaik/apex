@@ -1,0 +1,2 @@
+ALTER TABLE "routes" ADD COLUMN "client_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "routes_user_client_id_idx" ON "routes" USING btree ("user_id","client_id") WHERE "routes"."client_id" is not null and "routes"."deleted_at" is null;
