@@ -7,6 +7,7 @@ import {
   uuidSchema,
 } from './common';
 import { lineStringSchema } from './geometry';
+import { ratingSummarySchema } from './review';
 import { routeTagSchema, tagRefSchema } from './tag';
 import { contributorSchema } from './user';
 
@@ -38,6 +39,7 @@ export const routeSchema = z.object({
   gpxUrl: z.string().url(),
   tags: z.array(routeTagSchema),
   contributor: contributorSchema,
+  rating: ratingSummarySchema,
   createdAt: z.string().datetime(),
 });
 

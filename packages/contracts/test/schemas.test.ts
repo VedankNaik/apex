@@ -4,6 +4,7 @@ import {
   errorBodySchema,
   lineStringSchema,
   paginatedEnvelope,
+  reviewInputSchema,
   routeSchema,
   tagCategorySchema,
   uploadRouteMetadataSchema,
@@ -37,8 +38,24 @@ const validRoute = {
     },
   ],
   contributor: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3303', name: 'Asha', avatarUrl: null },
+  rating: { average: 4.5, count: 2 },
   createdAt: '2026-08-14T06:30:00.000Z',
 };
+
+describe('reviewInputSchema', () => {
+  it.each([1, 3, 5])('accepts %i stars', (rating) => {
+    expect(reviewInputSchema.parse({ rating })).toEqual({ rating });
+  });
+
+  it.each([0, 6, 2.5, -1])('rejects %s stars', (rating) => {
+    expect(reviewInputSchema.safeParse({ rating }).success).toBe(false);
+  });
+
+  it('trims the text and rejects text over 2000 characters', () => {
+    expect(reviewInputSchema.parse({ rating: 4, text: '  Lovely  ' }).text).toBe('Lovely');
+    expect(reviewInputSchema.safeParse({ rating: 4, text: 'a'.repeat(2001) }).success).toBe(false);
+  });
+});
 
 describe('lineStringSchema', () => {
   it('accepts a two-point GeoJSON LineString', () => {
