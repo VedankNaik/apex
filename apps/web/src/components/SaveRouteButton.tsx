@@ -34,7 +34,7 @@ export function SaveRouteButton({ route }: { route: Route }) {
   }
 
   const isSaved = saved.data?.some((r) => r.id === route.id) ?? false;
-  const disabled = !online || saved.isPending || toggle.isPending;
+  const disabled = !online || !saved.data || toggle.isPending;
 
   return (
     <div className="flex flex-col items-start gap-1">
