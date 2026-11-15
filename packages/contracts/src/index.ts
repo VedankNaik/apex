@@ -1,5 +1,11 @@
 import { initContract } from '@ts-rest/core';
-import { authContract, contributorsContract, routesContract, tagsContract } from '@/contracts';
+import {
+  authContract,
+  contributorsContract,
+  routesContract,
+  savedRoutesContract,
+  tagsContract,
+} from '@/contracts';
 
 const c = initContract();
 
@@ -16,6 +22,7 @@ export const contract = c.router({
   tags: tagsContract,
   auth: authContract,
   contributors: contributorsContract,
+  savedRoutes: savedRoutesContract,
 });
 
 export * from '@/contracts';

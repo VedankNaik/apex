@@ -11,6 +11,7 @@ import { ContributorsModule } from './contributors/contributors.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { RoutesModule } from './routes/routes.module';
+import { SavedRoutesModule } from './saved-routes/saved-routes.module';
 import { TagsModule } from './tags/tags.module';
 
 @Module({
@@ -51,6 +52,7 @@ import { TagsModule } from './tags/tags.module';
     HealthModule,
     ContributorsModule,
     RoutesModule,
+    SavedRoutesModule,
     TagsModule,
   ],
   providers: [

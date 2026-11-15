@@ -88,6 +88,16 @@ export class RoutesService {
     return route;
   }
 
+  /** The live routes among `ids`, in the order given. Unknown and deleted ids are skipped. */
+  async getMany(ids: string[]): Promise<Route[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.selectRoutes(
+      withoutDeleted(routes, inArray(routes.id, ids)),
+    );
+    const byId = new Map((await this.toRoutes(rows)).map((r) => [r.id, r]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
   /** Publishes an uploaded GPX file as a new route. */
   async create(
     contributorId: string,

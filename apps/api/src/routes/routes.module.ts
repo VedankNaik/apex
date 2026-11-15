@@ -10,5 +10,6 @@ import { RoutesService } from './routes.service';
   imports: [AuthModule, TagsModule],
   controllers: [RoutesController],
   providers: [RoutesService, { provide: GpxStorage, useClass: S3GpxStorage }],
+  exports: [RoutesService],
 })
 export class RoutesModule {}
