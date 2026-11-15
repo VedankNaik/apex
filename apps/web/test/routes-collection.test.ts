@@ -38,6 +38,7 @@ function route(overrides: Partial<Route> & Pick<Route, 'id' | 'name'>): Route {
     gpxUrl: 'https://cdn.example.com/routes/a.gpx',
     tags: [],
     contributor: { id: '00000000-0000-4000-8000-0000000000c1', name: 'Apex', avatarUrl: null },
+    rating: { average: null, count: 0 },
     createdAt: '2026-10-01T00:00:00.000Z',
     ...overrides,
   };
