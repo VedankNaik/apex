@@ -7,6 +7,7 @@ import { routeTree } from './routeTree.gen';
 import { failedSignInLanding } from './lib/auth';
 import { initSentry } from './lib/sentry';
 import { initPostHog } from './lib/posthog';
+import { startPendingUploadSync } from './lib/sync-pending-uploads';
 import './index.css';
 
 // Observability
@@ -27,6 +28,9 @@ const queryClient = new QueryClient({
     queries: { staleTime: 1000 * 60 * 5 }, // 5 min
   },
 });
+
+// Publish routes queued while offline, now and whenever the browser is back online.
+startPendingUploadSync(queryClient);
 
 // Drop the API's failed-sign-in flag before the router reads the URL; the
 // notice it stands for is shown once, not on every refresh.

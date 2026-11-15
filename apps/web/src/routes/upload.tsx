@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { onlineManager } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   MAX_ROUTE_DESCRIPTION_LENGTH,
   MAX_ROUTE_NAME_LENGTH,
@@ -19,11 +20,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { requireSignIn } from '@/lib/auth';
+import { queueUpload } from '@/lib/pending-uploads';
+import { pendingUploadsCollection } from '@/lib/pending-uploads-store';
 import { useTagCategories } from '@/lib/use-tag-categories';
 import { useUploadRoute } from '@/lib/use-upload-route';
 
 export const Route = createFileRoute('/upload')({
-  beforeLoad: ({ context, location }) => requireSignIn(context.queryClient, location.href),
+  // With no connection there's no one to ask who is signed in, and the form is for
+  // writing a route up to publish later; the API checks the session when it is sent.
+  beforeLoad: ({ context, location }) =>
+    onlineManager.isOnline() ? requireSignIn(context.queryClient, location.href) : undefined,
   component: UploadPage,
 });
 
@@ -32,6 +38,9 @@ const ROUTE_SOURCES: RouteSource[] = [gpxFileSource, googleMapsLinkSource, drawR
 
 function UploadPage() {
   const categories = useTagCategories();
+  const [queued, setQueued] = useState<string | null>(null);
+  // A new form each time, so the last route's file and fields don't linger.
+  const [formKey, setFormKey] = useState(0);
 
   return (
     <main className="h-full overflow-y-auto">
@@ -44,8 +53,16 @@ function UploadPage() {
           </p>
         </header>
 
-        {categories.data ? (
-          <UploadForm categories={categories.data} />
+        {queued !== null ? (
+          <QueuedNotice
+            name={queued}
+            onAnother={() => {
+              setQueued(null);
+              setFormKey((key) => key + 1);
+            }}
+          />
+        ) : categories.data ? (
+          <UploadForm key={formKey} categories={categories.data} onQueued={setQueued} />
         ) : categories.isError ? (
           <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
             <p>Could not load the tags to describe your route with.</p>
@@ -61,10 +78,38 @@ function UploadPage() {
   );
 }
 
-function UploadForm({ categories }: { categories: TagCategory[] }) {
+/** What the Member sees after a route was kept on the device instead of being sent. */
+function QueuedNotice({ name, onAnother }: { name: string; onAnother: () => void }) {
+  return (
+    <div role="status" className="flex flex-col items-start gap-3 rounded-xl border p-4 text-sm">
+      <p>
+        <strong className="font-medium">{name}</strong> is saved on this device. It publishes on its
+        own once you're back online.
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" onClick={onAnother}>
+          Upload another route
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/profile">See routes waiting</Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function UploadForm({
+  categories,
+  onQueued,
+}: {
+  categories: TagCategory[];
+  /** Called with the route's name once it was kept on the device to publish later. */
+  onQueued: (name: string) => void;
+}) {
   const upload = useUploadRoute();
   const navigate = useNavigate();
   const [source, setSource] = useState(ROUTE_SOURCES[0]);
+  const [queueFailed, setQueueFailed] = useState(false);
 
   const form = useForm({
     defaultValues: {
@@ -76,15 +121,24 @@ function UploadForm({ categories }: { categories: TagCategory[] }) {
     onSubmit: ({ value }) => {
       // Validation has already ruled out a missing or unreadable route.
       if (!value.route) return;
-      upload.mutate(
-        {
-          gpx: value.route.file,
-          name: value.name.trim(),
-          description: value.description.trim(),
-          tags: value.tags,
-        },
-        { onSuccess: (route) => void navigate({ to: '/routes/$id', params: { id: route.id } }) },
-      );
+      const values = {
+        gpx: value.route.file,
+        name: value.name.trim(),
+        description: value.description.trim(),
+        tags: value.tags,
+      };
+      if (!onlineManager.isOnline()) {
+        // The mutation would only wait for a connection and be lost with the tab.
+        setQueueFailed(false);
+        queueUpload(pendingUploadsCollection, values).then(
+          () => onQueued(values.name),
+          () => setQueueFailed(true),
+        );
+        return;
+      }
+      upload.mutate(values, {
+        onSuccess: (route) => void navigate({ to: '/routes/$id', params: { id: route.id } }),
+      });
     },
   });
 
@@ -236,6 +290,12 @@ function UploadForm({ categories }: { categories: TagCategory[] }) {
           </form.Subscribe>
         )}
       </form.Field>
+
+      {queueFailed && (
+        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          Couldn't save your route on this device. Try again when you're online.
+        </p>
+      )}
 
       {upload.isError && (
         <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

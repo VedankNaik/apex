@@ -1,6 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { HeartIcon, LogInIcon, LogOutIcon, SmartphoneIcon, UploadIcon } from 'lucide-react';
 import type { User } from '@apex/contracts';
+import { PendingUploadsIndicator } from '@/components/PendingUploadsIndicator';
 import { UserAvatar } from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { signInUrl } from '@/lib/auth';
@@ -17,6 +18,7 @@ export function AppNav() {
         Apex
       </Link>
       <div className="flex items-center gap-1">
+        <PendingUploadsIndicator />
         <InstallButton />
         {/* Nothing until `/auth/me` answers, so a signed-in rider never sees "Sign in" flash past. */}
         {!isPending && (user ? <SignedInActions user={user} /> : <SignInButton />)}
