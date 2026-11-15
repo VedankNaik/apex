@@ -111,6 +111,16 @@ export class RoutesController {
     }));
   }
 
+  /** Signed-in only: an import spends the same provider quota as a plan. */
+  @TsRestHandler(contract.routes.importLink)
+  @UseGuards(JwtAuthGuard)
+  importLink() {
+    return tsRestHandler(contract.routes.importLink, async ({ body }) => ({
+      status: 200,
+      body: { data: await this.routesService.importLink(body.url) },
+    }));
+  }
+
   @TsRestHandler(contract.routes.delete)
   @UseGuards(JwtAuthGuard)
   delete(@CurrentUser() user: User) {

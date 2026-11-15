@@ -39,6 +39,7 @@ import type {
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 import { GpxStorage } from '@api/storage/gpx-storage';
+import { LinkImportService } from '@api/link-import/link-import.service';
 import { RoutingService } from '@api/routing/routing.service';
 import { TagsService } from '@api/tags/tags.service';
 import type { LonLat } from '@api/routing/providers';
@@ -57,6 +58,7 @@ export class RoutesService {
     private readonly storage: GpxStorage,
     private readonly tags: TagsService,
     private readonly routing: RoutingService,
+    private readonly linkImport: LinkImportService,
     private readonly events: EventEmitter2,
   ) {}
 
@@ -131,6 +133,14 @@ export class RoutesService {
     const { route, gpx } = await this.routing.plan(waypoints);
     const gpxUrl = await this.storage.put(`plans/${randomUUID()}.gpx`, gpx);
     return { ...route, gpxUrl };
+  }
+
+  /**
+   * Plans the route behind a Google Maps directions link: the places are read
+   * from the link, then routed and stored like any plan.
+   */
+  async importLink(link: string): Promise<PlannedRoute> {
+    return this.plan(await this.linkImport.waypoints(link));
   }
 
   /**
