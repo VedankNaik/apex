@@ -26,10 +26,19 @@ function RecordRideInput({ id, onChange }: RouteSourceProps) {
   const watchId = useRef<number | null>(null);
   const wakeLock = useRef<WakeLockSentinel | null>(null);
   const collected = useRef<Fix[]>([]);
+  // Set while recording, so a lock that resolves after Stop is let go at once.
+  const recording = useRef(false);
 
   async function holdScreenOn() {
+    // Never leave an earlier lock held under the new one.
+    void wakeLock.current?.release().catch(() => undefined);
+    wakeLock.current = null;
     try {
       const lock = await navigator.wakeLock.request('screen');
+      if (!recording.current) {
+        void lock.release().catch(() => undefined);
+        return;
+      }
       wakeLock.current = lock;
       setScreenOn(true);
       lock.addEventListener('release', () => {
@@ -48,6 +57,7 @@ function RecordRideInput({ id, onChange }: RouteSourceProps) {
   }
 
   function stopWatching() {
+    recording.current = false;
     if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
     watchId.current = null;
     releaseScreen();
@@ -72,6 +82,7 @@ function RecordRideInput({ id, onChange }: RouteSourceProps) {
       return;
     }
     collected.current = [];
+    recording.current = true;
     setFixes([]);
     setError(null);
     onChange(null);
@@ -168,7 +179,8 @@ function RecordRideInput({ id, onChange }: RouteSourceProps) {
       )}
       {phase === 'stopped' && stats.gaps > 0 && (
         <p className="text-sm text-muted-foreground">
-          Gaps are kept as recorded; Apex doesn't draw a line through them when it counts distance.
+          Gaps are kept as recorded in the GPX and left out of the distance. The map joins the
+          points either side with a straight line.
         </p>
       )}
     </div>
