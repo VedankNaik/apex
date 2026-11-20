@@ -24,11 +24,21 @@ GitHub: [VedankNaik/apex](https://github.com/VedankNaik/apex)
 
 **Review** — a Member's Rating of a Route plus optional text. One per Member per Route. A Member can't review their own Route.
 
+**Ride** — a Member's entry saying they rode a Route on a given date. A Member's Rides make up their ride log. A Member can log the same Route many times.
+
+**Ride report** — a dated note on what a Route was like on a Ride: road works, landslides, surface, closures. Always attached to a Ride. Perishable: shown newest first and never averaged. Distinct from a Review, which is a lasting opinion of the Route.
+
+**Trip** — a Member's plan for a multi-day ride: an ordered list of Routes split into days. Private to the Member, who can share a read-only link to it.
+
 **Waypoint** — a point a rider picks that a Route must pass through. Drawing a Route or importing a Google Maps link starts from waypoints, and the road-following path between them is worked out for the rider.
 
 **Recording** — a Route captured live from the rider's phone GPS while riding. Foreground only: it needs the screen on, so a gap in the track is kept as recorded.
 
-**Pending upload** — a Route a Member has prepared (from a GPX file or a Recording) that is waiting for a connection to be published. Kept until it is published or the Member discards it.
+**Pending upload** — a Route a Member has prepared (from a GPX file or a Recording) that is waiting for a connection to be published. Kept until it is published or the Member discards it. One kind of item in the Outbox.
+
+**Outbox** — everything a Member did offline that is waiting for a connection to be sent: Pending uploads, Rides and Ride reports. Nothing leaves the Outbox until it is sent or the Member discards it.
+
+**Point of interest** — a place near a Route that matters to a rider: fuel, food, stay, viewpoint, or mechanic/puncture repair. Shown within about 2 km of the Route. Not added by Members.
 
 **Tag** — a rider-annotated attribute describing a route's character. Tags are categorical, not computed. See Tag Taxonomy below.
 
@@ -42,9 +52,15 @@ GitHub: [VedankNaik/apex](https://github.com/VedankNaik/apex)
 
 **Cold start** — the bootstrapping problem: no routes → no users → no routes. Solved by seed routes (founder uploads) and importing from public GPX sources (e.g. OpenStreetMap trail data).
 
+**Rollout** — the moment Apex is first shared with riders. Before Rollout the site is live but nobody has been told about it. Several versions may ship before Rollout.
+
+**Launch region** — Maharashtra and Goa (Western Ghats, Konkan coast). Seed routes and Rollout promotion focus here first; Apex itself stays open to routes anywhere.
+
 **v1** — the initial launch scope. See ADR-0003.
 
 **v2** — the next scope: a broad set of features shipped together to give riders enough reason to come. Not gated on usage data from v1.
+
+**v3** — "Plan a ride": features that give a rider planning a ride a reason to come back, shipped together before Rollout.
 
 ---
 
