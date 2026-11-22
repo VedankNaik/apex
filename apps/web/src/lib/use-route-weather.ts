@@ -28,7 +28,7 @@ export function useRouteWeather(routeId: string, date: string | null) {
       if (response.status === 400 || response.status === 502) {
         throw new WeatherError(response.body.error.message);
       }
-      throw new WeatherError('Could not load the forecast. Try again.');
+      throw new WeatherError('The forecast did not load. Try again.');
     },
   });
 }

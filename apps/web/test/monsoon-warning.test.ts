@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteTag } from '@apex/contracts';
-import { needsMonsoonWarning } from '@/lib/monsoon-warning';
+import { monsoonMonthsLabel, needsMonsoonWarning } from '@/lib/monsoon-warning';
 
 const tag = (categorySlug: string, slug: string, label: string): RouteTag => ({
   id: `${categorySlug}-${slug}`,
@@ -33,5 +33,11 @@ describe('monsoon warning', () => {
   it('only counts "Avoid monsoon" from the Best season category', () => {
     const lookalike = tag('difficulty', 'avoid-monsoon', 'Avoid monsoon');
     expect(needsMonsoonWarning([lookalike], '2027-07-14')).toBe(false);
+  });
+});
+
+describe('monsoon months label', () => {
+  it('names the first and last monsoon month', () => {
+    expect(monsoonMonthsLabel()).toBe('June to September');
   });
 });

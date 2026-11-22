@@ -3,13 +3,14 @@ import { CloudRainIcon, TriangleAlertIcon } from 'lucide-react';
 import {
   forecastRange,
   forecastRangeMessage,
+  isInForecastRange,
   type DailyForecast,
   type Route,
 } from '@apex/contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { needsMonsoonWarning } from '@/lib/monsoon-warning';
+import { monsoonMonthsLabel, needsMonsoonWarning } from '@/lib/monsoon-warning';
 import { localToday } from '@/lib/rides';
 import { useRouteWeather } from '@/lib/use-route-weather';
 
@@ -23,8 +24,10 @@ const PLACE_LABELS = { start: 'Start', middle: 'Middle', end: 'End' } as const;
  */
 export function WeatherSection({ route }: { route: Pick<Route, 'id' | 'tags'> }) {
   const [range] = useState(() => forecastRange());
-  const [date, setDate] = useState(() => (localToday() < range.first ? range.first : localToday()));
-  const inRange = date >= range.first && date <= range.last;
+  // The rider's own today, unless their clock is behind the range's first day.
+  const [earliest] = useState(() => (localToday() < range.first ? range.first : localToday()));
+  const [date, setDate] = useState(earliest);
+  const inRange = isInForecastRange(date, range);
   const weather = useRouteWeather(route.id, date && inRange ? date : null);
   const dateId = useId();
 
@@ -37,7 +40,7 @@ export function WeatherSection({ route }: { route: Pick<Route, 'id' | 'tags'> })
           id={dateId}
           type="date"
           className="w-auto self-start"
-          min={range.first}
+          min={earliest}
           value={date}
           onChange={(event) => setDate(event.target.value)}
         />
@@ -50,7 +53,7 @@ export function WeatherSection({ route }: { route: Pick<Route, 'id' | 'tags'> })
         >
           <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600" />
           Monsoon warning: this route is tagged "Avoid monsoon", and that date falls in the monsoon
-          (June to September). Expect heavy rain, landslides and slippery roads.
+          ({monsoonMonthsLabel()}). Expect heavy rain, landslides and slippery roads.
         </p>
       )}
 
