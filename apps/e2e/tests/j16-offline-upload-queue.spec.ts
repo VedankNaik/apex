@@ -79,7 +79,7 @@ test('a route the API turns away stays with its reason until it is discarded', a
   await context.setOffline(false);
   await page.goto('/profile');
 
-  const pending = page.getByRole('region', { name: 'Routes waiting to publish' });
+  const pending = page.getByRole('region', { name: 'Outbox' });
   await expect(pending.getByText('Bad loop')).toBeVisible();
   await expect(pending.getByRole('alert')).toContainText(
     "The route couldn't be read from this file: no track points.",

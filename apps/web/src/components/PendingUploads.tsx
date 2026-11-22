@@ -30,12 +30,12 @@ export function PendingUploads() {
   if (uploads.length === 0) return null;
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Routes waiting to publish">
-      <h2 className="text-lg font-semibold">Waiting to publish ({uploads.length})</h2>
+    <section className="flex flex-col gap-3" aria-label="Outbox">
+      <h2 className="text-lg font-semibold">Outbox ({uploads.length})</h2>
       <p className="text-sm text-muted-foreground">
         {online
-          ? 'These are saved on this device and publish on their own.'
-          : "These are saved on this device and publish once you're back online."}
+          ? 'Pending uploads are saved on this device and publish on their own.'
+          : "Pending uploads are saved on this device and publish once you're back online."}
       </p>
       <ul className="flex flex-col gap-3">
         {uploads.map((upload) => (

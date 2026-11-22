@@ -97,7 +97,7 @@ function QueuedNotice({ name, onAnother }: { name: string; onAnother: () => void
           Upload another route
         </Button>
         <Button asChild variant="outline" size="sm">
-          <Link to="/profile">See routes waiting</Link>
+          <Link to="/profile">See your Outbox</Link>
         </Button>
       </div>
     </div>
