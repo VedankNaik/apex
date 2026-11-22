@@ -15,6 +15,12 @@ export const rideReportInputSchema = z.object({
       MAX_RIDE_REPORT_LENGTH,
       `A ride report can be at most ${MAX_RIDE_REPORT_LENGTH} characters`,
     ),
+  /**
+   * When the Member wrote it, for a report sent later from the Outbox. A report
+   * written after it is kept rather than replaced, so an old report queued on
+   * one device can't undo a newer edit. Left out, it was written as it is sent.
+   */
+  writtenAt: z.string().datetime().optional(),
 });
 
 export type RideReportInput = z.infer<typeof rideReportInputSchema>;
