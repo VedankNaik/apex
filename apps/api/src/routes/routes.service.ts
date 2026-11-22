@@ -89,21 +89,13 @@ export class RoutesService {
           query.radiusKm ?? DEFAULT_NEAR_ME_RADIUS_KM,
         ),
     );
-    const away = near && kmFrom(routes.geometry, near);
+    const kmAway = near && kmFrom(routes.geometry, near);
 
     const [rows, [{ total }]] = await Promise.all([
-      this.db
-        .select({
-          route: routes,
-          contributor: users,
-          awayKm: away ?? sql<null>`null`,
-        })
-        .from(routes)
-        .innerJoin(users, eq(users.id, routes.userId))
-        .where(where)
+      this.selectRoutes(where, kmAway)
         .orderBy(
-          ...(away
-            ? [asc(away), asc(routes.id)]
+          ...(kmAway
+            ? [asc(kmAway), asc(routes.id)]
             : [desc(routes.createdAt), desc(routes.id)]),
         )
         .limit(query.limit)
@@ -325,9 +317,14 @@ export class RoutesService {
     } satisfies RouteDeletedEvent);
   }
 
-  private selectRoutes(where: SQL) {
+  /** Routes with their contributors, and how far each is from a point when `kmAway` measures it. */
+  private selectRoutes(where: SQL, kmAway?: SQL<number>) {
     return this.db
-      .select({ route: routes, contributor: users })
+      .select({
+        route: routes,
+        contributor: users,
+        awayKm: kmAway ?? sql<null>`null`,
+      })
       .from(routes)
       .innerJoin(users, eq(users.id, routes.userId))
       .where(where);
