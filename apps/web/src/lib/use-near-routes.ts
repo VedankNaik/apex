@@ -23,8 +23,10 @@ export function useNearRoutes(search: NearSearch | null, tagRefs: string[]) {
   const tags = tagQuery(tagRefs);
 
   return useQuery({
+    // Keyed by bare slugs, as the API matches them; `select` narrows by category.
     queryKey: ['routes', 'near', search, tags],
     enabled: search !== null,
+    select: (routes) => routes.filter((route) => carriesAllTags(route, tagRefs)),
     queryFn: async (): Promise<NearRoute[]> => {
       const { point, radiusKm } = search!;
       const response = await api.routes.list({
@@ -37,7 +39,7 @@ export function useNearRoutes(search: NearSearch | null, tagRefs: string[]) {
       });
       if (response.status !== 200) throw new ApiError(response.status);
       const near = response.body.data.filter(
-        (route): route is NearRoute => route.awayKm !== undefined && carriesAllTags(route, tagRefs),
+        (route): route is NearRoute => route.awayKm !== undefined,
       );
       // Stored without the distance: that belongs to this search, not the route.
       void upsertRoutes(

@@ -40,9 +40,9 @@ function MapPage() {
   const visible = useVisibleRoutes(filters);
   const near = useNearRoutes(nearSearch, tagRefs);
   // While searching near me, the map shows just the routes found.
-  const routes = nearSearch ? (near.data ?? []) : visible.routes;
-  const isFetching = nearSearch ? near.isFetching : visible.isFetching;
-  const isError = nearSearch ? near.isError : visible.isError;
+  const { routes, isFetching, isError } = nearSearch
+    ? { routes: near.data ?? [], isFetching: near.isFetching, isError: near.isError }
+    : visible;
   const selectedRoute = routes.find((route) => route.id === selectedRouteId);
   const nearArea = useMemo(
     () => nearSearch && { center: nearSearch.point, radiusKm: nearSearch.radiusKm },
@@ -60,7 +60,11 @@ function MapPage() {
       <NearMePanel
         search={nearSearch}
         onSearchChange={setNearSearch}
-        tagRefs={tagRefs}
+        results={{
+          routes: near.data,
+          isError: near.isError,
+          retry: () => void near.refetch(),
+        }}
         radiusKm={radiusKm}
         onRadiusChange={setRadiusKm}
       />

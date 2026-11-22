@@ -5,16 +5,23 @@ import { NEAR_ME_RADII_KM, type NearMeRadiusKm } from '@apex/contracts';
 import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { LocationDeniedError, locate } from '@/lib/locate';
-import { awayLabel, useNearRoutes, type NearSearch } from '@/lib/use-near-routes';
+import { awayLabel, type NearRoute, type NearSearch } from '@/lib/use-near-routes';
 
 export interface NearMePanelProps {
   search: NearSearch | null;
   onSearchChange: (search: NearSearch | null) => void;
-  /** Selected tags as `category-slug/value-slug` refs; near me keeps only routes carrying them all. */
-  tagRefs: string[];
+  /** What the current search found. */
+  results: NearResults;
   /** The radius to search with when a search starts. */
   radiusKm: NearMeRadiusKm;
   onRadiusChange: (radiusKm: NearMeRadiusKm) => void;
+}
+
+/** The routes a near me search found, or why it hasn't. */
+export interface NearResults {
+  routes: NearRoute[] | undefined;
+  isError: boolean;
+  retry: () => void;
 }
 
 type LocateState = { status: 'idle' | 'locating' } | { status: 'failed'; message: string };
@@ -26,12 +33,11 @@ type LocateState = { status: 'idle' | 'locating' } | { status: 'failed'; message
 export function NearMePanel({
   search,
   onSearchChange,
-  tagRefs,
+  results,
   radiusKm,
   onRadiusChange,
 }: NearMePanelProps) {
   const [locating, setLocating] = useState<LocateState>({ status: 'idle' });
-  const near = useNearRoutes(search, tagRefs);
 
   const searchFromMyLocation = async () => {
     setLocating({ status: 'locating' });
@@ -101,36 +107,30 @@ export function NearMePanel({
         </p>
       )}
 
-      {search && <NearRoutesList query={near} radiusKm={search.radiusKm} />}
+      {search && <NearRoutesList results={results} radiusKm={search.radiusKm} />}
     </section>
   );
 }
 
-function NearRoutesList({
-  query,
-  radiusKm,
-}: {
-  query: ReturnType<typeof useNearRoutes>;
-  radiusKm: number;
-}) {
-  if (query.isError) {
+function NearRoutesList({ results, radiusKm }: { results: NearResults; radiusKm: number }) {
+  if (results.isError) {
     return (
       <p role="alert" className="text-sm text-destructive">
         Could not search near you.{' '}
-        <button type="button" className="underline" onClick={() => void query.refetch()}>
+        <button type="button" className="underline" onClick={results.retry}>
           Try again
         </button>
       </p>
     );
   }
-  if (!query.data) return <p className="text-sm text-muted-foreground">Searching…</p>;
-  if (query.data.length === 0) {
+  if (!results.routes) return <p className="text-sm text-muted-foreground">Searching…</p>;
+  if (results.routes.length === 0) {
     return <p className="text-sm text-muted-foreground">No routes within {radiusKm} km.</p>;
   }
 
   return (
     <ol aria-label="Routes near you" className="flex flex-col gap-1">
-      {query.data.map((route) => (
+      {results.routes.map((route) => (
         <li key={route.id}>
           <Link
             to="/routes/$id"
