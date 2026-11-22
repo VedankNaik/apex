@@ -1,7 +1,12 @@
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Link } from '@tanstack/react-router';
 import { LocateFixedIcon, SearchIcon, XIcon } from 'lucide-react';
-import { NEAR_ME_RADII_KM, type NearMeRadiusKm, type Place } from '@apex/contracts';
+import {
+  MAX_CITY_NAME_LENGTH,
+  NEAR_ME_RADII_KM,
+  type NearMeRadiusKm,
+  type Place,
+} from '@apex/contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Toggle } from '@/components/ui/toggle';
@@ -175,6 +180,7 @@ function CityForm({
           value={city}
           placeholder="Lonavala"
           autoComplete="address-level2"
+          maxLength={MAX_CITY_NAME_LENGTH}
           aria-invalid={error !== null}
           onChange={(event) => setCity(event.target.value)}
         />
