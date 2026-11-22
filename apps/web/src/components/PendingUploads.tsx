@@ -11,19 +11,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { signInUrl } from '@/lib/auth';
+import { discardOutboxItem } from '@/lib/outbox';
+import { outboxCollection } from '@/lib/outbox-store';
 import {
-  discardPendingUpload,
   editPendingUpload,
   type PendingUpload,
   type PendingUploadFields,
 } from '@/lib/pending-uploads';
-import { pendingUploadsCollection } from '@/lib/pending-uploads-store';
-import { syncPendingUploads } from '@/lib/sync-pending-uploads';
+import { syncOutbox } from '@/lib/sync-outbox';
 import { useOnline } from '@/lib/use-online';
-import { usePendingUploads } from '@/lib/use-pending-uploads';
+import { usePendingUploads } from '@/lib/use-outbox';
 import { useTagCategories } from '@/lib/use-tag-categories';
 
-/** The routes saved on this device that are waiting to be published, with what's holding each up. */
+/** The Pending uploads in the Outbox, with what's holding each up. */
 export function PendingUploads() {
   const uploads = usePendingUploads();
   const online = useOnline();
@@ -66,7 +66,7 @@ function PendingUploadRow({ upload }: { upload: PendingUpload }) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => void discardPendingUpload(pendingUploadsCollection, upload.id)}
+              onClick={() => void discardOutboxItem(outboxCollection, upload.id)}
             >
               Discard
             </Button>
@@ -107,13 +107,13 @@ function EditPendingUpload({ upload, onDone }: { upload: PendingUpload; onDone: 
   const problem = fieldsProblem(fields, categories);
 
   const save = async () => {
-    await editPendingUpload(pendingUploadsCollection, upload.id, {
+    await editPendingUpload(outboxCollection, upload.id, {
       name: fields.name.trim(),
       description: fields.description.trim(),
       tags: fields.tags,
     });
     onDone();
-    void syncPendingUploads();
+    void syncOutbox();
   };
 
   return (

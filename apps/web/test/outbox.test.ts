@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import type { Route } from '@apex/contracts';
+import { createStoredCollection, openStoredCollection } from '@/lib/app-database';
 import {
-  createPendingUploadsCollection,
-  discardPendingUpload,
+  createOutboxCollection,
+  discardOutboxItem,
+  openOutboxCollection,
+  outboxLabel,
+  outboxSyncer,
+} from '@/lib/outbox';
+import {
   editPendingUpload,
-  openPendingUploadsCollection,
   pendingUploadFormValues,
-  pendingUploadSyncer,
+  pendingUploadHandler,
   queueUpload,
   type PendingUpload,
   type PublishResult,
@@ -35,23 +40,26 @@ function values(name = 'Amboli Ghat') {
 }
 
 function setup(publish: (upload: PendingUpload) => Promise<PublishResult>) {
-  const collection = createPendingUploadsCollection();
+  const collection = createOutboxCollection();
   const onPublished = vi.fn();
-  const sync = pendingUploadSyncer(collection, publish, onPublished);
+  const sync = outboxSyncer(collection, {
+    'pending-upload': pendingUploadHandler(publish, onPublished),
+  });
   return { collection, onPublished, sync };
 }
 
-describe('queueing an upload', () => {
+describe('queueing a Pending upload', () => {
   it('keeps the whole form on the device across a reopen', async () => {
     const idbFactory = new IDBFactory();
-    const before = await openPendingUploadsCollection({ idbFactory });
+    const before = await openOutboxCollection({ idbFactory });
     await queueUpload(before, values(), { id: 'upload-1', now: 1000 });
 
-    const after = await openPendingUploadsCollection({ idbFactory });
+    const after = await openOutboxCollection({ idbFactory });
 
     expect(after.toArray).toHaveLength(1);
     expect(after.toArray[0]).toMatchObject({
       id: 'upload-1',
+      kind: 'pending-upload',
       name: 'Amboli Ghat',
       description: 'Mist and hairpins',
       tags: TAGS,
@@ -63,11 +71,54 @@ describe('queueing an upload', () => {
     });
   });
 
+  it('keeps a route queued before the Outbox existed, once and still waiting', async () => {
+    const idbFactory = new IDBFactory();
+    const beforeOutbox = await openStoredCollection(
+      (db) =>
+        createStoredCollection<Record<string, unknown> & { id: string }>(
+          'pending-uploads',
+          (u) => u.id,
+          db,
+        ),
+      idbFactory,
+    );
+    await beforeOutbox.insert({
+      id: 'upload-1',
+      name: 'Amboli Ghat',
+      description: 'Mist and hairpins',
+      tags: TAGS,
+      gpx: GPX,
+      fileName: 'amboli.gpx',
+      createdAt: 1000,
+      status: 'waiting',
+      error: null,
+    }).isPersisted.promise;
+
+    await openOutboxCollection({ idbFactory });
+    const outbox = await openOutboxCollection({ idbFactory });
+
+    expect(outbox.toArray).toHaveLength(1);
+    expect(outbox.toArray).toMatchObject([
+      {
+        id: 'upload-1',
+        kind: 'pending-upload',
+        name: 'Amboli Ghat',
+        description: 'Mist and hairpins',
+        tags: TAGS,
+        gpx: GPX,
+        fileName: 'amboli.gpx',
+        createdAt: 1000,
+        status: 'waiting',
+        error: null,
+      },
+    ]);
+  });
+
   it('turns back into the file and fields the upload form sent, keyed for idempotency', async () => {
-    const collection = createPendingUploadsCollection();
+    const collection = createOutboxCollection();
     await queueUpload(collection, values(), { id: 'upload-1' });
 
-    const form = pendingUploadFormValues(collection.get('upload-1')!);
+    const form = pendingUploadFormValues(collection.get('upload-1') as PendingUpload);
 
     expect(await form.gpx.text()).toBe(GPX);
     expect(form).toMatchObject({
@@ -80,7 +131,7 @@ describe('queueing an upload', () => {
   });
 });
 
-describe('syncing pending uploads', () => {
+describe('syncing the Outbox', () => {
   it('publishes each upload, oldest first, and clears it from the queue', async () => {
     const published: string[] = [];
     const { collection, onPublished, sync } = setup(async (upload) => {
@@ -195,7 +246,7 @@ describe('syncing pending uploads', () => {
     const { collection, sync } = setup(publish);
     await queueUpload(collection, values(), { id: 'a' });
 
-    await discardPendingUpload(collection, 'a');
+    await discardOutboxItem(collection, 'a');
     await sync();
 
     expect(collection.toArray).toEqual([]);
@@ -210,5 +261,18 @@ describe('syncing pending uploads', () => {
     await Promise.all([sync(), sync(), sync()]);
 
     expect(publish).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the Outbox indicator', () => {
+  it('counts Pending uploads as routes waiting', async () => {
+    const collection = createOutboxCollection();
+    await queueUpload(collection, values(), { id: 'a' });
+
+    expect(outboxLabel(collection.toArray)).toBe('1 route waiting');
+
+    await queueUpload(collection, values(), { id: 'b' });
+
+    expect(outboxLabel(collection.toArray)).toBe('2 routes waiting');
   });
 });

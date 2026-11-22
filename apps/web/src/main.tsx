@@ -7,7 +7,7 @@ import { routeTree } from './routeTree.gen';
 import { failedSignInLanding } from './lib/auth';
 import { initSentry } from './lib/sentry';
 import { initPostHog } from './lib/posthog';
-import { startPendingUploadSync } from './lib/sync-pending-uploads';
+import { startOutboxSync } from './lib/sync-outbox';
 import './index.css';
 
 // Observability
@@ -29,8 +29,8 @@ const queryClient = new QueryClient({
   },
 });
 
-// Publish routes queued while offline, now and whenever the browser is back online.
-startPendingUploadSync(queryClient);
+// Send the Outbox, now and whenever the browser is back online.
+startOutboxSync(queryClient);
 
 // Drop the API's failed-sign-in flag before the router reads the URL; the
 // notice it stands for is shown once, not on every refresh.

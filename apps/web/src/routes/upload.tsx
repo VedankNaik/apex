@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { requireSignIn } from '@/lib/auth';
 import { queueUpload } from '@/lib/pending-uploads';
-import { pendingUploadsCollection } from '@/lib/pending-uploads-store';
+import { outboxCollection } from '@/lib/outbox-store';
 import { useTagCategories } from '@/lib/use-tag-categories';
 import { useUploadRoute } from '@/lib/use-upload-route';
 
@@ -136,7 +136,7 @@ function UploadForm({
       if (!onlineManager.isOnline()) {
         // The mutation would only wait for a connection and be lost with the tab.
         setQueueFailed(false);
-        queueUpload(pendingUploadsCollection, values).then(
+        queueUpload(outboxCollection, values).then(
           () => onQueued(values.name),
           () => setQueueFailed(true),
         );

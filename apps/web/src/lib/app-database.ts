@@ -10,10 +10,11 @@ import {
 /**
  * Apex's IndexedDB object stores, one per stored collection (ADR-0006). Adding
  * one means bumping `DATABASE_VERSION`; the upgrade only adds what's missing,
- * so stored rows survive it.
+ * so stored rows survive it. `pending-uploads` predates the Outbox and is only
+ * read to move what it still holds into `outbox`.
  */
-const STORES = ['routes', 'tag-categories', 'pending-uploads'] as const;
-const DATABASE_VERSION = 3;
+const STORES = ['routes', 'tag-categories', 'pending-uploads', 'outbox'] as const;
+const DATABASE_VERSION = 4;
 
 type StoreName = (typeof STORES)[number];
 
