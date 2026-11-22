@@ -64,6 +64,13 @@
       "when": 1795354269952,
       "tag": "0008_ride_report_written_at",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795356921482,
+      "tag": "0009_route_points_of_interest",
+      "breakpoints": true
     }
   ]
 }

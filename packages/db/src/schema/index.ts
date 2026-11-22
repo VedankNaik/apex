@@ -3,6 +3,7 @@ export * from './geometry';
 export * from './reviews';
 export * from './ride-reports';
 export * from './rides';
+export * from './route-points-of-interest';
 export * from './routes';
 export * from './saved-routes';
 export * from './tags';
