@@ -9,6 +9,8 @@ import { routesCollection } from './routes-store';
 export interface NearSearch {
   point: Position;
   radiusKm: NearMeRadiusKm;
+  /** The typed city searched from; absent when it is the rider's own location. */
+  placeName?: string;
 }
 
 /** A route near the rider, with how close it passes. */

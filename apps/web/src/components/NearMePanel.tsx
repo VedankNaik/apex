@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Link } from '@tanstack/react-router';
-import { LocateFixedIcon, XIcon } from 'lucide-react';
-import { NEAR_ME_RADII_KM, type NearMeRadiusKm } from '@apex/contracts';
+import { LocateFixedIcon, SearchIcon, XIcon } from 'lucide-react';
+import { NEAR_ME_RADII_KM, type NearMeRadiusKm, type Place } from '@apex/contracts';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Toggle } from '@/components/ui/toggle';
+import { findPlace, shortPlaceName } from '@/lib/find-place';
 import { LocationDeniedError, locate } from '@/lib/locate';
 import { awayLabel, type NearRoute, type NearSearch } from '@/lib/use-near-routes';
 
@@ -27,8 +29,9 @@ export interface NearResults {
 type LocateState = { status: 'idle' | 'locating' } | { status: 'failed'; message: string };
 
 /**
- * Finds routes near the rider: their location, a radius, and the routes
- * passing within it, nearest first.
+ * Finds routes near the rider: their location or a city they type, a radius,
+ * and the routes passing within it, nearest first. A rider who won't share
+ * their location is pointed at the city field instead.
  */
 export function NearMePanel({
   search,
@@ -38,6 +41,9 @@ export function NearMePanel({
   onRadiusChange,
 }: NearMePanelProps) {
   const [locating, setLocating] = useState<LocateState>({ status: 'idle' });
+  const cityInputRef = useRef<HTMLInputElement>(null);
+  // The panel shows twice, in the sidebar and the phone's drawer, so ids are made per instance.
+  const headingId = useId();
 
   const searchFromMyLocation = async () => {
     setLocating({ status: 'locating' });
@@ -46,13 +52,14 @@ export function NearMePanel({
       setLocating({ status: 'idle' });
       onSearchChange({ point, radiusKm });
     } catch (error) {
+      const denied = error instanceof LocationDeniedError;
       setLocating({
         status: 'failed',
-        message:
-          error instanceof LocationDeniedError
-            ? 'Location access is off. Allow it in your browser to find routes near you.'
-            : 'Could not find your location. Try again.',
+        message: denied
+          ? 'Location access is off. Type a city instead.'
+          : 'Could not find your location. Try again, or type a city.',
       });
+      if (denied) cityInputRef.current?.focus();
     }
   };
 
@@ -62,9 +69,9 @@ export function NearMePanel({
   };
 
   return (
-    <section aria-labelledby="near-me-heading" className="flex flex-col gap-3">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="near-me-heading" className="text-sm font-semibold">
+        <h2 id={headingId} className="text-sm font-semibold">
           Near me
         </h2>
         {search && (
@@ -89,26 +96,99 @@ export function NearMePanel({
         ))}
       </div>
 
-      {!search && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="self-start"
-          disabled={locating.status === 'locating'}
-          onClick={() => void searchFromMyLocation()}
-        >
-          <LocateFixedIcon />
-          {locating.status === 'locating' ? 'Finding you…' : 'Use my location'}
-        </Button>
+      {search ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Within {search.radiusKm} km of {search.placeName ?? 'you'}
+          </p>
+          <NearRoutesList results={results} radiusKm={search.radiusKm} />
+        </>
+      ) : (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            disabled={locating.status === 'locating'}
+            onClick={() => void searchFromMyLocation()}
+          >
+            <LocateFixedIcon />
+            {locating.status === 'locating' ? 'Finding you…' : 'Use my location'}
+          </Button>
+          {locating.status === 'failed' && (
+            <p role="alert" className="text-sm text-destructive">
+              {locating.message}
+            </p>
+          )}
+          <CityForm
+            inputRef={cityInputRef}
+            onFound={(place) =>
+              onSearchChange({
+                point: place.position,
+                radiusKm,
+                placeName: shortPlaceName(place.name),
+              })
+            }
+          />
+        </>
       )}
-      {locating.status === 'failed' && (
+    </section>
+  );
+}
+
+/** A typed city, looked up when the rider submits it, never as they type (ADR-0012). */
+function CityForm({
+  inputRef,
+  onFound,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  onFound: (place: Place) => void;
+}) {
+  const [city, setCity] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputId = useId();
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!city.trim()) return;
+    setPending(true);
+    setError(null);
+    try {
+      onFound(await findPlace(city));
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <form className="flex flex-col gap-1.5" onSubmit={(event) => void submit(event)}>
+      <label htmlFor={inputId} className="text-xs text-muted-foreground">
+        Or search from a city
+      </label>
+      <div className="flex gap-2">
+        <Input
+          ref={inputRef}
+          id={inputId}
+          value={city}
+          placeholder="Lonavala"
+          autoComplete="address-level2"
+          aria-invalid={error !== null}
+          onChange={(event) => setCity(event.target.value)}
+        />
+        <Button type="submit" variant="outline" size="sm" disabled={pending || !city.trim()}>
+          <SearchIcon />
+          {pending ? 'Finding…' : 'Search'}
+        </Button>
+      </div>
+      {error && (
         <p role="alert" className="text-sm text-destructive">
-          {locating.message}
+          {error}
         </p>
       )}
-
-      {search && <NearRoutesList results={results} radiusKm={search.radiusKm} />}
-    </section>
+    </form>
   );
 }
 
