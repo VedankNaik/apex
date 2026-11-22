@@ -1,6 +1,6 @@
 # ADR-0011: Routing and Elevation Providers
 
-**Status:** Accepted
+**Status:** Accepted. ADR-0012 later accepted non-commercial-only providers, which undoes the reason Open-Meteo elevation was ruled out below. Open Topo Data stays.
 
 ## Decision
 

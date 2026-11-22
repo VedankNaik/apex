@@ -94,7 +94,7 @@ Render's GitHub app needs access to this repo, which is private: grant it at htt
    - `FRONTEND_URL`: `https://<app>.vercel.app`.
    - `SENTRY_DSN`: optional.
 
-   Render generates `JWT_SECRET` itself.
+   Render generates `JWT_SECRET` itself. `render.yaml` also sets the outside data providers' URLs (see [Outside data providers](#outside-data-providers)).
 
 3. Deploy. Check that `https://<service>.onrender.com/api/v1/health` reports the database `up`.
 4. Under **Settings → Deploy Hook**, copy the hook URL. Save it as the GitHub secret `RENDER_DEPLOY_HOOK_URL`. The `Deploy` workflow uses it.
@@ -123,6 +123,20 @@ The consent screen's branding needs a home page (`https://<app>.vercel.app`), a 
 - `https://<app>.vercel.app/api/v1/health` answers through the proxy.
 - Sign in, upload a route, and download a GPX.
 - Install the app on Chrome Android. It opens without a browser bar.
+
+## Outside data providers
+
+The API calls free public servers for routing, elevation, Points of interest, weather and geocoding. None needs a key or a card. Each is set by one env var on Render. If a var is unset the code uses the same default, so the production service, which was created outside the Blueprint, works without them. To move to another instance or a self-hosted copy, change the var and redeploy.
+
+| Env var                  | Default                                   | Provider                    | ADR      |
+| ------------------------ | ----------------------------------------- | --------------------------- | -------- |
+| `ROUTING_URL`            | `https://valhalla1.openstreetmap.de`      | Valhalla, FOSSGIS server    | ADR-0011 |
+| `ELEVATION_URL`          | `https://api.opentopodata.org/v1/srtm30m` | Open Topo Data              | ADR-0011 |
+| `POINTS_OF_INTEREST_URL` | `https://overpass-api.de/api/interpreter` | OpenStreetMap, via Overpass | ADR-0012 |
+| `WEATHER_URL`            | `https://api.open-meteo.com/v1/forecast`  | Open-Meteo                  | ADR-0012 |
+| `GEOCODING_URL`          | `https://nominatim.openstreetmap.org`     | Nominatim, OSMF public      | ADR-0012 |
+
+Their usage limits are in the ADRs. Open-Meteo's free API is for non-commercial use only. Before Apex takes any revenue, recheck the providers (ADR-0012).
 
 ## Free-tier limits
 

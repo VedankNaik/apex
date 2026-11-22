@@ -58,3 +58,11 @@ services:
         value: ap-southeast-1
       - key: SENTRY_DSN
         sync: false
+      # Outside data providers (ADR-0011, ADR-0012). Each value is the code's
+      # default, set here so a swap is a config change. docs/deploy.md lists them.
+      - key: POINTS_OF_INTEREST_URL
+        value: https://overpass-api.de/api/interpreter
+      - key: WEATHER_URL
+        value: https://api.open-meteo.com/v1/forecast
+      - key: GEOCODING_URL
+        value: https://nominatim.openstreetmap.org
