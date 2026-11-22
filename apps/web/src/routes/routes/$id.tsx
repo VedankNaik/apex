@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { createFileRoute, Link, useCanGoBack, useRouter } from '@tanstack/react-router';
 import { ArrowLeftIcon, DownloadIcon, Trash2Icon } from 'lucide-react';
-import type { Route as ApexRoute, RouteTag } from '@apex/contracts';
+import type { Route as ApexRoute, PointOfInterestKind, RouteTag } from '@apex/contracts';
 import { ElevationChart } from '@/components/ElevationChart';
 import { NotFound } from '@/components/NotFound';
 import { LatestReportBadge } from '@/components/LatestReportBadge';
 import { RatingBadge } from '@/components/RatingBadge';
 import { LogRideSection } from '@/components/LogRideSection';
 import { NavigationActions } from '@/components/NavigationActions';
+import { PointsOfInterestToggles } from '@/components/PointsOfInterestToggles';
 import { ReviewsSection } from '@/components/ReviewsSection';
 import { RideReportsSection } from '@/components/RideReportsSection';
 import { RiddenBadge } from '@/components/RiddenBadge';
@@ -19,6 +20,7 @@ import { elevationProfile } from '@/lib/elevation-profile';
 import { groupTagsByCategory } from '@/lib/group-tags';
 import { useAuth } from '@/lib/use-auth';
 import { useDeleteRoute } from '@/lib/use-delete-route';
+import { usePointsOfInterest } from '@/lib/points-of-interest';
 import { useDownloadGpx } from '@/lib/use-download-gpx';
 import { useRoute } from '@/lib/use-route';
 import { useTagCategories } from '@/lib/use-tag-categories';
@@ -59,6 +61,19 @@ function RouteDetail({ route }: { route: ApexRoute }) {
     () => elevationProfile(route.geometry, route.elevationsM),
     [route.geometry, route.elevationsM],
   );
+  const places = usePointsOfInterest(route.id);
+  const [hiddenKinds, setHiddenKinds] = useState<ReadonlySet<PointOfInterestKind>>(new Set());
+  const shownPlaces = useMemo(
+    () => places.data?.filter((place) => !hiddenKinds.has(place.kind)),
+    [places.data, hiddenKinds],
+  );
+  const toggleKind = (kind: PointOfInterestKind, shown: boolean) =>
+    setHiddenKinds((hidden) => {
+      const next = new Set(hidden);
+      if (shown) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
 
   return (
     <main className="h-full overflow-y-auto">
@@ -88,7 +103,20 @@ function RouteDetail({ route }: { route: ApexRoute }) {
           <Stat label="Elevation gain" value={`${route.elevationGainM} m`} />
         </dl>
 
-        <RoutePreviewMap geometry={route.geometry} className="z-0 h-64 rounded-xl md:h-80" />
+        <div className="flex flex-col gap-2">
+          <RoutePreviewMap
+            geometry={route.geometry}
+            pointsOfInterest={shownPlaces}
+            className="z-0 h-64 rounded-xl md:h-80"
+          />
+          <PointsOfInterestToggles
+            places={places.data}
+            isError={places.isError}
+            onRetry={() => void places.refetch()}
+            hidden={hiddenKinds}
+            onToggle={toggleKind}
+          />
+        </div>
 
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Elevation profile</h2>
