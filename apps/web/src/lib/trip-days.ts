@@ -1,6 +1,9 @@
 import type { TripDaysBody, TripEntry, TripRoute } from '@apex/contracts';
 
-/** A Trip's days as the Trip page edits them: each day's entries, in order. */
+/**
+ * A Trip's days as the Trip page edits them: each day's entries, in order.
+ * Every `day` taken below is an index into it, so the Trip's day 1 is `0`.
+ */
 export type TripDays = TripEntry[][];
 
 export interface DayTotals {

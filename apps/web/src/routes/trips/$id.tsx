@@ -73,7 +73,7 @@ function TripPage() {
  */
 function TripPlan({ trip }: { trip: Trip }) {
   const online = useOnline();
-  const save = useSaveTripDays(trip.id);
+  const save = useSaveTripDays(trip);
   const editable = online && !save.isPending;
   const change = (days: TripDays) => save.mutate(days);
 
