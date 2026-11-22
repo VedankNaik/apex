@@ -151,6 +151,17 @@ describe('POST /routes', () => {
       ]);
     });
 
+    it('logs no Ride for an upload sent without a ride date', async () => {
+      const response = await upload();
+
+      expect(response.status).toBe(201);
+      expect(
+        routesContract.create.responses[201].parse(response.body).data
+          .riddenCount,
+      ).toBe(0);
+      expect(await rideLog()).toEqual([]);
+    });
+
     it('logs one Ride when the upload is sent again', async () => {
       await upload()
         .field('clientId', CLIENT_ID)

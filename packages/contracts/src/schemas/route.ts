@@ -94,7 +94,10 @@ export const uploadRouteMetadataSchema = z.object({
   clientId: uuidSchema.optional(),
   /**
    * The day it was ridden, sent for a Recording only. Publishing it also logs
-   * the contributor's Ride of the new route on that day.
+   * the contributor's Ride of the new route on that day. The API takes the
+   * client's word that the GPX is a Recording: nothing in the file can prove
+   * it, and the Ride it logs is one the contributor could log with
+   * `POST /routes/:id/rides` anyway. Left out, no Ride is logged.
    */
   rideDate: rideDateSchema.optional(),
 });
