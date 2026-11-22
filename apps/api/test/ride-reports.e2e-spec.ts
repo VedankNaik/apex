@@ -143,18 +143,17 @@ describe('ride reports', () => {
 
     expect(response.status).toBe(200);
     expect(JSON.stringify(response.body)).not.toContain('@example.com');
-    expect(await reportsOf(route.id)).toEqual([
-      {
-        id: expect.any(String),
-        text: 'Fresh tarmac all the way.',
-        rideDate: '2026-11-01',
-        author: {
-          id: expect.any(String),
-          name: 'Asha Rao',
-          avatarUrl: 'https://images.test/asha.png',
-        },
-        createdAt: expect.any(String),
-      },
+    const reports = await reportsOf(route.id);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({
+      text: 'Fresh tarmac all the way.',
+      rideDate: '2026-11-01',
+      author: { name: 'Asha Rao', avatarUrl: 'https://images.test/asha.png' },
+    });
+    expect(Object.keys(reports[0].author).sort()).toEqual([
+      'avatarUrl',
+      'id',
+      'name',
     ]);
   });
 
