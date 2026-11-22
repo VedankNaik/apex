@@ -1,6 +1,7 @@
 export * from './base';
 export * from './geometry';
 export * from './reviews';
+export * from './ride-reports';
 export * from './rides';
 export * from './routes';
 export * from './saved-routes';

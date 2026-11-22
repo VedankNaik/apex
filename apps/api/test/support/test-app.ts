@@ -66,6 +66,6 @@ export async function createTestApp(
  */
 export async function resetDatabase(db: Database): Promise<void> {
   await db.execute(sql`
-    TRUNCATE TABLE "rides", "reviews", "saved_routes", "route_tags", "routes", "tag_values", "tag_categories", "users" CASCADE
+    TRUNCATE TABLE "ride_reports", "rides", "reviews", "saved_routes", "route_tags", "routes", "tag_values", "tag_categories", "users" CASCADE
   `);
 }

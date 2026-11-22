@@ -50,6 +50,13 @@
       "when": 1795336688770,
       "tag": "0006_rides",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795351474439,
+      "tag": "0007_ride_reports",
+      "breakpoints": true
     }
   ]
 }
