@@ -4,8 +4,10 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 /** A point as `[longitude, latitude]` in WGS 84 degrees. */
 export type LonLatPoint = readonly [number, number];
 
-/** Kilometres in a degree of longitude at the equator — the most a degree spans anywhere. */
-const KM_PER_DEGREE = 111.32;
+/** Kilometres in a degree of longitude at the equator; it shrinks with the cosine of latitude. */
+const KM_PER_DEGREE_LONGITUDE = 111.32;
+/** Kilometres in a degree of latitude at the equator, where it is shortest. */
+const KM_PER_DEGREE_LATITUDE = 110.57;
 
 const pointSql = ([lon, lat]: LonLatPoint) => sql`ST_SetSRID(ST_MakePoint(${lon}, ${lat}), 4326)`;
 
@@ -16,9 +18,10 @@ const pointSql = ([lon, lat]: LonLatPoint) => sql`ST_SetSRID(ST_MakePoint(${lon}
  * enough that the exact test below is the one that decides.
  */
 export function withinKmOf(column: PgColumn, point: LonLatPoint, km: number): SQL {
-  // A degree of longitude shrinks towards the poles, so widen to cover it there.
+  // Wide enough along whichever axis has the shorter degree: latitude near the
+  // equator, longitude everywhere else.
   const cosLat = Math.max(Math.cos((point[1] * Math.PI) / 180), 0.01);
-  const degrees = km / (KM_PER_DEGREE * cosLat);
+  const degrees = km / Math.min(KM_PER_DEGREE_LATITUDE, KM_PER_DEGREE_LONGITUDE * cosLat);
   return sql`(ST_DWithin(${column}, ${pointSql(point)}, ${degrees}) AND ST_DWithin(${column}::geography, ${pointSql(point)}::geography, ${km * 1000}))`;
 }
 
