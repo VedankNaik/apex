@@ -82,5 +82,7 @@ test('a ride recorded with no signal is kept and published once back online', as
   await expect(page.getByText('route waiting')).toBeHidden();
   await page.goto('/profile');
   await expect(page.getByRole('heading', { name: 'Your routes (1)' })).toBeVisible();
-  await expect(page.getByText('Recorded offline')).toBeVisible();
+  // Publishing the Recording logged the Ride too, so it is in both lists.
+  await expect(page.getByRole('heading', { name: 'My rides (1)' })).toBeVisible();
+  await expect(page.getByText('Recorded offline')).toHaveCount(2);
 });
