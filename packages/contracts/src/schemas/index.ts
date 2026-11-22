@@ -2,6 +2,7 @@ export * from './common';
 export * from './envelope';
 export * from './geometry';
 export * from './near-me';
+export * from './place';
 export * from './point-of-interest';
 export * from './review';
 export * from './ride';

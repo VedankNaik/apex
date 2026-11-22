@@ -46,6 +46,7 @@ describe('v1 contract surface', () => {
         'GET /routes/:id/ride-reports',
         'PUT /rides/:id/report',
         'DELETE /rides/:id/report',
+        'GET /places',
         'GET /auth/google',
         'GET /auth/google/callback',
         'GET /auth/me',

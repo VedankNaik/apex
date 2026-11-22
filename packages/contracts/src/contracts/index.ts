@@ -6,3 +6,4 @@ export * from './rides';
 export * from './routes';
 export * from './tags';
 export * from './saved-routes';
+export * from './places';
