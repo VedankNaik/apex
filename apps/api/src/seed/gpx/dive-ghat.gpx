@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Apex seed" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>dive-ghat</name>
+    <copyright author="OpenStreetMap contributors">
+      <license>https://opendatacommons.org/licenses/odbl/</license>
+    </copyright>
+    <desc>Road geometry routed by Valhalla (motorcycle costing) over OpenStreetMap data; elevation from SRTM via OpenTopoData.</desc>
+  </metadata>
+  <trk>
+    <name>dive-ghat</name>
+    <trkseg>
+      <trkpt lat="18.527165" lon="73.927829"><ele>552</ele></trkpt>
+      <trkpt lat="18.526606" lon="73.932153"><ele>553</ele></trkpt>
+      <trkpt lat="18.529683" lon="73.932536"><ele>554</ele></trkpt>
+      <trkpt lat="18.521695" lon="73.932126"><ele>555</ele></trkpt>
+      <trkpt lat="18.516415" lon="73.933000"><ele>558</ele></trkpt>
+      <trkpt lat="18.511365" lon="73.932358"><ele>561</ele></trkpt>
+      <trkpt lat="18.506215" lon="73.927887"><ele>564</ele></trkpt>
+      <trkpt lat="18.502445" lon="73.927698"><ele>567</ele></trkpt>
+      <trkpt lat="18.501843" lon="73.930043"><ele>570</ele></trkpt>
+      <trkpt lat="18.500824" lon="73.939110"><ele>572</ele></trkpt>
+      <trkpt lat="18.499676" lon="73.939571"><ele>575</ele></trkpt>
+      <trkpt lat="18.498450" lon="73.940970"><ele>578</ele></trkpt>
+      <trkpt lat="18.493727" lon="73.947315"><ele>580</ele></trkpt>
+      <trkpt lat="18.487251" lon="73.952249"><ele>585</ele></trkpt>
+      <trkpt lat="18.472712" lon="73.958912"><ele>595</ele></trkpt>
+      <trkpt lat="18.449613" lon="73.970182"><ele>606</ele></trkpt>
+      <trkpt lat="18.433725" lon="73.979006"><ele>619</ele></trkpt>
+      <trkpt lat="18.425686" lon="73.982216"><ele>634</ele></trkpt>
+      <trkpt lat="18.421960" lon="73.983297"><ele>647</ele></trkpt>
+      <trkpt lat="18.421580" lon="73.984330"><ele>656</ele></trkpt>
+      <trkpt lat="18.422339" lon="73.985138"><ele>664</ele></trkpt>
+      <trkpt lat="18.422721" lon="73.986757"><ele>672</ele></trkpt>
+      <trkpt lat="18.422085" lon="73.988281"><ele>682</ele></trkpt>
+      <trkpt lat="18.420473" lon="73.989323"><ele>691</ele></trkpt>
+      <trkpt lat="18.418809" lon="73.989068"><ele>704</ele></trkpt>
+      <trkpt lat="18.417228" lon="73.989551"><ele>719</ele></trkpt>
+      <trkpt lat="18.414379" lon="73.989677"><ele>729</ele></trkpt>
+      <trkpt lat="18.415086" lon="73.991673"><ele>738</ele></trkpt>
+      <trkpt lat="18.415977" lon="73.992151"><ele>747</ele></trkpt>
+      <trkpt lat="18.416428" lon="73.992902"><ele>755</ele></trkpt>
+      <trkpt lat="18.415945" lon="73.994193"><ele>759</ele></trkpt>
+      <trkpt lat="18.414368" lon="73.995051"><ele>766</ele></trkpt>
+      <trkpt lat="18.414392" lon="73.995792"><ele>773</ele></trkpt>
+      <trkpt lat="18.413999" lon="73.996263"><ele>782</ele></trkpt>
+      <trkpt lat="18.414111" lon="73.997785"><ele>786</ele></trkpt>
+      <trkpt lat="18.413735" lon="73.999516"><ele>796</ele></trkpt>
+      <trkpt lat="18.414192" lon="74.000316"><ele>803</ele></trkpt>
+      <trkpt lat="18.413937" lon="74.002214"><ele>810</ele></trkpt>
+      <trkpt lat="18.414092" lon="74.002725"><ele>816</ele></trkpt>
+      <trkpt lat="18.415767" lon="74.003523"><ele>825</ele></trkpt>
+      <trkpt lat="18.415946" lon="74.004466"><ele>828</ele></trkpt>
+      <trkpt lat="18.414006" lon="74.006971"><ele>825</ele></trkpt>
+      <trkpt lat="18.408449" lon="74.011482"><ele>820</ele></trkpt>
+      <trkpt lat="18.392768" lon="74.013858"><ele>811</ele></trkpt>
+      <trkpt lat="18.377095" lon="74.016698"><ele>800</ele></trkpt>
+      <trkpt lat="18.373642" lon="74.018517"><ele>793</ele></trkpt>
+      <trkpt lat="18.370542" lon="74.019134"><ele>788</ele></trkpt>
+      <trkpt lat="18.366465" lon="74.021687"><ele>787</ele></trkpt>
+      <trkpt lat="18.359056" lon="74.028392"><ele>786</ele></trkpt>
+      <trkpt lat="18.347817" lon="74.028842"><ele>784</ele></trkpt>
+      <trkpt lat="18.347217" lon="74.029135"><ele>781</ele></trkpt>
+      <trkpt lat="18.346036" lon="74.030604"><ele>779</ele></trkpt>
+      <trkpt lat="18.346209" lon="74.029330"><ele>778</ele></trkpt>
+      <trkpt lat="18.344399" lon="74.029352"><ele>776</ele></trkpt>
+      <trkpt lat="18.346264" lon="74.029327"><ele>775</ele></trkpt>
+      <trkpt lat="18.346092" lon="74.030539"><ele>774</ele></trkpt>
+      <trkpt lat="18.343623" lon="74.033524"><ele>771</ele></trkpt>
+      <trkpt lat="18.342677" lon="74.035609"><ele>769</ele></trkpt>
+      <trkpt lat="18.340990" lon="74.036387"><ele>767</ele></trkpt>
+      <trkpt lat="18.338037" lon="74.035788"><ele>764</ele></trkpt>
+      <trkpt lat="18.336774" lon="74.036353"><ele>761</ele></trkpt>
+      <trkpt lat="18.334076" lon="74.042359"><ele>760</ele></trkpt>
+      <trkpt lat="18.334150" lon="74.043326"><ele>758</ele></trkpt>
+      <trkpt lat="18.335988" lon="74.048609"><ele>756</ele></trkpt>
+      <trkpt lat="18.335882" lon="74.049298"><ele>754</ele></trkpt>
+      <trkpt lat="18.333403" lon="74.053989"><ele>753</ele></trkpt>
+      <trkpt lat="18.330459" lon="74.058374"><ele>751</ele></trkpt>
+      <trkpt lat="18.328919" lon="74.063101"><ele>749</ele></trkpt>
+      <trkpt lat="18.324354" lon="74.069400"><ele>747</ele></trkpt>
+      <trkpt lat="18.322018" lon="74.071601"><ele>746</ele></trkpt>
+      <trkpt lat="18.320335" lon="74.073944"><ele>744</ele></trkpt>
+      <trkpt lat="18.317362" lon="74.077186"><ele>742</ele></trkpt>
+      <trkpt lat="18.311823" lon="74.086795"><ele>740</ele></trkpt>
+      <trkpt lat="18.310328" lon="74.090649"><ele>740</ele></trkpt>
+      <trkpt lat="18.305148" lon="74.096020"><ele>739</ele></trkpt>
+      <trkpt lat="18.296914" lon="74.107997"><ele>738</ele></trkpt>
+      <trkpt lat="18.293291" lon="74.118913"><ele>737</ele></trkpt>
+      <trkpt lat="18.289238" lon="74.129019"><ele>733</ele></trkpt>
+      <trkpt lat="18.282384" lon="74.149916"><ele>730</ele></trkpt>
+      <trkpt lat="18.278584" lon="74.160039"><ele>728</ele></trkpt>
+      <trkpt lat="18.276903" lon="74.159953"><ele>724</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

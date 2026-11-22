@@ -20,6 +20,7 @@ import {
   type LonLat,
 } from '@api/routing/providers';
 import { RoutingModule } from '@api/routing/routing.module';
+import { launchRegionRoutes } from '@api/seed/launch-region-routes';
 import { seedRoutes } from '@api/seed/seed-routes';
 
 const outDir = join(__dirname, '../src/seed/gpx');
@@ -42,7 +43,7 @@ const MAX_WAYPOINT_OFFSET_KM = 1;
 const MAX_DETOUR_RATIO = 2.5;
 
 async function main(): Promise<void> {
-  const routes = seedRoutes;
+  const routes = [...seedRoutes, ...launchRegionRoutes];
   const args = process.argv.slice(2);
   if (args.length === 0) {
     throw new Error('Name the routes to build, or pass --all');

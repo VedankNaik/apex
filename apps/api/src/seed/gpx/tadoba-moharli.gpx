@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Apex seed" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>tadoba-moharli</name>
+    <copyright author="OpenStreetMap contributors">
+      <license>https://opendatacommons.org/licenses/odbl/</license>
+    </copyright>
+    <desc>Road geometry routed by Valhalla (motorcycle costing) over OpenStreetMap data; elevation from SRTM via OpenTopoData.</desc>
+  </metadata>
+  <trk>
+    <name>tadoba-moharli</name>
+    <trkseg>
+      <trkpt lat="19.960716" lon="79.300233"><ele>196</ele></trkpt>
+      <trkpt lat="19.962142" lon="79.300130"><ele>197</ele></trkpt>
+      <trkpt lat="19.962366" lon="79.299405"><ele>197</ele></trkpt>
+      <trkpt lat="19.963585" lon="79.298131"><ele>197</ele></trkpt>
+      <trkpt lat="19.965531" lon="79.299699"><ele>199</ele></trkpt>
+      <trkpt lat="19.966178" lon="79.297833"><ele>200</ele></trkpt>
+      <trkpt lat="19.969174" lon="79.298751"><ele>201</ele></trkpt>
+      <trkpt lat="19.974004" lon="79.299509"><ele>201</ele></trkpt>
+      <trkpt lat="20.006156" lon="79.301199"><ele>199</ele></trkpt>
+      <trkpt lat="20.015027" lon="79.297659"><ele>197</ele></trkpt>
+      <trkpt lat="20.024096" lon="79.296330"><ele>196</ele></trkpt>
+      <trkpt lat="20.030809" lon="79.299852"><ele>194</ele></trkpt>
+      <trkpt lat="20.031838" lon="79.299478"><ele>193</ele></trkpt>
+      <trkpt lat="20.034439" lon="79.300125"><ele>194</ele></trkpt>
+      <trkpt lat="20.035323" lon="79.296090"><ele>194</ele></trkpt>
+      <trkpt lat="20.035758" lon="79.295443"><ele>193</ele></trkpt>
+      <trkpt lat="20.043218" lon="79.295366"><ele>192</ele></trkpt>
+      <trkpt lat="20.047804" lon="79.295850"><ele>193</ele></trkpt>
+      <trkpt lat="20.049582" lon="79.296688"><ele>195</ele></trkpt>
+      <trkpt lat="20.049780" lon="79.302381"><ele>197</ele></trkpt>
+      <trkpt lat="20.048976" lon="79.304259"><ele>201</ele></trkpt>
+      <trkpt lat="20.047272" lon="79.306890"><ele>205</ele></trkpt>
+      <trkpt lat="20.046657" lon="79.308592"><ele>209</ele></trkpt>
+      <trkpt lat="20.059639" lon="79.312677"><ele>212</ele></trkpt>
+      <trkpt lat="20.070251" lon="79.320020"><ele>217</ele></trkpt>
+      <trkpt lat="20.073292" lon="79.320304"><ele>221</ele></trkpt>
+      <trkpt lat="20.081587" lon="79.322625"><ele>224</ele></trkpt>
+      <trkpt lat="20.088548" lon="79.321957"><ele>227</ele></trkpt>
+      <trkpt lat="20.092991" lon="79.324249"><ele>228</ele></trkpt>
+      <trkpt lat="20.108033" lon="79.328460"><ele>228</ele></trkpt>
+      <trkpt lat="20.129953" lon="79.328431"><ele>228</ele></trkpt>
+      <trkpt lat="20.135606" lon="79.327408"><ele>227</ele></trkpt>
+      <trkpt lat="20.153064" lon="79.329099"><ele>226</ele></trkpt>
+      <trkpt lat="20.165251" lon="79.329853"><ele>225</ele></trkpt>
+      <trkpt lat="20.168693" lon="79.329231"><ele>222</ele></trkpt>
+      <trkpt lat="20.170681" lon="79.330204"><ele>220</ele></trkpt>
+      <trkpt lat="20.185664" lon="79.331784"><ele>220</ele></trkpt>
+      <trkpt lat="20.188790" lon="79.333025"><ele>218</ele></trkpt>
+      <trkpt lat="20.188443" lon="79.333716"><ele>216</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
