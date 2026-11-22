@@ -7,6 +7,7 @@ import { NotFound } from '@/components/NotFound';
 import { LatestReportBadge } from '@/components/LatestReportBadge';
 import { RatingBadge } from '@/components/RatingBadge';
 import { LogRideSection } from '@/components/LogRideSection';
+import { NavigationActions } from '@/components/NavigationActions';
 import { ReviewsSection } from '@/components/ReviewsSection';
 import { RideReportsSection } from '@/components/RideReportsSection';
 import { RiddenBadge } from '@/components/RiddenBadge';
@@ -108,6 +109,11 @@ function RouteDetail({ route }: { route: ApexRoute }) {
           <DownloadGpxButton route={route} />
           <SaveRouteButton route={route} />
         </div>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Navigate</h2>
+          <NavigationActions route={route} />
+        </section>
 
         <LogRideSection route={route} />
 
