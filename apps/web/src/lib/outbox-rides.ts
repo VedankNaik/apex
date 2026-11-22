@@ -1,4 +1,4 @@
-import type { Ride, RideInput, Route } from '@apex/contracts';
+import type { Ride, RideInput, RideReportInput, Route } from '@apex/contracts';
 import type { OutboxCollection, OutboxHandler, OutboxItemBase, SendResult } from './outbox';
 import { rideReportErrorMessage } from './ride-reports';
 import { rideErrorMessage } from './rides';
@@ -71,7 +71,13 @@ export async function queueRideReport(
   );
   if (waiting) {
     await outbox.update(waiting.id, (draft) => {
-      Object.assign(draft, { text, status: 'waiting', error: null });
+      // Written now, so it outranks what it replaces when the API compares them.
+      Object.assign(draft, {
+        text,
+        createdAt: options.now ?? Date.now(),
+        status: 'waiting',
+        error: null,
+      });
     }).isPersisted.promise;
     return;
   }
@@ -95,6 +101,20 @@ export function rideLogRequest(ride: OutboxRide): {
   body: RideInput;
 } {
   return { params: { id: ride.routeId }, body: { rideDate: ride.rideDate, id: ride.id } };
+}
+
+/**
+ * The request that saves a waiting Ride report. It says when the report was
+ * written, so the API keeps a report the Member wrote after it instead.
+ */
+export function rideReportSaveRequest(report: OutboxRideReport): {
+  params: { id: string };
+  body: RideReportInput;
+} {
+  return {
+    params: { id: report.rideId },
+    body: { text: report.text, writtenAt: new Date(report.createdAt).toISOString() },
+  };
 }
 
 /** What came of sending a Ride or a Ride report: the API answers both with the Ride. */

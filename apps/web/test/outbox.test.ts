@@ -23,6 +23,7 @@ import {
   rideHandler,
   rideLogRequest,
   rideReportHandler,
+  rideReportSaveRequest,
   type OutboxRide,
   type OutboxRideReport,
   type RideSendResult,
@@ -376,6 +377,22 @@ describe('Rides and Ride reports in the Outbox', () => {
     expect(rideLogRequest(ride)).toEqual({
       params: { id: AMBOLI.id },
       body: { rideDate: '2026-11-01', id: 'ride-1' },
+    });
+  });
+
+  it('sends a report with when it was written, so it never replaces a newer edit', async () => {
+    const collection = createOutboxCollection();
+    const report = { rideId: 'ride-9', routeName: 'Amboli Ghat', rideDate: '2026-11-01' };
+    await queueRideReport(collection, { ...report, text: 'Fog.' }, { now: 1000 });
+    await queueRideReport(
+      collection,
+      { ...report, text: 'Fog, then sun.' },
+      { now: Date.parse('2026-11-01T18:00:00.000Z') },
+    );
+
+    expect(rideReportSaveRequest(collection.toArray[0] as OutboxRideReport)).toEqual({
+      params: { id: 'ride-9' },
+      body: { text: 'Fog, then sun.', writtenAt: '2026-11-01T18:00:00.000Z' },
     });
   });
 

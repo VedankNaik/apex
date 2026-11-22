@@ -7,6 +7,7 @@ import {
   rideHandler,
   rideLogRequest,
   rideReportHandler,
+  rideReportSaveRequest,
   type OutboxRide,
   type OutboxRideReport,
   type RideSendResult,
@@ -66,10 +67,13 @@ function logRide(ride: OutboxRide): Promise<RideSendResult> {
   );
 }
 
-/** Saves one waiting Ride report. Its Ride holds one report, so a resend saves the same one. */
+/**
+ * Saves one waiting Ride report. Its Ride holds one report, so a resend saves
+ * the same one, and a report written since is kept.
+ */
 function saveRideReport(report: OutboxRideReport): Promise<RideSendResult> {
   return sendToApi(
-    () => api.rideReports.save({ params: { id: report.rideId }, body: { text: report.text } }),
+    () => api.rideReports.save(rideReportSaveRequest(report)),
     200,
     (saved: Ride) => ({ kind: 'saved', ride: saved }),
   );
