@@ -15,6 +15,7 @@ import { RiddenBadge } from '@/components/RiddenBadge';
 import { RoutePreviewMap } from '@/components/map/RoutePreviewMap';
 import { Badge } from '@/components/ui/badge';
 import { SaveRouteButton } from '@/components/SaveRouteButton';
+import { WeatherSection } from '@/components/WeatherSection';
 import { Button } from '@/components/ui/button';
 import { elevationProfile } from '@/lib/elevation-profile';
 import { groupTagsByCategory } from '@/lib/group-tags';
@@ -137,6 +138,8 @@ function RouteDetail({ route }: { route: ApexRoute }) {
           <DownloadGpxButton route={route} />
           <SaveRouteButton route={route} />
         </div>
+
+        <WeatherSection route={route} />
 
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Navigate</h2>
