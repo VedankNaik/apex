@@ -7,3 +7,4 @@ export * from './routes';
 export * from './tags';
 export * from './saved-routes';
 export * from './places';
+export * from './points-of-interest';
