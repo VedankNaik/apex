@@ -11,38 +11,94 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { signInUrl } from '@/lib/auth';
-import { discardOutboxItem } from '@/lib/outbox';
+import { discardOutboxItem, type OutboxItem } from '@/lib/outbox';
+import type { OutboxRide, OutboxRideReport } from '@/lib/outbox-rides';
 import { outboxCollection } from '@/lib/outbox-store';
 import {
   editPendingUpload,
   type PendingUpload,
   type PendingUploadFields,
 } from '@/lib/pending-uploads';
+import { formatRideDate } from '@/lib/rides';
 import { syncOutbox } from '@/lib/sync-outbox';
 import { useOnline } from '@/lib/use-online';
-import { usePendingUploads } from '@/lib/use-outbox';
+import { useOutbox } from '@/lib/use-outbox';
 import { useTagCategories } from '@/lib/use-tag-categories';
 
-/** The Pending uploads in the Outbox, with what's holding each up. */
-export function PendingUploads() {
-  const uploads = usePendingUploads();
+/** Everything in the Outbox — Pending uploads, Rides and Ride reports — with what's holding each up. */
+export function Outbox() {
+  const items = useOutbox();
   const online = useOnline();
-  if (uploads.length === 0) return null;
+  if (items.length === 0) return null;
 
   return (
     <section className="flex flex-col gap-3" aria-label="Outbox">
-      <h2 className="text-lg font-semibold">Outbox ({uploads.length})</h2>
+      <h2 className="text-lg font-semibold">Outbox ({items.length})</h2>
       <p className="text-sm text-muted-foreground">
         {online
-          ? 'Pending uploads are saved on this device and publish on their own.'
-          : "Pending uploads are saved on this device and publish once you're back online."}
+          ? 'Saved on this device and sent on its own.'
+          : "Saved on this device and sent once you're back online."}
       </p>
       <ul className="flex flex-col gap-3">
-        {uploads.map((upload) => (
-          <PendingUploadRow key={upload.id} upload={upload} />
-        ))}
+        {items.map((item) =>
+          item.kind === 'pending-upload' ? (
+            <PendingUploadRow key={item.id} upload={item} />
+          ) : (
+            <RideItemRow key={item.id} item={item} />
+          ),
+        )}
       </ul>
     </section>
+  );
+}
+
+/** A Ride or Ride report waiting to be sent. Nothing to edit: discard it and log it again. */
+function RideItemRow({ item }: { item: OutboxRide | OutboxRideReport }) {
+  const date = formatRideDate(item.rideDate);
+  const title =
+    item.kind === 'ride'
+      ? `Ride of ${item.routeName} on ${date}`
+      : `Ride report for ${item.routeName} on ${date}`;
+
+  return (
+    <li className="flex flex-col gap-2 rounded-xl border p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate font-medium">{title}</span>
+          {item.kind === 'ride-report' && (
+            <span className="line-clamp-2 text-sm whitespace-pre-line">{item.text}</span>
+          )}
+          <span className="text-xs text-muted-foreground">{statusLabel(item)}</span>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Discard ${title}`}
+          onClick={() => void discardOutboxItem(outboxCollection, item.id)}
+        >
+          Discard
+        </Button>
+      </div>
+      <ItemProblem item={item} />
+    </li>
+  );
+}
+
+/** Why an item is stuck, and the sign-in that frees it when that's what it needs. */
+function ItemProblem({ item }: { item: OutboxItem }) {
+  return (
+    <>
+      {item.error && item.status !== 'waiting' && (
+        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {item.error}
+        </p>
+      )}
+      {item.status === 'needs-sign-in' && (
+        <Button asChild size="sm" className="self-start">
+          <a href={signInUrl('/profile')}>{signInLabel(item)}</a>
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -74,27 +130,22 @@ function PendingUploadRow({ upload }: { upload: PendingUpload }) {
         )}
       </div>
 
-      {upload.error && upload.status !== 'waiting' && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {upload.error}
-        </p>
-      )}
-
-      {upload.status === 'needs-sign-in' && (
-        <Button asChild size="sm" className="self-start">
-          <a href={signInUrl('/profile')}>Sign in to publish</a>
-        </Button>
-      )}
+      <ItemProblem item={upload} />
 
       {editing && <EditPendingUpload upload={upload} onDone={() => setEditing(false)} />}
     </li>
   );
 }
 
-function statusLabel({ status }: PendingUpload): string {
-  if (status === 'rejected') return 'Turned away';
-  if (status === 'needs-sign-in') return 'Sign in to publish';
+function statusLabel(item: OutboxItem): string {
+  if (item.status === 'rejected') return 'Turned away';
+  if (item.status === 'needs-sign-in') return signInLabel(item);
+  if (item.after && outboxCollection.has(item.after)) return 'Waiting for its ride';
   return 'Waiting for a connection';
+}
+
+function signInLabel(item: OutboxItem): string {
+  return item.kind === 'pending-upload' ? 'Sign in to publish' : 'Sign in to send';
 }
 
 function EditPendingUpload({ upload, onDone }: { upload: PendingUpload; onDone: () => void }) {

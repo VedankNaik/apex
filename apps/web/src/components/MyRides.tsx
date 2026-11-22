@@ -5,6 +5,8 @@ import type { Ride } from '@apex/contracts';
 import { RideReportField } from '@/components/RideReportField';
 import { RidesMap } from '@/components/map/RidesMap';
 import { Button } from '@/components/ui/button';
+import { queueRideReport } from '@/lib/outbox-rides';
+import { outboxCollection } from '@/lib/outbox-store';
 import { formatRideDate } from '@/lib/rides';
 import { useOnline } from '@/lib/use-online';
 import { useDeleteRideReport, useSaveRideReport } from '@/lib/use-ride-reports';
@@ -98,6 +100,7 @@ function RideListItem({ ride }: { ride: Ride }) {
 /**
  * The Member's Ride report on one Ride: read it, add one, edit it or delete
  * it. Anyone can read it on the route; only its author can change it, here.
+ * One written with no connection waits in the Outbox.
  */
 function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
   const online = useOnline();
@@ -105,8 +108,14 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
   const remove = useDeleteRideReport();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
+  const [queued, setQueued] = useState<'saved' | 'failed' | null>(null);
   const busy = save.isPending || remove.isPending;
-  const error = save.error ?? remove.error;
+  const error =
+    save.error ??
+    remove.error ??
+    (queued === 'failed'
+      ? new Error("Your report couldn't be saved on this device. Try again.")
+      : null);
   const reportName = `ride report for ${ride.route.name} on ${date}`;
 
   if (editing) {
@@ -117,6 +126,21 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
         onSubmit={(event) => {
           event.preventDefault();
           remove.reset();
+          if (!online) {
+            queueRideReport(outboxCollection, {
+              rideId: ride.id,
+              routeName: ride.route.name,
+              rideDate: ride.rideDate,
+              text,
+            }).then(
+              () => {
+                setQueued('saved');
+                setEditing(false);
+              },
+              () => setQueued('failed'),
+            );
+            return;
+          }
           save.mutate({ ride, text: text.trim() }, { onSuccess: () => setEditing(false) });
         }}
       >
@@ -127,7 +151,7 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
           onChange={setText}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" disabled={!text.trim() || busy || !online}>
+          <Button type="submit" size="sm" disabled={!text.trim() || busy}>
             {save.isPending ? 'Saving…' : 'Save report'}
           </Button>
           <Button
@@ -161,9 +185,10 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
           size="sm"
           className="h-auto px-0"
           aria-label={ride.report ? `Edit ${reportName}` : `Add ${reportName}`}
-          disabled={!online || busy}
+          disabled={busy}
           onClick={() => {
             remove.reset();
+            setQueued(null);
             setText(ride.report?.text ?? '');
             setEditing(true);
           }}
@@ -183,6 +208,11 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
           </Button>
         )}
       </div>
+      {queued === 'saved' && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Report saved on this device. It's sent once you're back online.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error.message}

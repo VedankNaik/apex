@@ -1,9 +1,6 @@
 /** The query key the signed-in Member's ride log is cached under. */
 export const ridesKey = ['rides'] as const;
 
-/** Shown beside a disabled "Log a ride" button when there's no connection. */
-export const LOG_RIDE_OFFLINE_MESSAGE = 'Logging a ride needs a connection.';
-
 /**
  * How many times a route has been ridden, in words. `count` is undefined for a
  * route stored on this device before ridden counts existed, which reads as not

@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { signInUrl } from '@/lib/auth';
-import { formatRideDate, LOG_RIDE_OFFLINE_MESSAGE, localToday, rideDateError } from '@/lib/rides';
+import { queueRide } from '@/lib/outbox-rides';
+import { outboxCollection } from '@/lib/outbox-store';
+import { formatRideDate, localToday, rideDateError } from '@/lib/rides';
 import { useAuth } from '@/lib/use-auth';
 import { useOnline } from '@/lib/use-online';
 import { useSaveRideReport } from '@/lib/use-ride-reports';
@@ -18,6 +20,8 @@ interface Logged {
   rideDate: string;
   /** Why the report sent with the Ride wasn't saved, if it wasn't. */
   reportError: string | null;
+  /** Kept in the Outbox with no connection, to be logged once back online. */
+  queued?: boolean;
 }
 
 /**
@@ -66,9 +70,11 @@ export function LogRideSection({ route }: { route: Route }) {
       )}
       {logged && (
         <p role="status" className="text-sm text-muted-foreground">
-          Ride logged for {formatRideDate(logged.rideDate)}.{' '}
+          {logged.queued
+            ? `Ride for ${formatRideDate(logged.rideDate)} saved on this device. It's logged once you're back online.`
+            : `Ride logged for ${formatRideDate(logged.rideDate)}.`}{' '}
           <Link to="/profile" className="underline underline-offset-2 hover:text-foreground">
-            See my rides
+            {logged.queued ? 'See your Outbox' : 'See my rides'}
           </Link>
         </p>
       )}
@@ -82,15 +88,11 @@ export function LogRideSection({ route }: { route: Route }) {
 }
 
 function LogRideButton({ onClick }: { onClick: () => void }) {
-  const online = useOnline();
   return (
-    <>
-      <Button variant="outline" className="self-start" disabled={!online} onClick={onClick}>
-        <BikeIcon />
-        Log a ride
-      </Button>
-      {!online && <p className="text-xs text-muted-foreground">{LOG_RIDE_OFFLINE_MESSAGE}</p>}
-    </>
+    <Button variant="outline" className="self-start" onClick={onClick}>
+      <BikeIcon />
+      Log a ride
+    </Button>
   );
 }
 
@@ -111,7 +113,11 @@ function LogRideForm({
   const [rideDate, setRideDate] = useState(today);
   const [report, setReport] = useState('');
   const [invalid, setInvalid] = useState<string | null>(null);
-  const error = invalid ?? logRide.error?.message;
+  const [queueFailed, setQueueFailed] = useState(false);
+  const error =
+    invalid ??
+    (queueFailed ? "Your ride couldn't be saved on this device. Try again." : null) ??
+    logRide.error?.message;
   const busy = logRide.isPending || saveReport.isPending;
 
   return (
@@ -123,6 +129,15 @@ function LogRideForm({
         setInvalid(problem);
         if (problem) return;
         const text = report.trim();
+        if (!online) {
+          // With no connection the Ride and its report wait in the Outbox, Ride first.
+          setQueueFailed(false);
+          queueRide(outboxCollection, { route, rideDate, report: text }).then(
+            () => onDone({ rideDate, reportError: null, queued: true }),
+            () => setQueueFailed(true),
+          );
+          return;
+        }
         logRide.mutate(rideDate, {
           // The report goes after its Ride, which it needs. If it fails the Ride
           // stays logged, and the report can be added from My rides.
@@ -157,14 +172,18 @@ function LogRideForm({
         onChange={setReport}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy || !online}>
+        <Button type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save ride'}
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           Cancel
         </Button>
       </div>
-      {!online && <p className="text-xs text-muted-foreground">{LOG_RIDE_OFFLINE_MESSAGE}</p>}
+      {!online && (
+        <p className="text-xs text-muted-foreground">
+          No connection: your ride is saved on this device and logged once you're back online.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

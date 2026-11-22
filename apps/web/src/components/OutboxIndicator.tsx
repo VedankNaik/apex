@@ -12,6 +12,7 @@ export function OutboxIndicator() {
 
   const label = outboxLabel(items);
   const needsSignIn = items.some((item) => item.status === 'needs-sign-in');
+  const onlyRoutes = items.every((item) => item.kind === 'pending-upload');
 
   return (
     <Button asChild variant="outline" size="sm">
@@ -19,7 +20,7 @@ export function OutboxIndicator() {
         // A full page load to the API, which sends the rider back to the Outbox once signed in.
         <a href={signInUrl('/profile')}>
           <CloudUploadIcon />
-          {label} · Sign in to publish
+          {label} · {onlyRoutes ? 'Sign in to publish' : 'Sign in to send'}
         </a>
       ) : (
         <Link to="/profile">

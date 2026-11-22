@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router';
 import { UploadIcon } from 'lucide-react';
 import type { User } from '@apex/contracts';
-import { PendingUploads } from '@/components/PendingUploads';
+import { Outbox } from '@/components/Outbox';
 import { ContributorRoutes } from '@/components/ContributorRoutes';
 import { MyRides } from '@/components/MyRides';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -41,7 +41,7 @@ function ProfilePage() {
             <p className="truncate text-sm text-muted-foreground">{user.email}</p>
           </div>
         </header>
-        <PendingUploads />
+        <Outbox />
         <MyRides />
         <OwnRoutes user={user} />
       </div>
