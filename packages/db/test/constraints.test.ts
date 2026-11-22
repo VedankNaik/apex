@@ -1,6 +1,15 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { reviews, routeTags, routes, tagCategories, tagValues, users } from '@db/schema';
+import {
+  reviews,
+  rideReports,
+  rides,
+  routeTags,
+  routes,
+  tagCategories,
+  tagValues,
+  users,
+} from '@db/schema';
 import { createRoute, createTagValue, createUser } from './fixtures';
 import { openTestDb, resetDatabase } from './test-db';
 
@@ -165,5 +174,52 @@ describe('reviews', () => {
     await db.insert(reviews).values({ userId: rider.id, routeId: route.id, rating });
 
     expect(await db.select().from(reviews)).toHaveLength(1);
+  });
+});
+
+describe('ride reports', () => {
+  const CHECK_VIOLATION = '23514';
+
+  async function createRide() {
+    const rider = await createUser(db);
+    const route = await createRoute(db, { userId: rider.id });
+    const [ride] = await db
+      .insert(rides)
+      .values({ userId: rider.id, routeId: route.id, rideDate: '2026-11-01' })
+      .returning();
+    return ride;
+  }
+
+  it('rejects a second report on the same Ride', async () => {
+    const ride = await createRide();
+    await db.insert(rideReports).values({ rideId: ride.id, text: 'Clear road.' });
+
+    await expectSqlState(
+      db.insert(rideReports).values({ rideId: ride.id, text: 'Fog.' }),
+      UNIQUE_VIOLATION,
+    );
+  });
+
+  it.each(['', 'a'.repeat(501)])('rejects text of %#', async (text) => {
+    const ride = await createRide();
+
+    await expectSqlState(db.insert(rideReports).values({ rideId: ride.id, text }), CHECK_VIOLATION);
+  });
+
+  it('accepts 500 characters', async () => {
+    const ride = await createRide();
+
+    await db.insert(rideReports).values({ rideId: ride.id, text: 'a'.repeat(500) });
+
+    expect(await db.select().from(rideReports)).toHaveLength(1);
+  });
+
+  it('drops the report when its Ride is deleted', async () => {
+    const ride = await createRide();
+    await db.insert(rideReports).values({ rideId: ride.id, text: 'Gravel.' });
+
+    await db.delete(rides).where(eq(rides.id, ride.id));
+
+    expect(await db.select().from(rideReports)).toHaveLength(0);
   });
 });
