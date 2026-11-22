@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { Route as ApexRoute } from '@apex/contracts';
+import { LatestReportBadge } from '@/components/LatestReportBadge';
 import { RatingBadge } from '@/components/RatingBadge';
 import { RiddenBadge } from '@/components/RiddenBadge';
 import { Badge } from '@/components/ui/badge';
@@ -80,6 +81,7 @@ function RouteListItem({ route }: { route: ApexRoute }) {
       <span className="flex flex-wrap items-center gap-x-3">
         <RatingBadge rating={route.rating} />
         <RiddenBadge count={route.riddenCount} />
+        <LatestReportBadge date={route.latestReportDate} />
       </span>
       {route.tags.length > 0 && (
         <span className="flex flex-wrap gap-1.5">

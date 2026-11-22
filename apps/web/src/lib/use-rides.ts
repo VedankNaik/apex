@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Ride, Route } from '@apex/contracts';
 import { api, ApiError } from './api';
+import { rideReportsKey } from './ride-reports';
 import { rideErrorMessage, ridesKey } from './rides';
 import { upsertRoutes } from './routes-collection';
 import { routeKey } from './routes-query';
@@ -72,10 +73,12 @@ export function useDeleteRide() {
     },
     onSuccess: (_, ride) => {
       queryClient.setQueryData<Ride[]>(ridesKey, (rides) => rides?.filter((r) => r.id !== ride.id));
-      // The refetched log carries the route's lower count back into the routes collection.
+      // The refetched route carries its lower count and latest report date back
+      // into the routes collection; the Ride's report went with it.
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ridesKey }),
         queryClient.invalidateQueries({ queryKey: routeKey(ride.route.id) }),
+        queryClient.invalidateQueries({ queryKey: rideReportsKey(ride.route.id) }),
       ]);
     },
   });

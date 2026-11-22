@@ -4,9 +4,11 @@ import { ArrowLeftIcon, DownloadIcon, Trash2Icon } from 'lucide-react';
 import type { Route as ApexRoute, RouteTag } from '@apex/contracts';
 import { ElevationChart } from '@/components/ElevationChart';
 import { NotFound } from '@/components/NotFound';
+import { LatestReportBadge } from '@/components/LatestReportBadge';
 import { RatingBadge } from '@/components/RatingBadge';
 import { LogRideSection } from '@/components/LogRideSection';
 import { ReviewsSection } from '@/components/ReviewsSection';
+import { RideReportsSection } from '@/components/RideReportsSection';
 import { RiddenBadge } from '@/components/RiddenBadge';
 import { RoutePreviewMap } from '@/components/map/RoutePreviewMap';
 import { Badge } from '@/components/ui/badge';
@@ -76,6 +78,7 @@ function RouteDetail({ route }: { route: ApexRoute }) {
           <p className="flex flex-wrap items-center gap-x-3">
             <RatingBadge rating={route.rating} />
             <RiddenBadge count={route.riddenCount} />
+            <LatestReportBadge date={route.latestReportDate} />
           </p>
         </header>
 
@@ -107,6 +110,8 @@ function RouteDetail({ route }: { route: ApexRoute }) {
         </div>
 
         <LogRideSection route={route} />
+
+        <RideReportsSection routeId={route.id} />
 
         <ReviewsSection route={route} />
 

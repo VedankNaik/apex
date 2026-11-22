@@ -8,150 +8,131 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as SavedRouteImport } from './routes/saved'
-import { Route as UploadRouteImport } from './routes/upload'
-import { Route as ContributorsIdRouteImport } from './routes/contributors/$id'
-import { Route as RoutesIdRouteImport } from './routes/routes/$id'
+import { Route as rootRouteImport } from './routes/__root';
+import { Route as IndexRouteImport } from './routes/index';
+import { Route as ProfileRouteImport } from './routes/profile';
+import { Route as SavedRouteImport } from './routes/saved';
+import { Route as UploadRouteImport } from './routes/upload';
+import { Route as ContributorsIdRouteImport } from './routes/contributors/$id';
+import { Route as RoutesIdRouteImport } from './routes/routes/$id';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const SavedRoute = SavedRouteImport.update({
   id: '/saved',
   path: '/saved',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const UploadRoute = UploadRouteImport.update({
   id: '/upload',
   path: '/upload',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ContributorsIdRoute = ContributorsIdRouteImport.update({
   id: '/contributors/$id',
   path: '/contributors/$id',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const RoutesIdRoute = RoutesIdRouteImport.update({
   id: '/routes/$id',
   path: '/routes/$id',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/profile': typeof ProfileRoute
-  '/saved': typeof SavedRoute
-  '/upload': typeof UploadRoute
-  '/contributors/$id': typeof ContributorsIdRoute
-  '/routes/$id': typeof RoutesIdRoute
+  '/': typeof IndexRoute;
+  '/profile': typeof ProfileRoute;
+  '/saved': typeof SavedRoute;
+  '/upload': typeof UploadRoute;
+  '/contributors/$id': typeof ContributorsIdRoute;
+  '/routes/$id': typeof RoutesIdRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/profile': typeof ProfileRoute
-  '/saved': typeof SavedRoute
-  '/upload': typeof UploadRoute
-  '/contributors/$id': typeof ContributorsIdRoute
-  '/routes/$id': typeof RoutesIdRoute
+  '/': typeof IndexRoute;
+  '/profile': typeof ProfileRoute;
+  '/saved': typeof SavedRoute;
+  '/upload': typeof UploadRoute;
+  '/contributors/$id': typeof ContributorsIdRoute;
+  '/routes/$id': typeof RoutesIdRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/profile': typeof ProfileRoute
-  '/saved': typeof SavedRoute
-  '/upload': typeof UploadRoute
-  '/contributors/$id': typeof ContributorsIdRoute
-  '/routes/$id': typeof RoutesIdRoute
+  __root__: typeof rootRouteImport;
+  '/': typeof IndexRoute;
+  '/profile': typeof ProfileRoute;
+  '/saved': typeof SavedRoute;
+  '/upload': typeof UploadRoute;
+  '/contributors/$id': typeof ContributorsIdRoute;
+  '/routes/$id': typeof RoutesIdRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/profile'
-    | '/saved'
-    | '/upload'
-    | '/contributors/$id'
-    | '/routes/$id'
-  fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/profile'
-    | '/saved'
-    | '/upload'
-    | '/contributors/$id'
-    | '/routes/$id'
-  id:
-    | '__root__'
-    | '/'
-    | '/profile'
-    | '/saved'
-    | '/upload'
-    | '/contributors/$id'
-    | '/routes/$id'
-  fileRoutesById: FileRoutesById
+  fileRoutesByFullPath: FileRoutesByFullPath;
+  fullPaths: '/' | '/profile' | '/saved' | '/upload' | '/contributors/$id' | '/routes/$id';
+  fileRoutesByTo: FileRoutesByTo;
+  to: '/' | '/profile' | '/saved' | '/upload' | '/contributors/$id' | '/routes/$id';
+  id: '__root__' | '/' | '/profile' | '/saved' | '/upload' | '/contributors/$id' | '/routes/$id';
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ProfileRoute: typeof ProfileRoute
-  SavedRoute: typeof SavedRoute
-  UploadRoute: typeof UploadRoute
-  ContributorsIdRoute: typeof ContributorsIdRoute
-  RoutesIdRoute: typeof RoutesIdRoute
+  IndexRoute: typeof IndexRoute;
+  ProfileRoute: typeof ProfileRoute;
+  SavedRoute: typeof SavedRoute;
+  UploadRoute: typeof UploadRoute;
+  ContributorsIdRoute: typeof ContributorsIdRoute;
+  RoutesIdRoute: typeof RoutesIdRoute;
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/';
+      path: '/';
+      fullPath: '/';
+      preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/profile';
+      path: '/profile';
+      fullPath: '/profile';
+      preLoaderRoute: typeof ProfileRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/saved': {
-      id: '/saved'
-      path: '/saved'
-      fullPath: '/saved'
-      preLoaderRoute: typeof SavedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/saved';
+      path: '/saved';
+      fullPath: '/saved';
+      preLoaderRoute: typeof SavedRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/upload': {
-      id: '/upload'
-      path: '/upload'
-      fullPath: '/upload'
-      preLoaderRoute: typeof UploadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/upload';
+      path: '/upload';
+      fullPath: '/upload';
+      preLoaderRoute: typeof UploadRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/contributors/$id': {
-      id: '/contributors/$id'
-      path: '/contributors/$id'
-      fullPath: '/contributors/$id'
-      preLoaderRoute: typeof ContributorsIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/contributors/$id';
+      path: '/contributors/$id';
+      fullPath: '/contributors/$id';
+      preLoaderRoute: typeof ContributorsIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/routes/$id': {
-      id: '/routes/$id'
-      path: '/routes/$id'
-      fullPath: '/routes/$id'
-      preLoaderRoute: typeof RoutesIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/routes/$id';
+      path: '/routes/$id';
+      fullPath: '/routes/$id';
+      preLoaderRoute: typeof RoutesIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -162,7 +143,7 @@ const rootRouteChildren: RootRouteChildren = {
   UploadRoute: UploadRoute,
   ContributorsIdRoute: ContributorsIdRoute,
   RoutesIdRoute: RoutesIdRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();

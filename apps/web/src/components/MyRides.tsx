@@ -1,11 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Trash2Icon } from 'lucide-react';
 import type { Ride } from '@apex/contracts';
+import { RideReportField } from '@/components/RideReportField';
 import { RidesMap } from '@/components/map/RidesMap';
 import { Button } from '@/components/ui/button';
 import { formatRideDate } from '@/lib/rides';
 import { useOnline } from '@/lib/use-online';
+import { useDeleteRideReport, useSaveRideReport } from '@/lib/use-ride-reports';
 import { useDeleteRide, useMyRides } from '@/lib/use-rides';
 
 /**
@@ -86,6 +88,104 @@ function RideListItem({ ride }: { ride: Ride }) {
       {remove.isError && (
         <p role="alert" className="text-sm text-destructive">
           {remove.error.message}
+        </p>
+      )}
+      <RideReport ride={ride} date={date} />
+    </div>
+  );
+}
+
+/**
+ * The Member's Ride report on one Ride: read it, add one, edit it or delete
+ * it. Anyone can read it on the route; only its author can change it, here.
+ */
+function RideReport({ ride, date }: { ride: Ride; date: string }) {
+  const online = useOnline();
+  const save = useSaveRideReport();
+  const remove = useDeleteRideReport();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+  const busy = save.isPending || remove.isPending;
+  const error = save.error ?? remove.error;
+  const what = `ride report for ${ride.route.name} on ${date}`;
+
+  if (editing) {
+    return (
+      <form
+        aria-label={ride.report ? `Edit ${what}` : `Add ${what}`}
+        className="flex flex-col gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          remove.reset();
+          save.mutate({ ride, text: text.trim() }, { onSuccess: () => setEditing(false) });
+        }}
+      >
+        <RideReportField
+          id={`ride-report-${ride.id}`}
+          label="Ride report"
+          value={text}
+          onChange={setText}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" size="sm" disabled={!text.trim() || busy || !online}>
+            {save.isPending ? 'Saving…' : 'Save report'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              save.reset();
+              setEditing(false);
+            }}
+          >
+            Cancel
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error.message}
+          </p>
+        )}
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      {ride.report && <p className="text-sm whitespace-pre-line">{ride.report.text}</p>}
+      <div className="flex flex-wrap gap-1">
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto px-0"
+          aria-label={ride.report ? `Edit ${what}` : `Add ${what}`}
+          disabled={!online || busy}
+          onClick={() => {
+            remove.reset();
+            setText(ride.report?.text ?? '');
+            setEditing(true);
+          }}
+        >
+          {ride.report ? 'Edit report' : 'Add a report'}
+        </Button>
+        {ride.report && (
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto px-0 pl-3 text-destructive"
+            aria-label={`Delete ${what}`}
+            disabled={!online || busy}
+            onClick={() => remove.mutate(ride)}
+          >
+            {remove.isPending ? 'Deleting…' : 'Delete report'}
+          </Button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error.message}
         </p>
       )}
     </div>
