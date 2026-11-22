@@ -19,6 +19,16 @@ test('a rider sees the forecast for a date, and a monsoon warning on a monsoon-t
   ]);
   await expect(page.getByText('Weather data by Open-Meteo.com')).toBeVisible();
 
+  // Picking a day three days on fetches its forecast.
+  const soon = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const forecastFor = page.waitForResponse((response) =>
+    response.url().includes(`/weather?date=${soon}`),
+  );
+  await page.getByLabel('Ride date').fill(soon);
+  expect((await forecastFor).status()).toBe(200);
+  await expect(forecast).toHaveCount(3);
+  await expect(forecast.first()).toHaveText('Start21–33 °C20% rain · 0 mmWind up to 14 km/h');
+
   // Agumbe Ghat is tagged "Avoid monsoon"; a July ride is too far ahead to forecast.
   const july = `${new Date().getFullYear() + 1}-07-15`;
   await page.getByLabel('Ride date').fill(july);
