@@ -1,22 +1,10 @@
 import { z } from 'zod';
-import { uuidSchema } from './common';
+import { calendarDateSchema, uuidSchema } from './common';
+import { ownRideReportSchema } from './ride-report';
 import { routeSchema } from './route';
 
 /** The furthest east any time zone runs ahead of UTC (Line Islands, UTC+14). */
 const MAX_UTC_OFFSET_MS = 14 * 60 * 60 * 1000;
-
-const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** `YYYY-MM-DD` naming a real day — `2026-11-31` is not one. */
-function isCalendarDate(value: string): boolean {
-  const match = CALENDAR_DATE.exec(value);
-  if (!match) return false;
-  const [year, month, day] = match.slice(1).map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-  );
-}
 
 /**
  * Whether a `YYYY-MM-DD` ride date is still to come everywhere on Earth. The
@@ -30,10 +18,10 @@ export function isFutureRideDate(rideDate: string, now: Date = new Date()): bool
 }
 
 /** The day a Ride happened, `YYYY-MM-DD`, never in the future. */
-export const rideDateSchema = z
-  .string()
-  .refine(isCalendarDate, 'Expected a date as YYYY-MM-DD')
-  .refine((date) => !isFutureRideDate(date), "A ride date can't be in the future");
+export const rideDateSchema = calendarDateSchema.refine(
+  (date) => !isFutureRideDate(date),
+  "A ride date can't be in the future",
+);
 
 /** What a Member sends to log a Ride of a route. */
 export const rideInputSchema = z.object({ rideDate: rideDateSchema });
@@ -43,8 +31,10 @@ export type RideInput = z.infer<typeof rideInputSchema>;
 /** A Ride in its Member's private ride log, with the route ridden. */
 export const rideSchema = z.object({
   id: uuidSchema,
-  rideDate: z.string().regex(CALENDAR_DATE),
+  rideDate: calendarDateSchema,
   route: routeSchema,
+  /** The Member's Ride report on this Ride, if they wrote one. */
+  report: ownRideReportSchema.nullable(),
   createdAt: z.string().datetime(),
 });
 

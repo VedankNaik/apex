@@ -8,6 +8,7 @@ import {
   isFutureRideDate,
   reviewInputSchema,
   rideInputSchema,
+  rideReportInputSchema,
   routeSchema,
   tagCategorySchema,
   uploadRouteMetadataSchema,
@@ -43,6 +44,7 @@ const validRoute = {
   contributor: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3303', name: 'Asha', avatarUrl: null },
   rating: { average: 4.5, count: 2 },
   riddenCount: 3,
+  latestReportDate: '2026-11-20',
   createdAt: '2026-08-14T06:30:00.000Z',
 };
 
@@ -107,6 +109,27 @@ describe('rideInputSchema', () => {
   );
 });
 
+describe('rideReportInputSchema', () => {
+  it('accepts a report of exactly 500 characters', () => {
+    const text = 'a'.repeat(500);
+    expect(rideReportInputSchema.parse({ text })).toEqual({ text });
+  });
+
+  it('rejects a report of 501 characters with a clear message', () => {
+    const result = rideReportInputSchema.safeParse({ text: 'a'.repeat(501) });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe('A ride report can be at most 500 characters');
+  });
+
+  it('trims the text, so spaces around it do not count', () => {
+    expect(rideReportInputSchema.parse({ text: `  ${'a'.repeat(500)}  ` }).text).toHaveLength(500);
+  });
+
+  it.each(['', '   '])('rejects blank text %j', (text) => {
+    expect(rideReportInputSchema.safeParse({ text }).success).toBe(false);
+  });
+});
+
 describe('lineStringSchema', () => {
   it('accepts a two-point GeoJSON LineString', () => {
     expect(lineStringSchema.parse(validGeometry)).toEqual(validGeometry);
@@ -167,6 +190,16 @@ describe('routeSchema', () => {
 
   it('rejects a non-integer elevation gain', () => {
     expect(routeSchema.safeParse({ ...validRoute, elevationGainM: 810.5 }).success).toBe(false);
+  });
+
+  it('accepts a route with no Ride reports', () => {
+    expect(routeSchema.safeParse({ ...validRoute, latestReportDate: null }).success).toBe(true);
+  });
+
+  it('rejects a latest report date that is not a calendar date', () => {
+    expect(routeSchema.safeParse({ ...validRoute, latestReportDate: '2026-11-31' }).success).toBe(
+      false,
+    );
   });
 
   it('rejects a negative ridden count', () => {

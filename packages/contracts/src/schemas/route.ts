@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   bboxQueryParamSchema,
+  calendarDateSchema,
   numericParam,
   slugSchema,
   stringListParam,
@@ -44,6 +45,11 @@ export const routeSchema = z.object({
   rating: ratingSummarySchema,
   /** How many Rides Members have logged of this route. Public; the Rides themselves are not. */
   riddenCount: z.number().int().nonnegative(),
+  /**
+   * The ride date of the route's newest Ride report, or null if it has none —
+   * what a card's "Latest report" badge is drawn from.
+   */
+  latestReportDate: calendarDateSchema.nullable(),
   createdAt: z.string().datetime(),
 });
 

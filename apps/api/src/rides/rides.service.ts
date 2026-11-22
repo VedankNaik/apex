@@ -1,6 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
-import { rides, routes, withoutDeleted, type Database } from '@apex/db';
+import { and, desc, eq, type SQL } from 'drizzle-orm';
+import {
+  rideReports,
+  rides,
+  routes,
+  withoutDeleted,
+  type Database,
+  type RideReport as RideReportRow,
+} from '@apex/db';
 import type { Ride, RideInput, Route } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 import { RoutesService } from '@api/routes/routes.service';
@@ -25,29 +32,41 @@ export class RidesService {
       .values({ userId, routeId, rideDate: input.rideDate })
       .returning();
     // Read after the insert, so the ridden count includes this Ride.
-    return toRide(ride, await this.routesService.get(routeId));
+    return toRide(ride, null, await this.routesService.get(routeId));
   }
 
-  /** The Member's Rides of live routes, newest ride date first. */
+  /** The Member's Rides of live routes, newest ride date first, each with its report. */
   async list(userId: string): Promise<Ride[]> {
-    const rows = await this.db
-      .select({ ride: rides })
-      .from(rides)
-      .innerJoin(routes, eq(routes.id, rides.routeId))
-      .where(withoutDeleted(routes, eq(rides.userId, userId)))
-      .orderBy(desc(rides.rideDate), desc(rides.createdAt), desc(rides.id));
+    const rows = await this.selectRides(eq(rides.userId, userId)).orderBy(
+      desc(rides.rideDate),
+      desc(rides.createdAt),
+      desc(rides.id),
+    );
 
     const routeIds = [...new Set(rows.map(({ ride }) => ride.routeId))];
     const byId = new Map(
       (await this.routesService.getMany(routeIds)).map((r) => [r.id, r]),
     );
-    return rows.flatMap(({ ride }) => {
+    return rows.flatMap(({ ride, report }) => {
       const route = byId.get(ride.routeId);
-      return route ? [toRide(ride, route)] : [];
+      return route ? [toRide(ride, report, route)] : [];
     });
   }
 
-  /** Deletes one of the Member's own Rides. Anyone else's is not found. */
+  /** One of the Member's own Rides of a live route. Anyone else's is not found. */
+  async get(userId: string, rideId: string): Promise<Ride> {
+    const [row] = await this.selectRides(
+      and(eq(rides.id, rideId), eq(rides.userId, userId)),
+    );
+    if (!row) throw new NotFoundException(`Ride ${rideId} not found`);
+    return toRide(
+      row.ride,
+      row.report,
+      await this.routesService.get(row.ride.routeId),
+    );
+  }
+
+  /** Deletes one of the Member's own Rides, and its report with it. Anyone else's is not found. */
   async delete(userId: string, rideId: string): Promise<void> {
     const deleted = await this.db
       .delete(rides)
@@ -57,16 +76,32 @@ export class RidesService {
       throw new NotFoundException(`Ride ${rideId} not found`);
     }
   }
+
+  /** Rides of live routes matching `where`, each with its report if it has one. */
+  private selectRides(where: SQL | undefined) {
+    return this.db
+      .select({ ride: rides, report: rideReports })
+      .from(rides)
+      .innerJoin(routes, eq(routes.id, rides.routeId))
+      .leftJoin(rideReports, eq(rideReports.rideId, rides.id))
+      .where(withoutDeleted(routes, where));
+  }
 }
 
 function toRide(
   row: { id: string; rideDate: string; createdAt: Date },
+  report: RideReportRow | null,
   route: Route,
 ): Ride {
   return {
     id: row.id,
     rideDate: row.rideDate,
     route,
+    report: report && {
+      id: report.id,
+      text: report.text,
+      createdAt: report.createdAt.toISOString(),
+    },
     createdAt: row.createdAt.toISOString(),
   };
 }

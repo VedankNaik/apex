@@ -4,6 +4,7 @@ export * from './geometry';
 export * from './point-of-interest';
 export * from './review';
 export * from './ride';
+export * from './ride-report';
 export * from './route';
 export * from './tag';
 export * from './user';

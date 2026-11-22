@@ -3,6 +3,24 @@ import { z } from 'zod';
 /** Every resource id in Apex is a UUID — see the shared base columns in `@apex/db`. */
 export const uuidSchema = z.string().uuid();
 
+const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** `YYYY-MM-DD` naming a real day — `2026-11-31` is not one. */
+function isCalendarDate(value: string): boolean {
+  const match = CALENDAR_DATE.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+/** A day with no time or zone, `YYYY-MM-DD`, such as a ride date. */
+export const calendarDateSchema = z
+  .string()
+  .refine(isCalendarDate, 'Expected a date as YYYY-MM-DD');
+
 /** Lowercase, hyphen-separated words — unanchored, so other patterns can embed it. */
 export const SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
 

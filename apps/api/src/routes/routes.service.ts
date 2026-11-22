@@ -13,11 +13,13 @@ import {
   desc,
   eq,
   inArray,
+  max,
   type SQL,
 } from 'drizzle-orm';
 import {
   intersectsBbox,
   reviews,
+  rideReports,
   rides,
   routes,
   routeTags,
@@ -293,11 +295,13 @@ export class RoutesService {
     rows: { route: RouteRow; contributor: User }[],
   ): Promise<Route[]> {
     const routeIds = rows.map(({ route }) => route.id);
-    const [tagsByRoute, ratingsByRoute, riddenCounts] = await Promise.all([
-      this.tagsFor(routeIds),
-      this.ratingsFor(routeIds),
-      this.riddenCountsFor(routeIds),
-    ]);
+    const [tagsByRoute, ratingsByRoute, riddenCounts, latestReportDates] =
+      await Promise.all([
+        this.tagsFor(routeIds),
+        this.ratingsFor(routeIds),
+        this.riddenCountsFor(routeIds),
+        this.latestReportDatesFor(routeIds),
+      ]);
     return rows.map(({ route, contributor }) => ({
       id: route.id,
       name: route.name,
@@ -316,6 +320,7 @@ export class RoutesService {
       },
       rating: ratingsByRoute.get(route.id) ?? { average: null, count: 0 },
       riddenCount: riddenCounts.get(route.id) ?? 0,
+      latestReportDate: latestReportDates.get(route.id) ?? null,
       createdAt: route.createdAt.toISOString(),
     }));
   }
@@ -359,6 +364,25 @@ export class RoutesService {
       .where(inArray(rides.routeId, routeIds))
       .groupBy(rides.routeId);
     return new Map(rows.map(({ routeId, total }) => [routeId, total]));
+  }
+
+  /** The ride date of each reported route's newest Ride report. */
+  private async latestReportDatesFor(
+    routeIds: string[],
+  ): Promise<Map<string, string>> {
+    if (routeIds.length === 0) return new Map();
+
+    const rows = await this.db
+      .select({ routeId: rides.routeId, latest: max(rides.rideDate) })
+      .from(rideReports)
+      .innerJoin(rides, eq(rides.id, rideReports.rideId))
+      .where(inArray(rides.routeId, routeIds))
+      .groupBy(rides.routeId);
+    return new Map(
+      rows.flatMap(({ routeId, latest }) =>
+        latest === null ? [] : [[routeId, latest]],
+      ),
+    );
   }
 
   /**

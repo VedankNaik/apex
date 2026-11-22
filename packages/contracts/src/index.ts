@@ -3,6 +3,7 @@ import {
   authContract,
   contributorsContract,
   reviewsContract,
+  rideReportsContract,
   ridesContract,
   routesContract,
   savedRoutesContract,
@@ -27,6 +28,7 @@ export const contract = c.router({
   reviews: reviewsContract,
   savedRoutes: savedRoutesContract,
   rides: ridesContract,
+  rideReports: rideReportsContract,
 });
 
 export * from '@/contracts';
