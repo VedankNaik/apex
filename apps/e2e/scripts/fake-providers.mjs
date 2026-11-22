@@ -1,7 +1,8 @@
-// Stands in for the routing, elevation and geocoding servers (ADR-0011, ADR-0012)
-// the API calls, so a journey that plans or imports a route, or searches near a
-// city, never leaves the machine. Routing draws a straight line through the
-// locations; elevation is ten times the latitude; geocoding knows the cities below.
+// Stands in for the routing, elevation, geocoding and Points of interest servers
+// (ADR-0011, ADR-0012) the API calls, so no journey leaves the machine. Routing
+// draws a straight line through the locations; elevation is ten times the
+// latitude; geocoding knows the cities below; Overpass answers every query with
+// the places below, which the API keeps only near the route asked about.
 import { createServer } from 'node:http';
 
 const port = Number(process.argv[2]);
@@ -47,6 +48,25 @@ const CITIES = {
   },
 };
 
+/** Places beside the start of the seeded Agumbe Ghat route, in Overpass's answer shape. */
+const PLACES = [
+  { type: 'node', lat: 13.4645, lon: 74.9862, tags: { amenity: 'fuel', name: 'Hebri Fuels' } },
+  { type: 'node', lat: 13.4615, lon: 74.9871, tags: { amenity: 'fuel' } },
+  {
+    type: 'node',
+    lat: 13.466,
+    lon: 74.9895,
+    tags: { amenity: 'restaurant', name: 'Udupi Bhavan' },
+  },
+  {
+    type: 'way',
+    center: { lat: 13.468, lon: 74.991 },
+    tags: { tourism: 'guest_house', name: 'Ghat View Stay' },
+  },
+  { type: 'node', lat: 13.47, lon: 74.996, tags: { tourism: 'viewpoint', name: 'Sunset Point' } },
+  { type: 'node', lat: 13.463, lon: 74.983, tags: { shop: 'tyres', name: 'Hebri Puncture Shop' } },
+];
+
 createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const json = (body) => {
@@ -67,6 +87,10 @@ createServer(async (request, response) => {
       elevation: Math.round(Number(location.split(',')[0]) * 10),
     }));
     return json({ status: 'OK', results });
+  }
+
+  if (request.method === 'POST' && url.pathname === '/interpreter') {
+    return json({ elements: PLACES });
   }
 
   if (request.method === 'GET' && url.pathname === '/geocoding/search') {
