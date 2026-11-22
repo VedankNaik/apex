@@ -31,6 +31,10 @@ describe('reportAge', () => {
     expect(reportAge('2026-07-15', TODAY)).toBe('4 months ago');
   });
 
+  it('never counts twelve months for a ride just under a year ago', () => {
+    expect(reportAge('2025-11-23', TODAY)).toBe('11 months ago');
+  });
+
   it('counts years for a ride a year or more ago', () => {
     expect(reportAge('2025-11-22', TODAY)).toBe('1 year ago');
     expect(reportAge('2023-06-01', TODAY)).toBe('3 years ago');

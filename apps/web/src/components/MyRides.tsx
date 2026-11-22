@@ -90,7 +90,7 @@ function RideListItem({ ride }: { ride: Ride }) {
           {remove.error.message}
         </p>
       )}
-      <RideReport ride={ride} date={date} />
+      <OwnRideReportEditor ride={ride} date={date} />
     </div>
   );
 }
@@ -99,7 +99,7 @@ function RideListItem({ ride }: { ride: Ride }) {
  * The Member's Ride report on one Ride: read it, add one, edit it or delete
  * it. Anyone can read it on the route; only its author can change it, here.
  */
-function RideReport({ ride, date }: { ride: Ride; date: string }) {
+function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
   const online = useOnline();
   const save = useSaveRideReport();
   const remove = useDeleteRideReport();
@@ -107,12 +107,12 @@ function RideReport({ ride, date }: { ride: Ride; date: string }) {
   const [text, setText] = useState('');
   const busy = save.isPending || remove.isPending;
   const error = save.error ?? remove.error;
-  const what = `ride report for ${ride.route.name} on ${date}`;
+  const reportName = `ride report for ${ride.route.name} on ${date}`;
 
   if (editing) {
     return (
       <form
-        aria-label={ride.report ? `Edit ${what}` : `Add ${what}`}
+        aria-label={ride.report ? `Edit ${reportName}` : `Add ${reportName}`}
         className="flex flex-col gap-2"
         onSubmit={(event) => {
           event.preventDefault();
@@ -160,7 +160,7 @@ function RideReport({ ride, date }: { ride: Ride; date: string }) {
           variant="link"
           size="sm"
           className="h-auto px-0"
-          aria-label={ride.report ? `Edit ${what}` : `Add ${what}`}
+          aria-label={ride.report ? `Edit ${reportName}` : `Add ${reportName}`}
           disabled={!online || busy}
           onClick={() => {
             remove.reset();
@@ -175,7 +175,7 @@ function RideReport({ ride, date }: { ride: Ride; date: string }) {
             variant="link"
             size="sm"
             className="h-auto px-0 pl-3 text-destructive"
-            aria-label={`Delete ${what}`}
+            aria-label={`Delete ${reportName}`}
             disabled={!online || busy}
             onClick={() => remove.mutate(ride)}
           >

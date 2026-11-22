@@ -9,7 +9,8 @@ export function rideReportsKey(routeId: string) {
 export const CURRENT_REPORT_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DAYS_PER_MONTH = 30;
+/** An average month, so 364 days is 11 months, never 12. */
+const DAYS_PER_MONTH = 365 / 12;
 const DAYS_PER_YEAR = 365;
 
 /** Whole days from one `YYYY-MM-DD` day to another, never below zero. */
@@ -20,7 +21,7 @@ function daysSince(rideDate: string, today: string): number {
   return Math.max(0, days);
 }
 
-function plural(count: number, unit: string): string {
+function ago(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
 }
 
@@ -29,9 +30,9 @@ export function reportAge(rideDate: string, today: string): string {
   const days = daysSince(rideDate, today);
   if (days === 0) return 'today';
   if (days === 1) return 'yesterday';
-  if (days <= CURRENT_REPORT_DAYS) return plural(days, 'day');
-  if (days < DAYS_PER_YEAR) return plural(Math.floor(days / DAYS_PER_MONTH), 'month');
-  return plural(Math.floor(days / DAYS_PER_YEAR), 'year');
+  if (days <= CURRENT_REPORT_DAYS) return ago(days, 'day');
+  if (days < DAYS_PER_YEAR) return ago(Math.floor(days / DAYS_PER_MONTH), 'month');
+  return ago(Math.floor(days / DAYS_PER_YEAR), 'year');
 }
 
 /** Whether a Ride report's ride was recent enough to trust. */
