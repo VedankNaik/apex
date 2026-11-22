@@ -18,6 +18,7 @@ import { RidesModule } from './rides/rides.module';
 import { RoutesModule } from './routes/routes.module';
 import { SavedRoutesModule } from './saved-routes/saved-routes.module';
 import { TagsModule } from './tags/tags.module';
+import { TripsModule } from './trips/trips.module';
 import { WeatherModule } from './weather/weather.module';
 
 @Module({
@@ -65,6 +66,7 @@ import { WeatherModule } from './weather/weather.module';
     RoutesModule,
     SavedRoutesModule,
     TagsModule,
+    TripsModule,
     WeatherModule,
   ],
   providers: [

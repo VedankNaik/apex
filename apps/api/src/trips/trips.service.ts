@@ -1,0 +1,198 @@
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  sql,
+} from 'drizzle-orm';
+import {
+  routes,
+  tripEntries,
+  trips,
+  withoutDeleted,
+  type Database,
+  type Trip as TripRow,
+} from '@apex/db';
+import type { Trip, TripEntry, TripSummary } from '@apex/contracts';
+import { InjectDatabase } from '@api/database/database.module';
+
+/**
+ * A Member's Trips. Every method takes the Member's id and acts only on their
+ * own Trips; another Member's Trip is not found, so its existence never shows.
+ */
+@Injectable()
+export class TripsService {
+  constructor(@InjectDatabase() private readonly db: Database) {}
+
+  /** The Member's Trips, most recently changed first, with how big each is. */
+  async list(userId: string): Promise<TripSummary[]> {
+    const rows = await this.db
+      .select({
+        id: trips.id,
+        name: trips.name,
+        updatedAt: trips.updatedAt,
+        dayCount: countDistinct(tripEntries.day),
+        routeCount: count(tripEntries.id),
+      })
+      .from(trips)
+      .leftJoin(tripEntries, eq(tripEntries.tripId, trips.id))
+      .where(eq(trips.userId, userId))
+      .groupBy(trips.id)
+      .orderBy(desc(trips.updatedAt), desc(trips.id));
+    return rows.map((row) => ({
+      ...row,
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  }
+
+  async create(userId: string, name: string): Promise<Trip> {
+    const [trip] = await this.db
+      .insert(trips)
+      .values({ userId, name })
+      .returning();
+    return toTrip(trip, []);
+  }
+
+  async get(userId: string, tripId: string): Promise<Trip> {
+    return this.withDays(await this.owned(userId, tripId));
+  }
+
+  async rename(userId: string, tripId: string, name: string): Promise<Trip> {
+    const [trip] = await this.db
+      .update(trips)
+      .set({ name })
+      .where(and(eq(trips.id, tripId), eq(trips.userId, userId)))
+      .returning();
+    if (!trip) throw tripNotFound(tripId);
+    return this.withDays(trip);
+  }
+
+  /**
+   * Replaces the Trip's days in full. Each Route must be live, or already in
+   * the Trip: a Route its contributor deleted stays until the Member takes it
+   * out, but can't be added anew.
+   */
+  async setDays(
+    userId: string,
+    tripId: string,
+    days: string[][],
+  ): Promise<Trip> {
+    const trip = await this.db.transaction(async (tx) => {
+      const [owned] = await tx
+        .select()
+        .from(trips)
+        .where(and(eq(trips.id, tripId), eq(trips.userId, userId)))
+        .for('update');
+      if (!owned) throw tripNotFound(tripId);
+
+      const wanted = [...new Set(days.flat())];
+      if (wanted.length > 0) {
+        const [live, kept] = await Promise.all([
+          tx
+            .select({ id: routes.id })
+            .from(routes)
+            .where(withoutDeleted(routes, inArray(routes.id, wanted))),
+          tx
+            .select({ id: tripEntries.routeId })
+            .from(tripEntries)
+            .where(eq(tripEntries.tripId, tripId)),
+        ]);
+        const allowed = new Set([...live, ...kept].map(({ id }) => id));
+        if (wanted.some((id) => !allowed.has(id))) {
+          throw new UnprocessableEntityException(
+            'Some of these routes can’t be added: they don’t exist or were deleted.',
+          );
+        }
+      }
+
+      await tx.delete(tripEntries).where(eq(tripEntries.tripId, tripId));
+      const entries = days.flatMap((routeIds, i) =>
+        routeIds.map((routeId, position) => ({
+          tripId,
+          routeId,
+          day: i + 1,
+          position,
+        })),
+      );
+      if (entries.length > 0) await tx.insert(tripEntries).values(entries);
+
+      // Counts as a change to the Trip, so it moves to the top of the list.
+      const [touched] = await tx
+        .update(trips)
+        .set({ updatedAt: sql`now()` })
+        .where(eq(trips.id, tripId))
+        .returning();
+      return touched;
+    });
+    return this.withDays(trip);
+  }
+
+  async delete(userId: string, tripId: string): Promise<void> {
+    const deleted = await this.db
+      .delete(trips)
+      .where(and(eq(trips.id, tripId), eq(trips.userId, userId)))
+      .returning({ id: trips.id });
+    if (deleted.length === 0) throw tripNotFound(tripId);
+  }
+
+  private async owned(userId: string, tripId: string): Promise<TripRow> {
+    const [trip] = await this.db
+      .select()
+      .from(trips)
+      .where(and(eq(trips.id, tripId), eq(trips.userId, userId)));
+    if (!trip) throw tripNotFound(tripId);
+    return trip;
+  }
+
+  /** The Trip with its days. A deleted Route's entry comes back with no route. */
+  private async withDays(trip: TripRow): Promise<Trip> {
+    const rows = await this.db
+      .select({
+        day: tripEntries.day,
+        routeId: tripEntries.routeId,
+        route: {
+          id: routes.id,
+          name: routes.name,
+          distanceKm: routes.distanceKm,
+          elevationGainM: routes.elevationGainM,
+          geometry: routes.geometry,
+          gpxUrl: routes.gpxUrl,
+        },
+      })
+      .from(tripEntries)
+      .leftJoin(
+        routes,
+        withoutDeleted(routes, eq(routes.id, tripEntries.routeId)),
+      )
+      .where(eq(tripEntries.tripId, trip.id))
+      .orderBy(asc(tripEntries.day), asc(tripEntries.position));
+
+    const days: TripEntry[][] = [];
+    for (const { day, routeId, route } of rows) {
+      (days[day - 1] ??= []).push({ routeId, route });
+    }
+    return toTrip(trip, days);
+  }
+}
+
+function toTrip(trip: TripRow, days: TripEntry[][]): Trip {
+  return {
+    id: trip.id,
+    name: trip.name,
+    days,
+    createdAt: trip.createdAt.toISOString(),
+    updatedAt: trip.updatedAt.toISOString(),
+  };
+}
+
+function tripNotFound(tripId: string): NotFoundException {
+  return new NotFoundException(`Trip ${tripId} not found`);
+}
