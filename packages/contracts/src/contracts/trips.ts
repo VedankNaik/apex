@@ -3,6 +3,8 @@ import { z } from 'zod';
 import {
   dataEnvelope,
   errorBodySchema,
+  shareTokenParamsSchema,
+  sharedTripSchema,
   tripDaysBodySchema,
   tripIdSchema,
   tripNameBodySchema,
@@ -13,8 +15,9 @@ import {
 const c = initContract();
 
 /**
- * A Member's Trips. Private: every endpoint acts on the signed-in Member's
- * own Trips, and another Member's Trip is a 404, so its existence never shows.
+ * A Member's Trips. Private: every `/trips` endpoint acts on the signed-in
+ * Member's own Trips, and another Member's Trip is a 404, so its existence
+ * never shows. A Trip's owner can share it read-only under a secret token.
  */
 export const tripsContract = c.router({
   list: {
@@ -85,6 +88,64 @@ export const tripsContract = c.router({
       422: errorBodySchema,
     },
     summary: "Replace a Trip's days in full",
+  },
+
+  share: {
+    method: 'POST',
+    path: '/trips/:id/share',
+    pathParams: tripIdSchema,
+    body: c.noBody(),
+    responses: {
+      /** The Trip with its `shareToken`: the one it had, or a new one if it had none. */
+      200: dataEnvelope(tripSchema),
+      400: errorBodySchema,
+      401: errorBodySchema,
+      404: errorBodySchema,
+    },
+    summary: 'Make a read-only share link for a Trip',
+  },
+
+  unshare: {
+    method: 'DELETE',
+    path: '/trips/:id/share',
+    pathParams: tripIdSchema,
+    body: c.noBody(),
+    responses: {
+      /** The Trip with no `shareToken`; the old link no longer opens it. */
+      200: dataEnvelope(tripSchema),
+      400: errorBodySchema,
+      401: errorBodySchema,
+      404: errorBodySchema,
+    },
+    summary: "Turn off a Trip's share link",
+  },
+
+  getShared: {
+    method: 'GET',
+    path: '/shared-trips/:token',
+    pathParams: shareTokenParamsSchema,
+    responses: {
+      200: dataEnvelope(sharedTripSchema),
+      400: errorBodySchema,
+      /** No Trip is shared under this token: it was turned off, or never existed. */
+      404: errorBodySchema,
+    },
+    summary: 'A shared Trip, read-only and public',
+  },
+
+  copyShared: {
+    method: 'POST',
+    path: '/shared-trips/:token/copy',
+    pathParams: shareTokenParamsSchema,
+    body: c.noBody(),
+    responses: {
+      /** A new Trip of the signed-in Member's own, with the same name and days. */
+      201: dataEnvelope(tripSchema),
+      400: errorBodySchema,
+      401: errorBodySchema,
+      404: errorBodySchema,
+    },
+    summary: "Copy a shared Trip into the Member's own Trips",
   },
 
   delete: {

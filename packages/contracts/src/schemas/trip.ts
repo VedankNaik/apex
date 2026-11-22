@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { uuidSchema } from './common';
 import { routeSchema } from './route';
+import { contributorSchema } from './user';
 
 export const MAX_TRIP_NAME_LENGTH = 80;
 /** Most days one Trip can plan. */
@@ -66,11 +67,22 @@ export const tripEntrySchema = z.object({
 
 export type TripEntry = z.infer<typeof tripEntrySchema>;
 
+/**
+ * The secret in a Trip's share link: 32 URL-safe characters, so it can't be
+ * guessed. A path param, so it is checked before any lookup.
+ */
+export const shareTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32}$/, 'Not a share link');
+
+/** The `:token` path param of a shared Trip. */
+export const shareTokenParamsSchema = z.object({ token: shareTokenSchema });
+
 /** A Member's Trip: its days in order, each a list of entries in order. */
 export const tripSchema = z.object({
   id: uuidSchema,
   name: z.string(),
   days: z.array(z.array(tripEntrySchema)),
+  /** The share link's token while the Trip has one; only its owner sees this. */
+  shareToken: shareTokenSchema.nullable(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -87,3 +99,16 @@ export const tripSummarySchema = z.object({
 });
 
 export type TripSummary = z.infer<typeof tripSummarySchema>;
+
+/**
+ * A Trip as its share link shows it to anyone: read-only, with whose plan it
+ * is but never their email, and no way back to the Trip itself.
+ */
+export const sharedTripSchema = z.object({
+  name: z.string(),
+  owner: contributorSchema,
+  days: z.array(z.array(tripEntrySchema)),
+  updatedAt: z.string().datetime(),
+});
+
+export type SharedTrip = z.infer<typeof sharedTripSchema>;

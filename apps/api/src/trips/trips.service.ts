@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   ConflictException,
   Injectable,
@@ -19,11 +20,13 @@ import {
   routes,
   tripEntries,
   trips,
+  users,
   withoutDeleted,
   type Database,
   type Trip as TripRow,
 } from '@apex/db';
 import type {
+  SharedTrip,
   Trip,
   TripDaysBody,
   TripEntry,
@@ -149,6 +152,86 @@ export class TripsService {
     return this.withDays(trip);
   }
 
+  /** Gives the Trip a share link, keeping the one it has if it has one. */
+  async share(userId: string, tripId: string): Promise<Trip> {
+    const [trip] = await this.db
+      .update(trips)
+      .set({
+        shareToken: sql`coalesce(${trips.shareToken}, ${newShareToken()})`,
+      })
+      .where(ownedTrip(userId, tripId))
+      .returning();
+    if (!trip) throw tripNotFound(tripId);
+    return this.withDays(trip);
+  }
+
+  /** Turns the Trip's share link off: the old link stops opening it. */
+  async unshare(userId: string, tripId: string): Promise<Trip> {
+    const [trip] = await this.db
+      .update(trips)
+      .set({ shareToken: null })
+      .where(ownedTrip(userId, tripId))
+      .returning();
+    if (!trip) throw tripNotFound(tripId);
+    return this.withDays(trip);
+  }
+
+  /** The Trip shared under `token`, as anyone with the link sees it. */
+  async getShared(token: string): Promise<SharedTrip> {
+    const [row] = await this.db
+      .select({ trip: trips, owner: users })
+      .from(trips)
+      .innerJoin(users, eq(users.id, trips.userId))
+      .where(eq(trips.shareToken, token));
+    if (!row) throw shareLinkNotFound();
+    const { days, updatedAt, name } = await this.withDays(row.trip);
+    return {
+      name,
+      // Picked field by field: the owner's email must never be shared.
+      owner: {
+        id: row.owner.id,
+        name: row.owner.name,
+        avatarUrl: row.owner.avatarUrl,
+      },
+      days,
+      updatedAt,
+    };
+  }
+
+  /**
+   * Copies the Trip shared under `token` into a new Trip of the Member's own.
+   * Routes deleted since are left out, and so is any day they leave empty.
+   */
+  async copyShared(userId: string, token: string): Promise<Trip> {
+    const [source] = await this.db
+      .select()
+      .from(trips)
+      .where(eq(trips.shareToken, token));
+    if (!source) throw shareLinkNotFound();
+    const { days } = await this.withDays(source);
+    const kept = days
+      .map((day) => day.filter((entry) => entry.route !== null))
+      .filter((day) => day.length > 0);
+
+    const copy = await this.db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(trips)
+        .values({ userId, name: source.name })
+        .returning();
+      const entries = kept.flatMap((day, i) =>
+        day.map(({ routeId }, position) => ({
+          tripId: created.id,
+          routeId,
+          day: i + 1,
+          position,
+        })),
+      );
+      if (entries.length > 0) await tx.insert(tripEntries).values(entries);
+      return created;
+    });
+    return this.withDays(copy);
+  }
+
   async delete(userId: string, tripId: string): Promise<void> {
     const deleted = await this.db
       .delete(trips)
@@ -202,6 +285,7 @@ function toTrip(trip: TripRow, days: TripEntry[][]): Trip {
     id: trip.id,
     name: trip.name,
     days,
+    shareToken: trip.shareToken,
     createdAt: trip.createdAt.toISOString(),
     updatedAt: trip.updatedAt.toISOString(),
   };
@@ -210,6 +294,17 @@ function toTrip(trip: TripRow, days: TripEntry[][]): Trip {
 /** The Trip, if it is the Member's own. */
 function ownedTrip(userId: string, tripId: string): SQL {
   return and(eq(trips.id, tripId), eq(trips.userId, userId))!;
+}
+
+/** 24 random bytes: 32 URL-safe characters, too many to guess. */
+function newShareToken(): string {
+  return randomBytes(24).toString('base64url');
+}
+
+function shareLinkNotFound(): NotFoundException {
+  return new NotFoundException(
+    'This share link no longer works. Ask whoever shared it for a new one.',
+  );
 }
 
 function tripNotFound(tripId: string): NotFoundException {

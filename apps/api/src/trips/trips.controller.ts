@@ -55,6 +55,22 @@ export class TripsController {
     }));
   }
 
+  @TsRestHandler(contract.trips.share)
+  share(@CurrentUser() user: User) {
+    return tsRestHandler(contract.trips.share, async ({ params }) => ({
+      status: 200,
+      body: { data: await this.tripsService.share(user.id, params.id) },
+    }));
+  }
+
+  @TsRestHandler(contract.trips.unshare)
+  unshare(@CurrentUser() user: User) {
+    return tsRestHandler(contract.trips.unshare, async ({ params }) => ({
+      status: 200,
+      body: { data: await this.tripsService.unshare(user.id, params.id) },
+    }));
+  }
+
   @TsRestHandler(contract.trips.delete)
   delete(@CurrentUser() user: User) {
     return tsRestHandler(contract.trips.delete, async ({ params }) => {
