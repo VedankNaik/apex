@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { LineString, PointOfInterest } from '@apex/contracts';
-import { POINT_OF_INTEREST_COLORS, POINT_OF_INTEREST_KIND_NAMES } from '@/lib/points-of-interest';
+import { POINT_OF_INTEREST_DISPLAY } from '@/lib/points-of-interest';
 import { ROUTE_COLOR } from '@/lib/route-style';
 import { addOsmTiles, toLatLngs } from './leaflet';
 
@@ -53,7 +53,7 @@ export function RoutePreviewMap({ geometry, pointsOfInterest, className }: Route
         radius: 7,
         weight: 2,
         color: '#ffffff',
-        fillColor: POINT_OF_INTEREST_COLORS[place.kind],
+        fillColor: POINT_OF_INTEREST_DISPLAY[place.kind].color,
         fillOpacity: 1,
         className: `point-of-interest point-of-interest-${place.kind}`,
       })
@@ -68,7 +68,7 @@ export function RoutePreviewMap({ geometry, pointsOfInterest, className }: Route
 /** A place's name and kind. Built from text nodes: names come from OpenStreetMap, not from Apex. */
 function placePopup(place: PointOfInterest): HTMLElement {
   const popup = document.createElement('div');
-  const kind = POINT_OF_INTEREST_KIND_NAMES[place.kind];
+  const kind = POINT_OF_INTEREST_DISPLAY[place.kind].name;
   const name = document.createElement('strong');
   name.textContent = place.name ?? kind;
   popup.append(name);

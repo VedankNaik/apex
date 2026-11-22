@@ -5,7 +5,7 @@ import {
 } from '@apex/contracts';
 import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
-import { POINT_OF_INTEREST_COLORS, POINT_OF_INTEREST_LABELS } from '@/lib/points-of-interest';
+import { POINT_OF_INTEREST_DISPLAY } from '@/lib/points-of-interest';
 
 export interface PointsOfInterestTogglesProps {
   /** The route's places, once loaded. */
@@ -60,9 +60,9 @@ export function PointsOfInterestToggles({
             <span
               aria-hidden
               className="size-2.5 rounded-full"
-              style={{ backgroundColor: POINT_OF_INTEREST_COLORS[kind] }}
+              style={{ backgroundColor: POINT_OF_INTEREST_DISPLAY[kind].color }}
             />
-            {POINT_OF_INTEREST_LABELS[kind]} ({count})
+            {POINT_OF_INTEREST_DISPLAY[kind].label} ({count})
           </Toggle>
         );
       })}

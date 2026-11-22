@@ -20,7 +20,7 @@ import { elevationProfile } from '@/lib/elevation-profile';
 import { groupTagsByCategory } from '@/lib/group-tags';
 import { useAuth } from '@/lib/use-auth';
 import { useDeleteRoute } from '@/lib/use-delete-route';
-import { usePointsOfInterest } from '@/lib/points-of-interest';
+import { usePointsOfInterest } from '@/lib/use-points-of-interest';
 import { useDownloadGpx } from '@/lib/use-download-gpx';
 import { useRoute } from '@/lib/use-route';
 import { useTagCategories } from '@/lib/use-tag-categories';
