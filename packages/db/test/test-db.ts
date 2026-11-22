@@ -24,6 +24,6 @@ export function openTestDb(): { db: TestDb; pool: Pool; close: () => Promise<voi
  */
 export async function resetDatabase(db: TestDb): Promise<void> {
   await db.execute(sql`
-    TRUNCATE TABLE "route_points_of_interest", "ride_reports", "rides", "reviews", "saved_routes", "route_tags", "routes", "tag_values", "tag_categories", "users" CASCADE
+    TRUNCATE TABLE "trip_entries", "trips", "route_points_of_interest", "ride_reports", "rides", "reviews", "saved_routes", "route_tags", "routes", "tag_values", "tag_categories", "users" CASCADE
   `);
 }

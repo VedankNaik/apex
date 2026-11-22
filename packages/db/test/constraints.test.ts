@@ -9,6 +9,8 @@ import {
   routes,
   tagCategories,
   tagValues,
+  tripEntries,
+  trips,
   users,
 } from '@db/schema';
 import { createRoute, createTagValue, createUser } from './fixtures';
@@ -18,6 +20,7 @@ const { db, close } = openTestDb();
 
 const FOREIGN_KEY_VIOLATION = '23503';
 const UNIQUE_VIOLATION = '23505';
+const CHECK_VIOLATION = '23514';
 
 /** Drizzle wraps driver errors, so the SQLSTATE sits somewhere down the `cause` chain. */
 function sqlState(error: unknown): string | undefined {
@@ -142,8 +145,6 @@ describe('tag taxonomy uniqueness', () => {
 });
 
 describe('reviews', () => {
-  const CHECK_VIOLATION = '23514';
-
   it('rejects a second review by the same Member of the same route', async () => {
     const owner = await createUser(db);
     const rider = await createUser(db);
@@ -179,8 +180,6 @@ describe('reviews', () => {
 });
 
 describe('ride reports', () => {
-  const CHECK_VIOLATION = '23514';
-
   async function createRide() {
     const rider = await createUser(db);
     const route = await createRoute(db, { userId: rider.id });
@@ -251,5 +250,51 @@ describe('route points of interest', () => {
     await db.delete(routes).where(eq(routes.id, route.id));
 
     expect(await db.select().from(routePointsOfInterest)).toHaveLength(0);
+  });
+});
+
+describe('trip entries', () => {
+  beforeEach(() => resetDatabase(db));
+
+  async function createTripWithRoute() {
+    const user = await createUser(db);
+    const route = await createRoute(db, { userId: user.id });
+    const [trip] = await db
+      .insert(trips)
+      .values({ userId: user.id, name: 'Konkan weekend' })
+      .returning();
+    return { trip, route };
+  }
+
+  it('rejects two Routes in the same place on the same day', async () => {
+    const { trip, route } = await createTripWithRoute();
+    await db
+      .insert(tripEntries)
+      .values({ tripId: trip.id, routeId: route.id, day: 1, position: 0 });
+
+    await expectSqlState(
+      db.insert(tripEntries).values({ tripId: trip.id, routeId: route.id, day: 1, position: 0 }),
+      UNIQUE_VIOLATION,
+    );
+  });
+
+  it('rejects day 0', async () => {
+    const { trip, route } = await createTripWithRoute();
+
+    await expectSqlState(
+      db.insert(tripEntries).values({ tripId: trip.id, routeId: route.id, day: 0, position: 0 }),
+      CHECK_VIOLATION,
+    );
+  });
+
+  it('drops the entries when their Trip is deleted', async () => {
+    const { trip, route } = await createTripWithRoute();
+    await db
+      .insert(tripEntries)
+      .values({ tripId: trip.id, routeId: route.id, day: 1, position: 0 });
+
+    await db.delete(trips).where(eq(trips.id, trip.id));
+
+    expect(await db.select().from(tripEntries)).toHaveLength(0);
   });
 });

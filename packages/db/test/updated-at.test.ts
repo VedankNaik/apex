@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
-import { routes } from '@db/schema';
+import { routes, trips } from '@db/schema';
 import { createRoute, createUser } from './fixtures';
 import { openTestDb, resetDatabase } from './test-db';
 
@@ -10,7 +10,7 @@ beforeEach(() => resetDatabase(db));
 
 afterAll(close);
 
-async function updatedAtOf(table: 'routes' | 'users', id: string): Promise<Date> {
+async function updatedAtOf(table: 'routes' | 'users' | 'trips', id: string): Promise<Date> {
   // `execute` bypasses drizzle's column mapping, so timestamps arrive as strings.
   const { rows } = await db.execute<{ updated_at: string }>(
     sql`SELECT updated_at FROM ${sql.identifier(table)} WHERE id = ${id}`,
@@ -54,6 +54,20 @@ describe('updated_at', () => {
 
     expect((await updatedAtOf('users', user.id)).getTime()).toBeGreaterThan(
       user.updatedAt.getTime(),
+    );
+  });
+
+  it('advances when a Trip is renamed', async () => {
+    const user = await createUser(db);
+    const [trip] = await db
+      .insert(trips)
+      .values({ userId: user.id, name: 'Konkan weekend' })
+      .returning();
+
+    await db.update(trips).set({ name: 'Konkan long weekend' }).where(eq(trips.id, trip.id));
+
+    expect((await updatedAtOf('trips', trip.id)).getTime()).toBeGreaterThan(
+      trip.updatedAt.getTime(),
     );
   });
 });
