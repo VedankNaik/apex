@@ -5,7 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Place } from '@apex/contracts';
-import { GeocodingProvider } from './geocoding.provider';
+import {
+  GeocodingProvider,
+  type Place as GeocodedPlace,
+} from './geocoding.provider';
 
 /** Most names kept in the cache; the oldest goes first once it is full. */
 const MAX_CACHED_NAMES = 1000;
@@ -37,7 +40,7 @@ export class PlacesService {
   }
 
   private async lookUp(name: string): Promise<Place | null> {
-    let found;
+    let found: GeocodedPlace | null;
     try {
       found = await this.geocoding.find(name);
     } catch (error) {
