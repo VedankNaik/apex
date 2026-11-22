@@ -55,12 +55,19 @@ export function createStoredCollection<T extends object>(
 export async function openStoredCollection<TCollection extends { preload(): Promise<void> }>(
   create: (db?: IndexedDBInstance) => TCollection,
   idbFactory?: IDBFactory,
+  afterOpen?: (collection: TCollection, db: IndexedDBInstance) => Promise<void>,
 ): Promise<TCollection> {
+  let collection: TCollection;
+  let db: IndexedDBInstance;
   try {
-    const collection = create(await openAppDatabase(idbFactory));
+    db = await openAppDatabase(idbFactory);
+    collection = create(db);
     await collection.preload();
-    return collection;
   } catch {
     return create();
   }
+  // Runs only against the stored collection. If it fails, that collection is
+  // still the one to use: the app must render either way.
+  await afterOpen?.(collection, db).catch(() => undefined);
+  return collection;
 }

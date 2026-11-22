@@ -39,34 +39,34 @@ export function createOutboxCollection(db?: IndexedDBInstance): OutboxCollection
 export async function openOutboxCollection(
   options: { idbFactory?: IDBFactory } = {},
 ): Promise<OutboxCollection> {
-  const outbox = await openStoredCollection(createOutboxCollection, options.idbFactory);
-  await moveQueuedUploads(outbox, options.idbFactory);
-  return outbox;
+  return openStoredCollection(createOutboxCollection, options.idbFactory, moveQueuedUploads);
 }
 
 /**
  * Before the Outbox, Pending uploads had a store of their own. Moves any still
- * there into the Outbox, so a route queued before the update still publishes.
+ * there into the stored Outbox, so a route queued before the update still
+ * publishes. Each is deleted from the old store only once the Outbox holds it.
  */
-async function moveQueuedUploads(outbox: OutboxCollection, idbFactory?: IDBFactory) {
-  const legacy = await openStoredCollection(
-    (db) =>
-      createStoredCollection<Omit<PendingUpload, 'kind'>>(
-        'pending-uploads',
-        (upload) => upload.id,
-        db,
-      ),
-    idbFactory,
+async function moveQueuedUploads(outbox: OutboxCollection, db: IndexedDBInstance) {
+  const legacy = createStoredCollection<Omit<PendingUpload, 'kind'>>(
+    'pending-uploads',
+    (upload) => upload.id,
+    db,
   );
-  for (const upload of legacy.toArray) {
-    if (!outbox.has(upload.id)) {
-      // Rows read back carry the collection's own `$`-prefixed fields; only the upload moves.
-      const fields = Object.fromEntries(
-        Object.entries(upload).filter(([key]) => !key.startsWith('$')),
-      ) as Omit<PendingUpload, 'kind'>;
-      await outbox.insert({ ...fields, kind: 'pending-upload' }).isPersisted.promise;
+  try {
+    await legacy.preload();
+    for (const upload of legacy.toArray) {
+      if (!outbox.has(upload.id)) {
+        // Rows read back carry the collection's own `$`-prefixed fields; only the upload moves.
+        const fields = Object.fromEntries(
+          Object.entries(upload).filter(([key]) => !key.startsWith('$')),
+        ) as Omit<PendingUpload, 'kind'>;
+        await outbox.insert({ ...fields, kind: 'pending-upload' }).isPersisted.promise;
+      }
+      await legacy.delete(upload.id).isPersisted.promise;
     }
-    await legacy.delete(upload.id).isPersisted.promise;
+  } finally {
+    await legacy.cleanup();
   }
 }
 
@@ -77,7 +77,8 @@ export async function discardOutboxItem(collection: OutboxCollection, id: string
 
 /** What came of sending one Outbox item. */
 export type SendResult =
-  | { kind: 'sent' }
+  /** Saved by the API. `followUp` runs once the item has left the Outbox. */
+  | { kind: 'sent'; followUp?: () => void | Promise<void> }
   /** The API answered, and turned the item away. */
   | { kind: 'refused'; status: number; body: unknown }
   /** No answer: offline, or the connection dropped. The API may or may not have saved it. */
@@ -121,6 +122,7 @@ export function outboxSyncer(
 
       if (result.kind === 'sent') {
         await discardOutboxItem(collection, item.id);
+        await result.followUp?.();
       } else if (result.kind === 'unreachable') {
         return;
       } else if (result.status === 401) {

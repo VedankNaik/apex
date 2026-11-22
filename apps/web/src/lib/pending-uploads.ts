@@ -74,8 +74,7 @@ export function pendingUploadHandler(
     async send(upload) {
       const result = await publish(upload);
       if (result.kind !== 'published') return result;
-      await onPublished(result.route);
-      return { kind: 'sent' };
+      return { kind: 'sent', followUp: () => onPublished(result.route) };
     },
     refusalMessage: uploadErrorMessage,
   };

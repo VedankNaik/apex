@@ -149,6 +149,22 @@ describe('syncing the Outbox', () => {
     expect(onPublished).toHaveBeenCalledWith(ROUTE);
   });
 
+  it('drops a published upload from the Outbox before handing on its route', async () => {
+    const collection = createOutboxCollection();
+    const stillWaiting: boolean[] = [];
+    const sync = outboxSyncer(collection, {
+      'pending-upload': pendingUploadHandler(
+        async () => PUBLISHED,
+        () => void stillWaiting.push(collection.has('a')),
+      ),
+    });
+    await queueUpload(collection, values(), { id: 'a' });
+
+    await sync();
+
+    expect(stillWaiting).toEqual([false]);
+  });
+
   it('keeps everything and stops when the connection is down', async () => {
     const publish = vi.fn(async () => OFFLINE);
     const { collection, sync } = setup(publish);
