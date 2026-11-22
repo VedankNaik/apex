@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import type { TripEntry, TripRoute } from '@apex/contracts';
+import {
+  addRoute,
+  dayTotals,
+  joinWithPreviousDay,
+  moveDay,
+  moveEntry,
+  removeEntry,
+  splitDayBefore,
+  toDaysBody,
+} from '@/lib/trip-days';
+
+function route(id: string, distanceKm: number, elevationGainM: number): TripRoute {
+  return {
+    id,
+    name: id,
+    distanceKm,
+    elevationGainM,
+    geometry: {
+      type: 'LineString',
+      coordinates: [
+        [73, 18],
+        [73.1, 18.1],
+      ],
+    },
+    gpxUrl: `https://storage.test/gpx/${id}.gpx`,
+  };
+}
+
+const entry = (r: TripRoute): TripEntry => ({ routeId: r.id, route: r });
+const removed = (routeId: string): TripEntry => ({ routeId, route: null });
+
+const TAMHINI = route('tamhini', 62.4, 540);
+const VARANDHA = route('varandha', 48.1, 820);
+const AMBOLI = route('amboli', 35.5, 690);
+
+/** Each day's route ids, the shape a save sends. */
+const ids = (days: TripEntry[][]) => toDaysBody(days).days;
+
+describe('day totals', () => {
+  it("adds up the day's distance and elevation gain", () => {
+    expect(dayTotals([entry(TAMHINI), entry(VARANDHA)])).toEqual({
+      distanceKm: 110.5,
+      elevationGainM: 1360,
+      removedCount: 0,
+    });
+  });
+
+  it('leaves out removed routes and counts them', () => {
+    expect(dayTotals([entry(AMBOLI), removed('gone')])).toEqual({
+      distanceKm: 35.5,
+      elevationGainM: 690,
+      removedCount: 1,
+    });
+  });
+
+  it('keeps the distance to one decimal place however many routes add up', () => {
+    const shortHops = [route('a', 0.1, 1), route('b', 0.2, 2)].map(entry);
+    expect(dayTotals(shortHops).distanceKm).toBe(0.3);
+  });
+});
+
+describe('adding a route', () => {
+  it('starts day 1 on an empty Trip', () => {
+    expect(ids(addRoute([], TAMHINI))).toEqual([['tamhini']]);
+  });
+
+  it('goes at the end of the last day', () => {
+    expect(ids(addRoute([[entry(TAMHINI)], [entry(VARANDHA)]], AMBOLI))).toEqual([
+      ['tamhini'],
+      ['varandha', 'amboli'],
+    ]);
+  });
+});
+
+describe('splitting into days', () => {
+  it('starts a new day at the chosen route, keeping the rest after it', () => {
+    const oneDay = [[entry(TAMHINI), entry(VARANDHA), entry(AMBOLI)]];
+
+    expect(ids(splitDayBefore(oneDay, 0, 1))).toEqual([['tamhini'], ['varandha', 'amboli']]);
+  });
+
+  it('joins a day back onto the one before it', () => {
+    const twoDays = [[entry(TAMHINI)], [entry(VARANDHA), entry(AMBOLI)]];
+
+    expect(ids(joinWithPreviousDay(twoDays, 1))).toEqual([['tamhini', 'varandha', 'amboli']]);
+  });
+});
+
+describe('reordering', () => {
+  const twoDays = [[entry(TAMHINI), entry(VARANDHA)], [entry(AMBOLI)]];
+
+  it('moves a route up or down within its day', () => {
+    expect(ids(moveEntry(twoDays, 0, 1, -1))).toEqual([['varandha', 'tamhini'], ['amboli']]);
+    expect(ids(moveEntry(twoDays, 0, 0, 1))).toEqual([['varandha', 'tamhini'], ['amboli']]);
+  });
+
+  it('leaves a route at the edge of its day where it is', () => {
+    expect(ids(moveEntry(twoDays, 0, 0, -1))).toEqual([['tamhini', 'varandha'], ['amboli']]);
+  });
+
+  it('swaps a day with the one before or after it', () => {
+    expect(ids(moveDay(twoDays, 1, -1))).toEqual([['amboli'], ['tamhini', 'varandha']]);
+    expect(ids(moveDay(twoDays, 1, 1))).toEqual([['tamhini', 'varandha'], ['amboli']]);
+  });
+});
+
+describe('removing a route', () => {
+  it('takes it out of its day', () => {
+    const days = [[entry(TAMHINI), removed('gone')], [entry(AMBOLI)]];
+
+    expect(ids(removeEntry(days, 0, 1))).toEqual([['tamhini'], ['amboli']]);
+  });
+
+  it('drops a day once it has no routes left, so the days after it move up', () => {
+    const days = [[entry(TAMHINI)], [entry(VARANDHA)], [entry(AMBOLI)]];
+
+    expect(ids(removeEntry(days, 1, 0))).toEqual([['tamhini'], ['amboli']]);
+  });
+});
+
+describe('saving', () => {
+  it('sends a removed route by id, so it stays in its day until taken out', () => {
+    expect(toDaysBody([[entry(TAMHINI), removed('gone')]])).toEqual({
+      days: [['tamhini', 'gone']],
+    });
+  });
+});

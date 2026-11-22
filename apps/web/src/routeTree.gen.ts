@@ -15,6 +15,8 @@ import { Route as SavedRouteImport } from './routes/saved'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as ContributorsIdRouteImport } from './routes/contributors/$id'
 import { Route as RoutesIdRouteImport } from './routes/routes/$id'
+import { Route as TripsIndexRouteImport } from './routes/trips/index'
+import { Route as TripsIdRouteImport } from './routes/trips/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +48,16 @@ const RoutesIdRoute = RoutesIdRouteImport.update({
   path: '/routes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TripsIndexRoute = TripsIndexRouteImport.update({
+  id: '/trips/',
+  path: '/trips/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TripsIdRoute = TripsIdRouteImport.update({
+  id: '/trips/$id',
+  path: '/trips/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +66,8 @@ export interface FileRoutesByFullPath {
   '/upload': typeof UploadRoute
   '/contributors/$id': typeof ContributorsIdRoute
   '/routes/$id': typeof RoutesIdRoute
+  '/trips/$id': typeof TripsIdRoute
+  '/trips/': typeof TripsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +76,8 @@ export interface FileRoutesByTo {
   '/upload': typeof UploadRoute
   '/contributors/$id': typeof ContributorsIdRoute
   '/routes/$id': typeof RoutesIdRoute
+  '/trips/$id': typeof TripsIdRoute
+  '/trips': typeof TripsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +87,8 @@ export interface FileRoutesById {
   '/upload': typeof UploadRoute
   '/contributors/$id': typeof ContributorsIdRoute
   '/routes/$id': typeof RoutesIdRoute
+  '/trips/$id': typeof TripsIdRoute
+  '/trips/': typeof TripsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +99,8 @@ export interface FileRouteTypes {
     | '/upload'
     | '/contributors/$id'
     | '/routes/$id'
+    | '/trips/$id'
+    | '/trips/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +109,8 @@ export interface FileRouteTypes {
     | '/upload'
     | '/contributors/$id'
     | '/routes/$id'
+    | '/trips/$id'
+    | '/trips'
   id:
     | '__root__'
     | '/'
@@ -97,6 +119,8 @@ export interface FileRouteTypes {
     | '/upload'
     | '/contributors/$id'
     | '/routes/$id'
+    | '/trips/$id'
+    | '/trips/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +130,8 @@ export interface RootRouteChildren {
   UploadRoute: typeof UploadRoute
   ContributorsIdRoute: typeof ContributorsIdRoute
   RoutesIdRoute: typeof RoutesIdRoute
+  TripsIdRoute: typeof TripsIdRoute
+  TripsIndexRoute: typeof TripsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +178,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RoutesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trips/': {
+      id: '/trips/'
+      path: '/trips'
+      fullPath: '/trips/'
+      preLoaderRoute: typeof TripsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trips/$id': {
+      id: '/trips/$id'
+      path: '/trips/$id'
+      fullPath: '/trips/$id'
+      preLoaderRoute: typeof TripsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,6 +202,8 @@ const rootRouteChildren: RootRouteChildren = {
   UploadRoute: UploadRoute,
   ContributorsIdRoute: ContributorsIdRoute,
   RoutesIdRoute: RoutesIdRoute,
+  TripsIdRoute: TripsIdRoute,
+  TripsIndexRoute: TripsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

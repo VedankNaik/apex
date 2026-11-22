@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { createFileRoute, Link, useCanGoBack, useRouter } from '@tanstack/react-router';
 import { ArrowLeftIcon, DownloadIcon, Trash2Icon } from 'lucide-react';
 import type { Route as ApexRoute, PointOfInterestKind, RouteTag } from '@apex/contracts';
+import { AddToTripSection } from '@/components/AddToTripSection';
 import { ElevationChart } from '@/components/ElevationChart';
 import { NotFound } from '@/components/NotFound';
 import { LatestReportBadge } from '@/components/LatestReportBadge';
@@ -145,6 +146,8 @@ function RouteDetail({ route }: { route: ApexRoute }) {
           <h2 className="text-lg font-semibold">Navigate</h2>
           <NavigationActions route={route} />
         </section>
+
+        <AddToTripSection route={route} />
 
         <LogRideSection route={route} />
 

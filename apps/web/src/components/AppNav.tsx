@@ -1,5 +1,12 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { HeartIcon, LogInIcon, LogOutIcon, SmartphoneIcon, UploadIcon } from 'lucide-react';
+import {
+  CalendarDaysIcon,
+  HeartIcon,
+  LogInIcon,
+  LogOutIcon,
+  SmartphoneIcon,
+  UploadIcon,
+} from 'lucide-react';
 import type { User } from '@apex/contracts';
 import { OutboxIndicator } from '@/components/OutboxIndicator';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -69,6 +76,12 @@ function SignedInActions({ user }: { user: User }) {
         <Link to="/saved">
           <HeartIcon />
           <span className="sr-only sm:not-sr-only">Saved</span>
+        </Link>
+      </Button>
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/trips">
+          <CalendarDaysIcon />
+          <span className="sr-only sm:not-sr-only">Trips</span>
         </Link>
       </Button>
       <Button asChild variant="ghost" size="sm">
