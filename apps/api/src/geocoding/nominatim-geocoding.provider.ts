@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { providerUserAgent } from '@api/config/env';
 import { PROVIDER_TIMEOUT_MS, ProviderError } from '@api/routing/providers';
-import { GeocodingProvider, type Place } from './geocoding.provider';
+import { GeocodingProvider, type GeocodedPlace } from './geocoding.provider';
 
 /** Nominatim's public instance allows at most one request a second (ADR-0012). */
 const MIN_GAP_MS = 1100;
@@ -23,7 +23,7 @@ export class NominatimGeocodingProvider extends GeocodingProvider {
   /** Settles when the previous call may be followed by the next. */
   private queue: Promise<void> = Promise.resolve();
 
-  find(city: string): Promise<Place | null> {
+  find(city: string): Promise<GeocodedPlace | null> {
     const call = this.queue.then(() => this.search(city));
     this.queue = call.then(
       () => sleep(MIN_GAP_MS),
@@ -32,7 +32,7 @@ export class NominatimGeocodingProvider extends GeocodingProvider {
     return call;
   }
 
-  private async search(city: string): Promise<Place | null> {
+  private async search(city: string): Promise<GeocodedPlace | null> {
     const query = new URLSearchParams({
       q: city,
       format: 'jsonv2',

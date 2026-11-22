@@ -1,6 +1,6 @@
 import {
   GeocodingProvider,
-  type Place,
+  type GeocodedPlace,
 } from '@api/geocoding/geocoding.provider';
 import {
   LinkExpander,
@@ -143,19 +143,23 @@ export class FakeWeatherProvider extends WeatherProvider {
  * city is found only if a test registered it under exactly what is searched.
  */
 export class FakeGeocodingProvider extends GeocodingProvider {
-  readonly places = new Map<string, Place>();
+  readonly places = new Map<string, GeocodedPlace>();
   fail = false;
+  /** While set, answers wait for it — so a test can have searches overlap. */
+  gate: Promise<void> | null = null;
   readonly requests: string[] = [];
 
-  find(city: string): Promise<Place | null> {
+  async find(city: string): Promise<GeocodedPlace | null> {
     this.requests.push(city);
-    if (this.fail) return Promise.reject(new Error('geocoding down'));
-    return Promise.resolve(this.places.get(city) ?? null);
+    await this.gate;
+    if (this.fail) throw new Error('geocoding down');
+    return this.places.get(city) ?? null;
   }
 
   reset(): void {
     this.places.clear();
     this.fail = false;
+    this.gate = null;
     this.requests.length = 0;
   }
 }

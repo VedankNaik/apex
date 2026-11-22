@@ -1,7 +1,7 @@
 import type { LonLat } from '@api/routing/providers';
 
 /** A city, town or village found from what a rider typed. */
-export interface Place {
+export interface GeocodedPlace {
   /** The full name, such as "Lonavala, Mawal Subdistrict, Pune, Maharashtra, 410400, India". */
   name: string;
   position: LonLat;
@@ -17,5 +17,5 @@ export abstract class GeocodingProvider {
    * The best-matching city, town or village, or `null` when there is none.
    * Throws `ProviderError` when the provider fails.
    */
-  abstract find(city: string): Promise<Place | null>;
+  abstract find(city: string): Promise<GeocodedPlace | null>;
 }

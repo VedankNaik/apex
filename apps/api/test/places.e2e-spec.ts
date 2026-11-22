@@ -62,6 +62,24 @@ describe('GET /places', () => {
     expect(geocoding.requests).toEqual(['panaji']);
   });
 
+  it('asks the provider once when two riders search for the same city at once', async () => {
+    geocoding.places.set('margao', {
+      name: 'Margao, Salcete, South Goa, Goa, 403601, India',
+      position: [73.9862, 15.2832],
+    });
+    let release!: () => void;
+    geocoding.gate = new Promise((resolve) => (release = resolve));
+
+    const both = Promise.all([find('Margao'), find('margao')]);
+    // Both requests have reached the app before the provider answers either.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    release();
+    const responses = await both;
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(geocoding.requests).toEqual(['margao']);
+  });
+
   it('says when no city goes by the name', async () => {
     const response = await find('Atlantis');
 
@@ -77,6 +95,7 @@ describe('GET /places', () => {
     const again = await find('el   dorado');
 
     expect(again.status).toBe(404);
+    placesContract.find.responses[404].parse(again.body);
     expect(geocoding.requests).toEqual(['el dorado']);
   });
 
@@ -91,7 +110,11 @@ describe('GET /places', () => {
     );
 
     geocoding.fail = false;
-    expect((await find('Mapusa')).status).toBe(200);
+    const retried = await find('Mapusa');
+    expect(retried.status).toBe(200);
+    expect(
+      placesContract.find.responses[200].parse(retried.body).data.position,
+    ).toEqual([73.8095, 15.5915]);
   });
 
   it('rejects an empty city', async () => {
