@@ -14,7 +14,7 @@
 ## Database
 
 - After a schema change, run `pnpm db:generate` and commit the migration.
-- Order seeded display data (like the tag taxonomy) by a `sort_order` column, not by id or `created_at`. User content such as routes lists newest first, by `created_at` then `id`.
+- Order seeded display data (like the tag taxonomy) by a `sort_order` column, not by id or `created_at`. User content such as routes lists newest first, by `created_at` then `id`; a Member's own plans that they keep editing (Trips) list most recently changed first, by `updated_at` then `id`.
 - Seeds upsert by slug so existing ids stay the same.
 
 ## Tests
