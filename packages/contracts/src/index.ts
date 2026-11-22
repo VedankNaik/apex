@@ -5,6 +5,7 @@ import {
   placesContract,
   pointsOfInterestContract,
   weatherContract,
+  tripsContract,
   reviewsContract,
   rideReportsContract,
   ridesContract,
@@ -35,6 +36,7 @@ export const contract = c.router({
   places: placesContract,
   pointsOfInterest: pointsOfInterestContract,
   weather: weatherContract,
+  trips: tripsContract,
 });
 
 export * from '@/contracts';

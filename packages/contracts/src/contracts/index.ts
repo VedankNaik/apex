@@ -9,3 +9,4 @@ export * from './saved-routes';
 export * from './places';
 export * from './points-of-interest';
 export * from './weather';
+export * from './trips';

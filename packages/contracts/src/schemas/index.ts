@@ -10,5 +10,6 @@ export * from './ride-date';
 export * from './ride-report';
 export * from './route';
 export * from './tag';
+export * from './trip';
 export * from './user';
 export * from './weather';
