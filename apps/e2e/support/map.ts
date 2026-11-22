@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The route line colour (`ROUTE_COLOR` in `apps/web`) as RGB. */
 const ROUTE_RGB = [0x25, 0x63, 0xeb];
@@ -45,4 +45,12 @@ export async function tapRouteAt(page: Page, mapUrl: string): Promise<void> {
   // Fetched routes reach the canvas a moment after loading ends; a tap before then hits nothing.
   await expectRoutesOnMap(page);
   await page.locator('.leaflet-container').click();
+}
+
+/** The filters: always on screen on a desktop, in a drawer on a phone. */
+export async function openFilters(page: Page): Promise<Locator> {
+  // Below Tailwind's `md` breakpoint (768px) the sidebar gives way to the drawer.
+  if (page.viewportSize()!.width >= 768) return page.locator('aside');
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  return page.getByRole('dialog');
 }

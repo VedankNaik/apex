@@ -1,6 +1,7 @@
-// Stands in for the routing and elevation servers (ADR-0011) the API calls, so a
-// journey that plans or imports a route never leaves the machine. Routing draws a
-// straight line through the locations; elevation is ten times the latitude.
+// Stands in for the routing, elevation and geocoding servers (ADR-0011, ADR-0012)
+// the API calls, so a journey that plans or imports a route, or searches near a
+// city, never leaves the machine. Routing draws a straight line through the
+// locations; elevation is ten times the latitude; geocoding knows the cities below.
 import { createServer } from 'node:http';
 
 const port = Number(process.argv[2]);
@@ -37,6 +38,15 @@ function readBody(request) {
   });
 }
 
+/** Cities the fake geocoder finds, by the lowercase name the API searches for. */
+const CITIES = {
+  lonavala: {
+    display_name: 'Lonavala, Mawal Subdistrict, Pune, Maharashtra, 410400, India',
+    lat: '18.7549',
+    lon: '73.4017',
+  },
+};
+
 createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const json = (body) => {
@@ -57,6 +67,11 @@ createServer(async (request, response) => {
       elevation: Math.round(Number(location.split(',')[0]) * 10),
     }));
     return json({ status: 'OK', results });
+  }
+
+  if (request.method === 'GET' && url.pathname === '/geocoding/search') {
+    const city = CITIES[url.searchParams.get('q') ?? ''];
+    return json(city ? [city] : []);
   }
 
   response.statusCode = url.pathname === '/health' ? 200 : 404;

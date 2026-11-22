@@ -1,5 +1,5 @@
 import { expect, test } from '@e2e/fixtures';
-import type { Locator, Page } from '@playwright/test';
+import { openFilters } from '@e2e/map';
 
 // The rider stands in Pune; the browser hands their position to the app.
 test.use({
@@ -43,11 +43,3 @@ test('a rider finds routes near their location, nearest first', async ({ page })
     page.getByRole('heading', { level: 1, name: 'Alibag to Murud — Konkan coast' }),
   ).toBeVisible();
 });
-
-/** The filters: always on screen on a desktop, in a drawer on a phone. */
-async function openFilters(page: Page): Promise<Locator> {
-  // Below Tailwind's `md` breakpoint (768px) the sidebar gives way to the drawer.
-  if (page.viewportSize()!.width >= 768) return page.locator('aside');
-  await page.getByRole('button', { name: /^Filters/ }).click();
-  return page.getByRole('dialog');
-}

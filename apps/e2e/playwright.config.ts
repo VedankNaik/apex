@@ -40,7 +40,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Routing and elevation, faked: the API never calls the public servers (ADR-0011).
+      // Routing, elevation and geocoding, faked: the API never calls the public servers.
       command: `node scripts/fake-providers.mjs ${PROVIDERS_PORT}`,
       url: `${PROVIDERS_ORIGIN}/health`,
       reuseExistingServer: false,
@@ -63,6 +63,7 @@ export default defineConfig({
         JWT_EXPIRES_IN: '1h',
         ROUTING_URL: PROVIDERS_ORIGIN,
         ELEVATION_URL: `${PROVIDERS_ORIGIN}/elevation`,
+        GEOCODING_URL: `${PROVIDERS_ORIGIN}/geocoding`,
       },
     },
     {
