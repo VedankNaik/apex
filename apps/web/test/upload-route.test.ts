@@ -32,6 +32,20 @@ describe('uploadRouteFormData', () => {
 
     expect(body.get('clientId')).toBe('6f1c2f0e-3b54-4d8e-9a57-0d2f6a1c9b11');
   });
+
+  it("sends a Recording's ride date, and none for other sources", () => {
+    const upload = {
+      gpx: new File(['<gpx/>'], 'a.gpx'),
+      name: 'Amboli',
+      description: '',
+      tags: [],
+    };
+
+    expect(uploadRouteFormData({ ...upload, rideDate: '2026-11-01' }).get('rideDate')).toBe(
+      '2026-11-01',
+    );
+    expect(uploadRouteFormData(upload).has('rideDate')).toBe(false);
+  });
 });
 
 describe('uploadErrorMessage', () => {

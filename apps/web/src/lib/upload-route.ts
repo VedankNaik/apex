@@ -10,6 +10,8 @@ export interface UploadRouteValues {
   tags: string[];
   /** Names this upload, so sending it again returns its route instead of making another. */
   clientId?: string;
+  /** The day a Recording was ridden, `YYYY-MM-DD`. Publishing it logs that Ride too. */
+  rideDate?: string;
 }
 
 /**
@@ -24,6 +26,7 @@ export function uploadRouteFormData(values: UploadRouteValues): FormData {
   body.append('description', values.description);
   for (const tag of values.tags) body.append('tags', tag);
   if (values.clientId) body.append('clientId', values.clientId);
+  if (values.rideDate) body.append('rideDate', values.rideDate);
   return body;
 }
 

@@ -6,6 +6,8 @@ export interface PickedRoute {
   /** The GPX file the API stores and parses. */
   file: File;
   preview: GpxPreview;
+  /** The Member's day a Recording started, `YYYY-MM-DD`; publishing it logs that Ride. Other sources leave it out. */
+  rideDate?: string;
 }
 
 /** What every source receives from the shared form. */

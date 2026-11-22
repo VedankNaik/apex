@@ -1,5 +1,6 @@
 import type { Collection, IndexedDBInstance } from '@tanstack/react-db';
 import { createStoredCollection, openStoredCollection } from './app-database';
+import type { OutboxRide, OutboxRideReport } from './outbox-rides';
 import type { PendingUpload } from './pending-uploads';
 
 /**
@@ -21,10 +22,16 @@ export interface OutboxItemBase<TKind extends string> {
   status: OutboxStatus;
   /** Why it is `rejected` or `needs-sign-in`, in words to show the Member. */
   error: string | null;
+  /**
+   * The id of the Outbox item this one needs sent first, such as a Ride
+   * report's Ride. It waits while that item is in the Outbox, and goes with it
+   * when that item is discarded.
+   */
+  after?: string;
 }
 
 /** Everything a Member did offline that is waiting to be sent (GLOSSARY.md). One member per kind. */
-export type OutboxItem = PendingUpload;
+export type OutboxItem = PendingUpload | OutboxRide | OutboxRideReport;
 export type OutboxKind = OutboxItem['kind'];
 
 /** The Outbox, keyed by item id (ADR-0006). */
@@ -70,8 +77,10 @@ async function moveQueuedUploads(outbox: OutboxCollection, db: IndexedDBInstance
   }
 }
 
-/** Throws an Outbox item away. */
+/** Throws an Outbox item away, with the items waiting on it, which can never be sent without it. */
 export async function discardOutboxItem(collection: OutboxCollection, id: string): Promise<void> {
+  const dependents = collection.toArray.filter((item) => item.after === id);
+  for (const dependent of dependents) await discardOutboxItem(collection, dependent.id);
   await collection.delete(id).isPersisted.promise;
 }
 
@@ -86,7 +95,7 @@ export type SendResult =
 
 /** How the Outbox sends one kind of item. */
 export interface OutboxHandler<TItem extends OutboxItem> {
-  /** Sends the item, with its id as the client id so a resend can't duplicate it. */
+  /** Sends the item, keyed so a resend can't duplicate it. */
   send(item: TItem): Promise<SendResult>;
   /** Why the API turned the item away, in words to show the Member. */
   refusalMessage(status: number, body: unknown): string;
@@ -99,11 +108,12 @@ export type OutboxHandlers = {
 
 /**
  * A function that sends the Outbox, one item at a time and oldest first, each
- * through the handler for its kind. A dropped connection or a server error
- * stops it, to be tried again on the next call; a sign-in the API asked for
- * stops it with every item marked; and an item the API rejects is marked and
- * passed over. Overlapping calls share one run, so an item is never in flight
- * twice.
+ * through the handler for its kind. An item is held back while the item it
+ * comes `after` is still in the Outbox, so a Ride report never goes before its
+ * Ride. A dropped connection or a server error stops it, to be tried again on
+ * the next call; a sign-in the API asked for stops it with every item marked;
+ * and an item the API rejects is marked and passed over. Overlapping calls
+ * share one run, so an item is never in flight twice.
  */
 export function outboxSyncer(
   collection: OutboxCollection,
@@ -112,22 +122,34 @@ export function outboxSyncer(
   let running: Promise<void> | null = null;
   const handlerFor = (item: OutboxItem) => handlers[item.kind] as OutboxHandler<OutboxItem>;
 
-  async function run() {
-    const queue = collection.toArray
-      .filter((item) => item.status !== 'rejected')
-      .sort((a, b) => a.createdAt - b.createdAt);
+  /** The oldest item not yet tried in this run that can be sent now. */
+  function next(tried: Set<string>): OutboxItem | undefined {
+    return collection.toArray
+      .filter(
+        (item) =>
+          item.status !== 'rejected' &&
+          !tried.has(item.id) &&
+          !(item.after && collection.has(item.after)),
+      )
+      .sort((a, b) => a.createdAt - b.createdAt)[0];
+  }
 
-    for (const item of queue) {
+  async function run() {
+    const tried = new Set<string>();
+    // Picked afresh after each send, so an item held behind one just sent goes next.
+    for (let item = next(tried); item; item = next(tried)) {
+      tried.add(item.id);
       const result = await handlerFor(item).send(item);
 
       if (result.kind === 'sent') {
-        await discardOutboxItem(collection, item.id);
+        // Not discarded: what waits on this item can be sent now.
+        await collection.delete(item.id).isPersisted.promise;
         await result.followUp?.();
       } else if (result.kind === 'unreachable') {
         return;
       } else if (result.status === 401) {
-        for (const waiting of queue) {
-          if (!collection.has(waiting.id)) continue;
+        for (const waiting of collection.toArray) {
+          if (waiting.status === 'rejected') continue;
           const error = handlerFor(waiting).refusalMessage(401, result.body);
           await setStatus(waiting.id, 'needs-sign-in', error);
         }
@@ -155,6 +177,8 @@ export function outboxSyncer(
 /** What one item of each kind is called in the Outbox indicator: singular, plural. */
 const KIND_NOUNS: Record<OutboxKind, [string, string]> = {
   'pending-upload': ['route', 'routes'],
+  ride: ['ride', 'rides'],
+  'ride-report': ['ride report', 'ride reports'],
 };
 
 /** "2 routes waiting" when every item is one kind, "3 waiting" across kinds. */

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import type { Route } from '@apex/contracts';
+import type { Ride, Route } from '@apex/contracts';
 import { createStoredCollection, openStoredCollection } from '@/lib/app-database';
 import {
   createOutboxCollection,
@@ -17,6 +17,16 @@ import {
   type PendingUpload,
   type PublishResult,
 } from '@/lib/pending-uploads';
+import {
+  queueRide,
+  queueRideReport,
+  rideHandler,
+  rideLogRequest,
+  rideReportHandler,
+  type OutboxRide,
+  type OutboxRideReport,
+  type RideSendResult,
+} from '@/lib/outbox-rides';
 
 const GPX = '<gpx><trk><trkseg><trkpt lat="15" lon="74"/></trkseg></trk></gpx>';
 const TAGS = ['road-type/ghat-road', 'surface/good-tarmac'];
@@ -39,11 +49,18 @@ function values(name = 'Amboli Ghat') {
   };
 }
 
+/** Rides and Ride reports never come up in the upload tests. */
+const NO_RIDES = {
+  ride: rideHandler(vi.fn(), vi.fn()),
+  'ride-report': rideReportHandler(vi.fn(), vi.fn()),
+};
+
 function setup(publish: (upload: PendingUpload) => Promise<PublishResult>) {
   const collection = createOutboxCollection();
   const onPublished = vi.fn();
   const sync = outboxSyncer(collection, {
     'pending-upload': pendingUploadHandler(publish, onPublished),
+    ...NO_RIDES,
   });
   return { collection, onPublished, sync };
 }
@@ -157,6 +174,7 @@ describe('syncing the Outbox', () => {
         async () => PUBLISHED,
         () => void stillWaiting.push(collection.has('a')),
       ),
+      ...NO_RIDES,
     });
     await queueUpload(collection, values(), { id: 'a' });
 
@@ -280,7 +298,258 @@ describe('syncing the Outbox', () => {
   });
 });
 
+describe('Rides and Ride reports in the Outbox', () => {
+  const AMBOLI = { id: '00000000-0000-4000-8000-000000000001', name: 'Amboli Ghat' };
+  const SAVED: RideSendResult = { kind: 'saved', ride: { id: 'ride-1' } as Ride };
+
+  /** A syncer whose API calls are recorded, in order, as `kind:id`. */
+  function rideSetup(
+    answer: (item: OutboxRide | OutboxRideReport) => RideSendResult = () => SAVED,
+  ) {
+    const collection = createOutboxCollection();
+    const sent: string[] = [];
+    const onSaved = vi.fn();
+    const send = async (item: OutboxRide | OutboxRideReport) => {
+      sent.push(`${item.kind}:${item.kind === 'ride' ? item.id : item.rideId}`);
+      return answer(item);
+    };
+    const sync = outboxSyncer(collection, {
+      'pending-upload': pendingUploadHandler(async () => PUBLISHED, vi.fn()),
+      ride: rideHandler(send, onSaved),
+      'ride-report': rideReportHandler(send, onSaved),
+    });
+    return { collection, sent, onSaved, sync };
+  }
+
+  it('keeps a Ride and its report on the device across a reopen', async () => {
+    const idbFactory = new IDBFactory();
+    const before = await openOutboxCollection({ idbFactory });
+    await queueRide(
+      before,
+      { route: AMBOLI, rideDate: '2026-11-01', report: '  Landslide at the second hairpin.  ' },
+      { id: 'ride-1', now: 1000 },
+    );
+
+    const after = await openOutboxCollection({ idbFactory });
+
+    expect(after.get('ride-1')).toMatchObject({
+      kind: 'ride',
+      routeId: AMBOLI.id,
+      routeName: 'Amboli Ghat',
+      rideDate: '2026-11-01',
+      createdAt: 1000,
+      status: 'waiting',
+      error: null,
+    });
+    expect(after.toArray.filter((item) => item.kind === 'ride-report')).toMatchObject([
+      {
+        rideId: 'ride-1',
+        after: 'ride-1',
+        routeName: 'Amboli Ghat',
+        rideDate: '2026-11-01',
+        text: 'Landslide at the second hairpin.',
+        status: 'waiting',
+      },
+    ]);
+  });
+
+  it('queues no report when the report is left blank', async () => {
+    const collection = createOutboxCollection();
+
+    await queueRide(collection, { route: AMBOLI, rideDate: '2026-11-01', report: '  ' });
+
+    expect(collection.toArray.map((item) => item.kind)).toEqual(['ride']);
+  });
+
+  it('sends a Ride under its own id, so a resend logs the same Ride', () => {
+    const ride = {
+      id: 'ride-1',
+      kind: 'ride',
+      routeId: AMBOLI.id,
+      routeName: 'Amboli Ghat',
+      rideDate: '2026-11-01',
+      createdAt: 1,
+      status: 'waiting',
+      error: null,
+    } satisfies OutboxRide;
+
+    expect(rideLogRequest(ride)).toEqual({
+      params: { id: AMBOLI.id },
+      body: { rideDate: '2026-11-01', id: 'ride-1' },
+    });
+  });
+
+  it('sends a Ride, then its report, and clears both', async () => {
+    const { collection, sent, onSaved, sync } = rideSetup();
+    await queueRide(
+      collection,
+      { route: AMBOLI, rideDate: '2026-11-01', report: 'Wet in the shade.' },
+      { id: 'ride-1', now: 1 },
+    );
+
+    await sync();
+
+    expect(sent).toEqual(['ride:ride-1', 'ride-report:ride-1']);
+    expect(collection.toArray).toEqual([]);
+    expect(onSaved).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends a report after its Ride even when the report was queued first', async () => {
+    const { collection, sent, sync } = rideSetup();
+    await queueRide(
+      collection,
+      { route: AMBOLI, rideDate: '2026-11-01', report: '' },
+      {
+        id: 'ride-1',
+        now: 2,
+      },
+    );
+    await queueRideReport(
+      collection,
+      { rideId: 'ride-1', routeName: 'Amboli Ghat', rideDate: '2026-11-01', text: 'Fog.' },
+      { after: 'ride-1', now: 1 },
+    );
+
+    await sync();
+
+    expect(sent).toEqual(['ride:ride-1', 'ride-report:ride-1']);
+  });
+
+  it('holds a report while its Ride is still in the Outbox, and sends it once the Ride is', async () => {
+    let online = false;
+    const { collection, sent, sync } = rideSetup((item) =>
+      item.kind === 'ride' && !online ? { kind: 'unreachable' } : SAVED,
+    );
+    await queueRide(
+      collection,
+      { route: AMBOLI, rideDate: '2026-11-01', report: 'Fog.' },
+      { id: 'ride-1', now: 1 },
+    );
+
+    await sync();
+
+    expect(sent).toEqual(['ride:ride-1']);
+    expect(collection.toArray).toHaveLength(2);
+
+    online = true;
+    await sync();
+
+    expect(sent).toEqual(['ride:ride-1', 'ride:ride-1', 'ride-report:ride-1']);
+    expect(collection.toArray).toEqual([]);
+  });
+
+  it('holds a report behind its rejected Ride, without sending it or marking it', async () => {
+    const { collection, sent, sync } = rideSetup((item) =>
+      item.kind === 'ride' ? { kind: 'refused', status: 404, body: {} } : SAVED,
+    );
+    await queueRide(
+      collection,
+      { route: AMBOLI, rideDate: '2026-11-01', report: 'Fog.' },
+      { id: 'ride-1', now: 1 },
+    );
+
+    await sync();
+    await sync();
+
+    expect(sent).toEqual(['ride:ride-1']);
+    expect(collection.get('ride-1')).toMatchObject({
+      status: 'rejected',
+      error: 'This route or ride no longer exists.',
+    });
+    expect(collection.toArray.find((item) => item.kind === 'ride-report')).toMatchObject({
+      status: 'waiting',
+      error: null,
+    });
+  });
+
+  it('keeps a rejected report with its reason', async () => {
+    const { collection, sync } = rideSetup(() => ({ kind: 'refused', status: 400, body: {} }));
+    await queueRideReport(collection, {
+      rideId: 'ride-9',
+      routeName: 'Amboli Ghat',
+      rideDate: '2026-11-01',
+      text: 'Fog.',
+    });
+
+    await sync();
+
+    expect(collection.toArray).toMatchObject([
+      {
+        kind: 'ride-report',
+        status: 'rejected',
+        error: 'Write what the road was like, in 500 characters or fewer.',
+      },
+    ]);
+  });
+
+  it('keeps a Ride and its report and asks for a sign-in once the session has ended', async () => {
+    const { collection, sync } = rideSetup(() => ({ kind: 'refused', status: 401, body: {} }));
+    await queueRide(
+      collection,
+      { route: AMBOLI, rideDate: '2026-11-01', report: 'Fog.' },
+      { id: 'ride-1', now: 1 },
+    );
+
+    await sync();
+
+    expect(collection.toArray.map((item) => [item.kind, item.status])).toEqual(
+      expect.arrayContaining([
+        ['ride', 'needs-sign-in'],
+        ['ride-report', 'needs-sign-in'],
+      ]),
+    );
+  });
+
+  it('discards a Ride together with the report waiting on it', async () => {
+    const { collection, sent, sync } = rideSetup();
+    await queueRide(
+      collection,
+      { route: AMBOLI, rideDate: '2026-11-01', report: 'Fog.' },
+      { id: 'ride-1', now: 1 },
+    );
+
+    await discardOutboxItem(collection, 'ride-1');
+    await sync();
+
+    expect(collection.toArray).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+
+  it('replaces the waiting report on a Ride rather than queueing a second', async () => {
+    const collection = createOutboxCollection();
+    const report = { rideId: 'ride-9', routeName: 'Amboli Ghat', rideDate: '2026-11-01' };
+    await queueRideReport(collection, { ...report, text: 'Fog.' });
+
+    await queueRideReport(collection, { ...report, text: 'Fog, then sun.' });
+
+    expect(collection.toArray).toMatchObject([{ rideId: 'ride-9', text: 'Fog, then sun.' }]);
+  });
+});
+
+describe('a Pending upload from a Recording', () => {
+  it('sends the day it was ridden, so publishing it logs the Ride', async () => {
+    const collection = createOutboxCollection();
+    await queueUpload(collection, { ...values(), rideDate: '2026-11-01' }, { id: 'upload-1' });
+
+    const form = pendingUploadFormValues(collection.get('upload-1') as PendingUpload);
+
+    expect(form.rideDate).toBe('2026-11-01');
+  });
+});
+
 describe('the Outbox indicator', () => {
+  it('counts Rides and Ride reports by kind, and everything together across kinds', async () => {
+    const collection = createOutboxCollection();
+    const amboli = { id: '00000000-0000-4000-8000-000000000001', name: 'Amboli Ghat' };
+    await queueRide(collection, { route: amboli, rideDate: '2026-11-01', report: '' });
+
+    expect(outboxLabel(collection.toArray)).toBe('1 ride waiting');
+
+    await queueRide(collection, { route: amboli, rideDate: '2026-11-02', report: 'Fog.' });
+
+    expect(outboxLabel(collection.toArray)).toBe('3 waiting');
+  });
+
   it('counts Pending uploads as routes waiting', async () => {
     const collection = createOutboxCollection();
     await queueUpload(collection, values(), { id: 'a' });

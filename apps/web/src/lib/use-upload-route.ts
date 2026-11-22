@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
+import { ridesKey } from './rides';
 import { upsertRoutes } from './routes-collection';
 import { routesCollection } from './routes-store';
 import { uploadErrorMessage, uploadRouteFormData, type UploadRouteValues } from './upload-route';
@@ -8,7 +9,7 @@ import { uploadErrorMessage, uploadRouteFormData, type UploadRouteValues } from 
 /**
  * Uploads a route. The new route goes straight into the routes collection, so
  * the map and its detail page show it without waiting on a refetch, and the
- * contributor's profile list is refreshed to include it.
+ * contributor's profile list and ride log are refreshed to include it.
  *
  * A failed upload rejects with a message fit to show the contributor as is.
  */
@@ -30,7 +31,11 @@ export function useUploadRoute() {
     },
     onSuccess: async (route) => {
       void upsertRoutes(routesCollection, [route]);
-      await queryClient.invalidateQueries({ queryKey: contributorRoutesKey(route.contributor.id) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: contributorRoutesKey(route.contributor.id) }),
+        // A Recording logs a Ride as it publishes.
+        queryClient.invalidateQueries({ queryKey: ridesKey }),
+      ]);
     },
   });
 }

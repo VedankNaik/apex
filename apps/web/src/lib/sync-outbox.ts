@@ -1,7 +1,16 @@
 import type { QueryClient } from '@tanstack/react-query';
+import type { Ride } from '@apex/contracts';
 import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
 import { outboxSyncer } from './outbox';
+import {
+  rideHandler,
+  rideLogRequest,
+  rideReportHandler,
+  type OutboxRide,
+  type OutboxRideReport,
+  type RideSendResult,
+} from './outbox-rides';
 import { outboxCollection } from './outbox-store';
 import {
   pendingUploadFormValues,
@@ -9,7 +18,10 @@ import {
   type PendingUpload,
   type PublishResult,
 } from './pending-uploads';
+import { rideReportsKey } from './ride-reports';
+import { ridesKey } from './rides';
 import { upsertRoutes } from './routes-collection';
+import { routeKey } from './routes-query';
 import { routesCollection } from './routes-store';
 import { uploadRouteFormData } from './upload-route';
 
@@ -25,6 +37,35 @@ async function publishPendingUpload(upload: PendingUpload): Promise<PublishResul
   }
   return response.status === 201
     ? { kind: 'published', route: response.body.data }
+    : { kind: 'refused', status: response.status, body: response.body };
+}
+
+/** Logs one waiting Ride under its own id, so a resend returns the same Ride. */
+async function logRide(ride: OutboxRide): Promise<RideSendResult> {
+  let response;
+  try {
+    response = await api.rides.log(rideLogRequest(ride));
+  } catch {
+    return { kind: 'unreachable' };
+  }
+  return response.status === 201
+    ? { kind: 'saved', ride: response.body.data }
+    : { kind: 'refused', status: response.status, body: response.body };
+}
+
+/** Saves one waiting Ride report. Its Ride holds one report, so a resend saves the same one. */
+async function saveRideReport(report: OutboxRideReport): Promise<RideSendResult> {
+  let response;
+  try {
+    response = await api.rideReports.save({
+      params: { id: report.rideId },
+      body: { text: report.text },
+    });
+  } catch {
+    return { kind: 'unreachable' };
+  }
+  return response.status === 200
+    ? { kind: 'saved', ride: response.body.data }
     : { kind: 'refused', status: response.status, body: response.body };
 }
 
@@ -45,11 +86,27 @@ export async function syncOutbox(): Promise<void> {
  * Outbox has to send wherever the app opens.
  */
 export function startOutboxSync(queryClient: QueryClient): void {
+  // The Ride carries its route's new ridden count and latest report date.
+  const onRideSaved = async (ride: Ride) => {
+    queryClient.setQueryData(routeKey(ride.route.id), ride.route);
+    void upsertRoutes(routesCollection, [ride.route]);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ridesKey }),
+      queryClient.invalidateQueries({ queryKey: rideReportsKey(ride.route.id) }),
+    ]);
+  };
+
   sync = outboxSyncer(outboxCollection, {
     'pending-upload': pendingUploadHandler(publishPendingUpload, async (route) => {
       void upsertRoutes(routesCollection, [route]);
-      await queryClient.invalidateQueries({ queryKey: contributorRoutesKey(route.contributor.id) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: contributorRoutesKey(route.contributor.id) }),
+        // A Recording logs a Ride as it publishes.
+        queryClient.invalidateQueries({ queryKey: ridesKey }),
+      ]);
     }),
+    ride: rideHandler(logRide, onRideSaved),
+    'ride-report': rideReportHandler(saveRideReport, onRideSaved),
   });
 
   window.addEventListener('online', () => void syncOutbox());

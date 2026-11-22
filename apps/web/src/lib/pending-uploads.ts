@@ -13,6 +13,8 @@ export interface PendingUpload extends OutboxItemBase<'pending-upload'> {
   tags: string[];
   gpx: string;
   fileName: string;
+  /** Set when it is a Recording: the day it was ridden, `YYYY-MM-DD`. Absent on uploads queued before Rides. */
+  rideDate?: string;
 }
 
 /** The editable part of a Pending upload. */
@@ -32,6 +34,7 @@ export async function queueUpload(
     tags: values.tags,
     gpx: await values.gpx.text(),
     fileName: values.gpx.name,
+    ...(values.rideDate && { rideDate: values.rideDate }),
     createdAt: options.now ?? Date.now(),
     status: 'waiting',
     error: null,
@@ -58,6 +61,7 @@ export function pendingUploadFormValues(upload: PendingUpload): UploadRouteValue
     name: upload.name,
     description: upload.description,
     tags: upload.tags,
+    rideDate: upload.rideDate,
   };
 }
 

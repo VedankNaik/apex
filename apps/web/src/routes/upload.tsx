@@ -132,6 +132,7 @@ function UploadForm({
         name: value.name.trim(),
         description: value.description.trim(),
         tags: value.tags,
+        rideDate: value.route.rideDate,
       };
       if (!onlineManager.isOnline()) {
         // The mutation would only wait for a connection and be lost with the tab.

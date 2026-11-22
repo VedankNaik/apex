@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { parseGpxPreview } from '@/lib/gpx-preview';
 import { recordingStats, recordingToGpx, type Fix } from '@/lib/ride-recording';
+import { localToday } from '@/lib/rides';
 import type { RouteSource, RouteSourceProps } from './route-source';
 
 /**
@@ -122,6 +123,7 @@ function RecordRideInput({ id, onChange }: RouteSourceProps) {
     onChange({
       file: new File([gpx], 'ride.gpx', { type: 'application/gpx+xml' }),
       preview: parseGpxPreview(gpx),
+      rideDate: localToday(new Date(recorded[0].time)),
     });
   }
 
