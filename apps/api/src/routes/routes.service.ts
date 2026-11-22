@@ -14,10 +14,12 @@ import {
   eq,
   inArray,
   max,
+  sql,
   type SQL,
 } from 'drizzle-orm';
 import {
   intersectsBbox,
+  kmFrom,
   reviews,
   rideReports,
   rides,
@@ -26,19 +28,21 @@ import {
   tagCategories,
   tagValues,
   users,
+  withinKmOf,
   withoutDeleted,
   type Database,
   type Route as RouteRow,
   type User,
 } from '@apex/db';
-import type {
-  ListRoutesQuery,
-  PaginationMeta,
-  PlannedRoute,
-  RatingSummary,
-  Route,
-  RouteTag,
-  UploadRouteMetadata,
+import {
+  DEFAULT_NEAR_ME_RADIUS_KM,
+  type ListRoutesQuery,
+  type PaginationMeta,
+  type PlannedRoute,
+  type RatingSummary,
+  type Route,
+  type RouteTag,
+  type UploadRouteMetadata,
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 import { GpxStorage } from '@api/storage/gpx-storage';
@@ -65,27 +69,56 @@ export class RoutesService {
     private readonly events: EventEmitter2,
   ) {}
 
-  /** One page of live routes, newest first, with the total ignoring the page window. */
+  /**
+   * One page of live routes with the total ignoring the page window: newest
+   * first, or nearest first when searched `near` a point.
+   */
   async list(
     query: ListRoutesQuery,
   ): Promise<{ data: Route[]; meta: PaginationMeta }> {
+    const { near } = query;
     const where = withoutDeleted(
       routes,
       query.bbox && intersectsBbox(routes.geometry, query.bbox),
       query.tags && this.carriesAllTags(query.tags),
       query.contributorId ? eq(routes.userId, query.contributorId) : undefined,
+      near &&
+        withinKmOf(
+          routes.geometry,
+          near,
+          query.radiusKm ?? DEFAULT_NEAR_ME_RADIUS_KM,
+        ),
     );
+    const away = near && kmFrom(routes.geometry, near);
 
     const [rows, [{ total }]] = await Promise.all([
-      this.selectRoutes(where)
-        .orderBy(desc(routes.createdAt), desc(routes.id))
+      this.db
+        .select({
+          route: routes,
+          contributor: users,
+          awayKm: away ?? sql<null>`null`,
+        })
+        .from(routes)
+        .innerJoin(users, eq(users.id, routes.userId))
+        .where(where)
+        .orderBy(
+          ...(away
+            ? [asc(away), asc(routes.id)]
+            : [desc(routes.createdAt), desc(routes.id)]),
+        )
         .limit(query.limit)
         .offset(query.offset),
       this.db.select({ total: count() }).from(routes).where(where),
     ]);
 
+    const listed = await this.toRoutes(rows);
     return {
-      data: await this.toRoutes(rows),
+      data: listed.map((route, i) => {
+        const awayKm = rows[i].awayKm;
+        return awayKm === null
+          ? route
+          : { ...route, awayKm: Math.round(awayKm * 10) / 10 };
+      }),
       meta: { total, limit: query.limit, offset: query.offset },
     };
   }
