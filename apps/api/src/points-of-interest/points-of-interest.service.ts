@@ -13,6 +13,7 @@ import {
 } from '@apex/db';
 import {
   POINT_OF_INTEREST_CORRIDOR_M,
+  pointOfInterestListSchema,
   type PointOfInterest,
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
@@ -53,7 +54,9 @@ export class PointsOfInterestService {
       .from(routePointsOfInterest)
       .where(eq(routePointsOfInterest.routeId, routeId));
     if (cached && Date.now() - cached.fetchedAt.getTime() < CACHE_MAX_AGE_MS) {
-      return cached.points as PointOfInterest[];
+      // A list cached before the contract last changed is fetched afresh.
+      const points = pointOfInterestListSchema.safeParse(cached.points);
+      if (points.success) return points.data;
     }
 
     let fetch = this.fetching.get(routeId);

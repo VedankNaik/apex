@@ -143,6 +143,25 @@ describe('GET /routes/:id/points-of-interest', () => {
     expect(provider.requests).toHaveLength(2);
   });
 
+  it('asks the provider again when the cached list no longer fits the contract', async () => {
+    await ctx.db.insert(routePointsOfInterest).values({
+      routeId,
+      points: [{ kind: 'toilet', name: 'Old kind', position: [73.0, 18.1] }],
+    });
+    provider.points = [
+      { kind: 'fuel', name: 'Bharat Petroleum', position: [73.005, 18.05] },
+    ];
+
+    const response = await list();
+
+    expect(response.status).toBe(200);
+    expect(
+      pointsOfInterestContract.list.responses[200].parse(response.body).data,
+    ).toEqual([
+      { kind: 'fuel', name: 'Bharat Petroleum', position: [73.005, 18.05] },
+    ]);
+  });
+
   it('asks to try again when the provider fails, and does not cache the failure', async () => {
     provider.fail = true;
     const failed = await list();

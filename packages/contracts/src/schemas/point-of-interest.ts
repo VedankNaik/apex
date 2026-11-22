@@ -19,3 +19,6 @@ export const pointOfInterestSchema = z.object({
 });
 
 export type PointOfInterest = z.infer<typeof pointOfInterestSchema>;
+
+/** A Route's Points of interest, as listed and as the API caches them. */
+export const pointOfInterestListSchema = z.array(pointOfInterestSchema);

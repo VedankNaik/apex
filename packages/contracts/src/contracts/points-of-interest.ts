@@ -1,6 +1,5 @@
 import { initContract } from '@ts-rest/core';
-import { dataEnvelope, errorBodySchema, pointOfInterestSchema, routeIdSchema } from '@/schemas';
-import { z } from 'zod';
+import { dataEnvelope, errorBodySchema, pointOfInterestListSchema, routeIdSchema } from '@/schemas';
 
 const c = initContract();
 
@@ -10,7 +9,7 @@ export const pointsOfInterestContract = c.router({
     path: '/routes/:id/points-of-interest',
     pathParams: routeIdSchema,
     responses: {
-      200: dataEnvelope(z.array(pointOfInterestSchema)),
+      200: dataEnvelope(pointOfInterestListSchema),
       /** `:id` is not a UUID. */
       400: errorBodySchema,
       404: errorBodySchema,
