@@ -1,38 +1,33 @@
 import { useMemo } from 'react';
 import { MapIcon, NavigationIcon } from 'lucide-react';
-import type { Route } from '@apex/contracts';
+import type { LineString } from '@apex/contracts';
 import { Button } from '@/components/ui/button';
 import { googleMapsDirections } from '@/lib/navigation-links';
+import type { GpxRoute } from '@/lib/download-gpx';
 import { useOpenGpxInApp } from '@/lib/use-download-gpx';
 
 export interface NavigationActionsProps {
-  route: Pick<Route, 'name' | 'gpxUrl' | 'geometry'>;
-  size?: 'default' | 'sm';
+  route: GpxRoute & { geometry: LineString };
 }
 
 /**
  * Takes a route to a navigation app: Google Maps through a directions link
  * built from its line, or the exact GPX to OsmAnd or any other GPX app.
  */
-export function NavigationActions({ route, size = 'default' }: NavigationActionsProps) {
+export function NavigationActions({ route }: NavigationActionsProps) {
   const directions = useMemo(() => googleMapsDirections(route.geometry), [route.geometry]);
   const openGpx = useOpenGpxInApp(route);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" size={size}>
+        <Button asChild variant="outline">
           <a href={directions.url} target="_blank" rel="noreferrer">
             <NavigationIcon />
             Open in Google Maps
           </a>
         </Button>
-        <Button
-          variant="outline"
-          size={size}
-          disabled={openGpx.isPending}
-          onClick={() => openGpx.mutate()}
-        >
+        <Button variant="outline" disabled={openGpx.isPending} onClick={() => openGpx.mutate()}>
           <MapIcon />
           {openGpx.isError ? 'Could not open — retry' : 'Open in a GPX app'}
         </Button>

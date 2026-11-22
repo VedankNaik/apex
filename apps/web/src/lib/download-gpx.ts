@@ -1,6 +1,6 @@
 import type { Route } from '@apex/contracts';
 
-type GpxRoute = Pick<Route, 'name' | 'gpxUrl'>;
+export type GpxRoute = Pick<Route, 'name' | 'gpxUrl'>;
 
 /**
  * Saves a route's GPX file. Fetched rather than linked so it goes through the
