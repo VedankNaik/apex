@@ -33,7 +33,7 @@ export function NearMePanel({
   const [locating, setLocating] = useState<LocateState>({ status: 'idle' });
   const near = useNearRoutes(search, tagRefs);
 
-  const useMyLocation = async () => {
+  const searchFromMyLocation = async () => {
     setLocating({ status: 'locating' });
     try {
       const point = await locate();
@@ -89,7 +89,7 @@ export function NearMePanel({
           size="sm"
           className="self-start"
           disabled={locating.status === 'locating'}
-          onClick={() => void useMyLocation()}
+          onClick={() => void searchFromMyLocation()}
         >
           <LocateFixedIcon />
           {locating.status === 'locating' ? 'Finding you…' : 'Use my location'}
