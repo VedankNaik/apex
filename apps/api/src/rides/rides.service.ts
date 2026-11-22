@@ -55,15 +55,13 @@ export class RidesService {
 
   /** One of the Member's own Rides of a live route. Anyone else's is not found. */
   async get(userId: string, rideId: string): Promise<Ride> {
-    const [row] = await this.selectRides(
-      and(eq(rides.id, rideId), eq(rides.userId, userId)),
-    );
-    if (!row) throw new NotFoundException(`Ride ${rideId} not found`);
-    return toRide(
-      row.ride,
-      row.report,
-      await this.routesService.get(row.ride.routeId),
-    );
+    const { ride, report } = await this.findOwn(userId, rideId);
+    return toRide(ride, report, await this.routesService.get(ride.routeId));
+  }
+
+  /** Throws not found unless the Ride is the Member's own and its route is live. */
+  async requireOwn(userId: string, rideId: string): Promise<void> {
+    await this.findOwn(userId, rideId);
   }
 
   /** Deletes one of the Member's own Rides, and its report with it. Anyone else's is not found. */
@@ -75,6 +73,14 @@ export class RidesService {
     if (deleted.length === 0) {
       throw new NotFoundException(`Ride ${rideId} not found`);
     }
+  }
+
+  private async findOwn(userId: string, rideId: string) {
+    const [row] = await this.selectRides(
+      and(eq(rides.id, rideId), eq(rides.userId, userId)),
+    );
+    if (!row) throw new NotFoundException(`Ride ${rideId} not found`);
+    return row;
   }
 
   /** Rides of live routes matching `where`, each with its report if it has one. */

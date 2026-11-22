@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import {
   rideReports,
   rides,
@@ -55,7 +55,7 @@ export class RideReportsService {
     rideId: string,
     input: RideReportInput,
   ): Promise<Ride> {
-    await this.requireOwnLiveRide(userId, rideId);
+    await this.ridesService.requireOwn(userId, rideId);
     await this.db
       .insert(rideReports)
       .values({ rideId, text: input.text })
@@ -68,26 +68,8 @@ export class RideReportsService {
 
   /** Removes the report on one of the Member's Rides. A Ride without one is left as it is. */
   async delete(userId: string, rideId: string): Promise<Ride> {
-    await this.requireOwnLiveRide(userId, rideId);
+    await this.ridesService.requireOwn(userId, rideId);
     await this.db.delete(rideReports).where(eq(rideReports.rideId, rideId));
     return this.ridesService.get(userId, rideId);
-  }
-
-  /** Only a Ride's own Member may touch its report, and only while its route is live. */
-  private async requireOwnLiveRide(
-    userId: string,
-    rideId: string,
-  ): Promise<void> {
-    const [ride] = await this.db
-      .select({ id: rides.id })
-      .from(rides)
-      .innerJoin(routes, eq(routes.id, rides.routeId))
-      .where(
-        withoutDeleted(
-          routes,
-          and(eq(rides.id, rideId), eq(rides.userId, userId)),
-        ),
-      );
-    if (!ride) throw new NotFoundException(`Ride ${rideId} not found`);
   }
 }
