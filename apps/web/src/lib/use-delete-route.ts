@@ -4,6 +4,7 @@ import type { Route } from '@apex/contracts';
 import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
 import { deleteRouteErrorMessage } from './delete-route';
+import { ridesKey } from './rides';
 import { forgetRoute } from './routes-collection';
 import { savedRoutesKey } from './saved-routes';
 import { routeKey } from './routes-query';
@@ -39,6 +40,7 @@ export function useDeleteRoute(route: Pick<Route, 'id' | 'contributor'>) {
       // instead of first showing the cached one with this route still in it.
       queryClient.removeQueries({ queryKey: contributorRoutesKey(route.contributor.id) });
       queryClient.removeQueries({ queryKey: savedRoutesKey });
+      queryClient.removeQueries({ queryKey: ridesKey });
       await navigate({ to: '/profile' });
       // Only once off the detail page: dropping its query while it's mounted
       // would refetch it and flash "Route not found".

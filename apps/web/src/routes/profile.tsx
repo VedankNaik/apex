@@ -3,6 +3,7 @@ import { UploadIcon } from 'lucide-react';
 import type { User } from '@apex/contracts';
 import { PendingUploads } from '@/components/PendingUploads';
 import { ContributorRoutes } from '@/components/ContributorRoutes';
+import { MyRides } from '@/components/MyRides';
 import { UserAvatar } from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { requireSignIn, signInUrl } from '@/lib/auth';
@@ -41,6 +42,7 @@ function ProfilePage() {
           </div>
         </header>
         <PendingUploads />
+        <MyRides />
         <OwnRoutes user={user} />
       </div>
     </main>

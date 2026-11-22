@@ -5,7 +5,9 @@ import type { Route as ApexRoute, RouteTag } from '@apex/contracts';
 import { ElevationChart } from '@/components/ElevationChart';
 import { NotFound } from '@/components/NotFound';
 import { RatingBadge } from '@/components/RatingBadge';
+import { LogRideSection } from '@/components/LogRideSection';
 import { ReviewsSection } from '@/components/ReviewsSection';
+import { RiddenBadge } from '@/components/RiddenBadge';
 import { RoutePreviewMap } from '@/components/map/RoutePreviewMap';
 import { Badge } from '@/components/ui/badge';
 import { SaveRouteButton } from '@/components/SaveRouteButton';
@@ -71,7 +73,10 @@ function RouteDetail({ route }: { route: ApexRoute }) {
               {route.contributor.name}
             </Link>
           </p>
-          <RatingBadge rating={route.rating} />
+          <p className="flex flex-wrap items-center gap-x-3">
+            <RatingBadge rating={route.rating} />
+            <RiddenBadge count={route.riddenCount} />
+          </p>
         </header>
 
         <dl className="grid grid-cols-2 gap-3">
@@ -100,6 +105,8 @@ function RouteDetail({ route }: { route: ApexRoute }) {
           <DownloadGpxButton route={route} />
           <SaveRouteButton route={route} />
         </div>
+
+        <LogRideSection route={route} />
 
         <ReviewsSection route={route} />
 

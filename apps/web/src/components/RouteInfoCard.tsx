@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { XIcon } from 'lucide-react';
 import type { Route } from '@apex/contracts';
 import { RatingBadge } from '@/components/RatingBadge';
+import { RiddenBadge } from '@/components/RiddenBadge';
 import { SaveRouteButton } from '@/components/SaveRouteButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ export function RouteInfoCard({ route, onClose, className }: RouteInfoCardProps)
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
           <span>{route.distanceKm.toFixed(1)} km</span>
           <RatingBadge rating={route.rating} />
+          <RiddenBadge count={route.riddenCount} />
         </p>
         {route.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

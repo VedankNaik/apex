@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { Route as ApexRoute } from '@apex/contracts';
 import { RatingBadge } from '@/components/RatingBadge';
+import { RiddenBadge } from '@/components/RiddenBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useContributorRoutes } from '@/lib/use-contributor-routes';
@@ -76,7 +77,10 @@ function RouteListItem({ route }: { route: ApexRoute }) {
       <span className="text-sm text-muted-foreground">
         {route.distanceKm.toFixed(1)} km · uploaded {uploadedOn.format(new Date(route.createdAt))}
       </span>
-      <RatingBadge rating={route.rating} />
+      <span className="flex flex-wrap items-center gap-x-3">
+        <RatingBadge rating={route.rating} />
+        <RiddenBadge count={route.riddenCount} />
+      </span>
       {route.tags.length > 0 && (
         <span className="flex flex-wrap gap-1.5">
           {route.tags.slice(0, KEY_TAG_COUNT).map((tag) => (
