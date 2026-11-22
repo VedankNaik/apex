@@ -17,6 +17,11 @@ export const trips = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     /** The length bound lives in `@apex/contracts`. */
     name: text('name').notNull(),
+    /**
+     * The secret in the Trip's read-only share link, or null while it has
+     * none. Revoking clears it, so the old link stops working.
+     */
+    shareToken: text('share_token').unique('trips_share_token_unique'),
   },
   (table) => [
     // Lists a Member's Trips, most recently changed first.
