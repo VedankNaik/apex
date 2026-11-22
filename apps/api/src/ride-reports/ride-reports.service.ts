@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, lte } from 'drizzle-orm';
 import {
   rideReports,
   rides,
@@ -49,19 +49,30 @@ export class RideReportsService {
     }));
   }
 
-  /** Writes the report on one of the Member's Rides, replacing the one already there. */
+  /**
+   * Writes the report on one of the Member's Rides, replacing the one already
+   * there unless that one was written later. Returns the Ride with whichever
+   * report it now holds.
+   */
   async save(
     userId: string,
     rideId: string,
     input: RideReportInput,
   ): Promise<Ride> {
     await this.ridesService.requireOwn(userId, rideId);
+    const now = new Date();
+    // A device clock running ahead can't make a report outrank every later edit.
+    const writtenAt =
+      input.writtenAt && new Date(input.writtenAt) < now
+        ? new Date(input.writtenAt)
+        : now;
     await this.db
       .insert(rideReports)
-      .values({ rideId, text: input.text })
+      .values({ rideId, text: input.text, writtenAt })
       .onConflictDoUpdate({
         target: rideReports.rideId,
-        set: { text: input.text },
+        set: { text: input.text, writtenAt },
+        setWhere: lte(rideReports.writtenAt, writtenAt),
       });
     return this.ridesService.get(userId, rideId);
   }

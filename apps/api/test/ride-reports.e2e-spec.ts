@@ -218,6 +218,48 @@ describe('ride reports', () => {
     expect(await reportsOf(route.id)).toHaveLength(1);
   });
 
+  it('keeps a newer report when an older one written offline arrives after it', async () => {
+    const route = await createRoute();
+    const ride = await reported(
+      route.id,
+      asha,
+      '2026-11-01',
+      'Landslide cleared, one lane open.',
+    );
+
+    const response = await saveReport(ride.id, asha, {
+      text: 'Landslide at the second hairpin.',
+      writtenAt: '2026-11-01T09:00:00.000Z',
+    });
+
+    expect(response.status).toBe(200);
+    const { data } = rideReportsContract.save.responses[200].parse(
+      response.body,
+    );
+    expect(data.report?.text).toBe('Landslide cleared, one lane open.');
+    expect((await reportsOf(route.id)).map((r) => r.text)).toEqual([
+      'Landslide cleared, one lane open.',
+    ]);
+  });
+
+  it('replaces a report with one written after it, even when sent later', async () => {
+    const route = await createRoute();
+    const ride = await loggedRide(route.id, asha, '2026-11-01');
+    await saveReport(ride.id, asha, {
+      text: 'Landslide at the second hairpin.',
+      writtenAt: '2026-11-01T09:00:00.000Z',
+    });
+
+    await saveReport(ride.id, asha, {
+      text: 'Landslide cleared, one lane open.',
+      writtenAt: '2026-11-01T18:00:00.000Z',
+    });
+
+    expect((await reportsOf(route.id)).map((r) => r.text)).toEqual([
+      'Landslide cleared, one lane open.',
+    ]);
+  });
+
   it('deletes the report, keeping the Ride', async () => {
     const route = await createRoute();
     const ride = await reported(route.id, asha, '2026-11-01', 'Gravel patch.');
