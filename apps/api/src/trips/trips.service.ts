@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -6,6 +7,7 @@ import {
 import {
   and,
   asc,
+  type SQL,
   count,
   countDistinct,
   desc,
@@ -21,7 +23,12 @@ import {
   type Database,
   type Trip as TripRow,
 } from '@apex/db';
-import type { Trip, TripEntry, TripSummary } from '@apex/contracts';
+import type {
+  Trip,
+  TripDaysBody,
+  TripEntry,
+  TripSummary,
+} from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 
 /**
@@ -69,7 +76,7 @@ export class TripsService {
     const [trip] = await this.db
       .update(trips)
       .set({ name })
-      .where(and(eq(trips.id, tripId), eq(trips.userId, userId)))
+      .where(ownedTrip(userId, tripId))
       .returning();
     if (!trip) throw tripNotFound(tripId);
     return this.withDays(trip);
@@ -78,20 +85,27 @@ export class TripsService {
   /**
    * Replaces the Trip's days in full. Each Route must be live, or already in
    * the Trip: a Route its contributor deleted stays until the Member takes it
-   * out, but can't be added anew.
+   * out, but can't be added anew. A save `basedOn` an older copy of the Trip
+   * is refused, so one device never quietly undoes another's change.
    */
   async setDays(
     userId: string,
     tripId: string,
-    days: string[][],
+    { days, basedOn }: TripDaysBody,
   ): Promise<Trip> {
     const trip = await this.db.transaction(async (tx) => {
       const [owned] = await tx
         .select()
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.userId, userId)))
+        .where(ownedTrip(userId, tripId))
         .for('update');
       if (!owned) throw tripNotFound(tripId);
+      // Compared as the API hands it out: to the millisecond.
+      if (basedOn && owned.updatedAt.toISOString() !== basedOn) {
+        throw new ConflictException(
+          'This trip changed on another device. Reload it and try again.',
+        );
+      }
 
       const wanted = [...new Set(days.flat())];
       if (wanted.length > 0) {
@@ -138,7 +152,7 @@ export class TripsService {
   async delete(userId: string, tripId: string): Promise<void> {
     const deleted = await this.db
       .delete(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.userId, userId)))
+      .where(ownedTrip(userId, tripId))
       .returning({ id: trips.id });
     if (deleted.length === 0) throw tripNotFound(tripId);
   }
@@ -147,7 +161,7 @@ export class TripsService {
     const [trip] = await this.db
       .select()
       .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.userId, userId)));
+      .where(ownedTrip(userId, tripId));
     if (!trip) throw tripNotFound(tripId);
     return trip;
   }
@@ -191,6 +205,11 @@ function toTrip(trip: TripRow, days: TripEntry[][]): Trip {
     createdAt: trip.createdAt.toISOString(),
     updatedAt: trip.updatedAt.toISOString(),
   };
+}
+
+/** The Trip, if it is the Member's own. */
+function ownedTrip(userId: string, tripId: string): SQL {
+  return and(eq(trips.id, tripId), eq(trips.userId, userId))!;
 }
 
 function tripNotFound(tripId: string): NotFoundException {

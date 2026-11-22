@@ -79,6 +79,8 @@ export const tripsContract = c.router({
       400: errorBodySchema,
       401: errorBodySchema,
       404: errorBodySchema,
+      /** The Trip changed after the copy `basedOn` names. Nothing is saved. */
+      409: errorBodySchema,
       /** A Route that doesn't exist, or one deleted that wasn't in the Trip already. */
       422: errorBodySchema,
     },

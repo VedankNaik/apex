@@ -161,6 +161,36 @@ describe('trips', () => {
       });
     });
 
+    it('refuses a save based on an older copy of the Trip, keeping the newer days', async () => {
+      const trip = await createTrip();
+      const onLaptop = await setDays(trip.id, [[tamhini]]);
+      const laptopCopy = tripsContract.setDays.responses[200].parse(
+        onLaptop.body,
+      ).data;
+      await http()
+        .put(`/api/v1/trips/${trip.id}/days`)
+        .set('Cookie', asha)
+        .send({ days: [[tamhini, varandha]], basedOn: laptopCopy.updatedAt });
+
+      // The laptop saves again from the copy it had before the phone's change.
+      const stale = await http()
+        .put(`/api/v1/trips/${trip.id}/days`)
+        .set('Cookie', asha)
+        .send({ days: [[amboli]], basedOn: laptopCopy.updatedAt });
+
+      expect(stale.status).toBe(409);
+      const { error } = tripsContract.setDays.responses[409].parse(stale.body);
+      expect(error.message).toBe(
+        'This trip changed on another device. Reload it and try again.',
+      );
+      const after = await http()
+        .get(`/api/v1/trips/${trip.id}`)
+        .set('Cookie', asha);
+      expect(
+        dayNames(tripsContract.get.responses[200].parse(after.body).data),
+      ).toEqual([['Tamhini Ghat', 'Varandha Ghat']]);
+    });
+
     it('takes the same route on more than one day', async () => {
       const trip = await createTrip();
 
@@ -226,10 +256,10 @@ describe('trips', () => {
     it('stays in its day as removed, and can be saved back or taken out', async () => {
       const trip = await createTrip();
       await setDays(trip.id, [[tamhini, varandha], [amboli]]);
-      await ctx.db
-        .update(routes)
-        .set({ deletedAt: new Date() })
-        .where(eq(routes.id, varandha));
+      const deleted = await http()
+        .delete(`/api/v1/routes/${varandha}`)
+        .set('Cookie', sessionCookie(ownerId));
+      expect(deleted.status).toBe(200);
 
       const fetched = await http()
         .get(`/api/v1/trips/${trip.id}`)

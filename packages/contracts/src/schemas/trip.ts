@@ -27,6 +27,12 @@ export type TripNameBody = z.infer<typeof tripNameBodySchema>;
  * Trip's days in full. A day with no Routes is left out rather than sent empty.
  */
 export const tripDaysBodySchema = z.object({
+  /**
+   * The `updatedAt` of the copy these days were edited from. When the Trip has
+   * changed since, on another device say, the save is refused rather than
+   * overwriting that change. Left out, the days replace whatever is there.
+   */
+  basedOn: z.string().datetime().optional(),
   days: z
     .array(z.array(uuidSchema).min(1, 'A day needs at least one route'))
     .max(MAX_TRIP_DAYS, `A trip can have at most ${MAX_TRIP_DAYS} days`)

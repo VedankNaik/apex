@@ -50,7 +50,7 @@ export class TripsController {
     return tsRestHandler(contract.trips.setDays, async ({ params, body }) => ({
       status: 200,
       body: {
-        data: await this.tripsService.setDays(user.id, params.id, body.days),
+        data: await this.tripsService.setDays(user.id, params.id, body),
       },
     }));
   }
