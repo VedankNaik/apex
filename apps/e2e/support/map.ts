@@ -42,5 +42,7 @@ export const AGUMBE = {
 export async function tapRouteAt(page: Page, mapUrl: string): Promise<void> {
   await page.goto(mapUrl);
   await expect(page.getByText('Loading routes…')).toBeHidden();
+  // Fetched routes reach the canvas a moment after loading ends; a tap before then hits nothing.
+  await expectRoutesOnMap(page);
   await page.locator('.leaflet-container').click();
 }
