@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Ride, Route } from '@apex/contracts';
+import type { Ride, RideInput, Route } from '@apex/contracts';
 import { api, ApiError } from './api';
 import { rideReportsKey } from './ride-reports';
 import { rideErrorMessage, ridesKey } from './rides';
@@ -28,18 +28,19 @@ export function useMyRides() {
 }
 
 /**
- * Logs a Ride of `route` on a `YYYY-MM-DD` date. The route comes back with its
- * new ridden count, which the detail page and the map's card pick up at once.
- * Rejects with a message fit to show as is.
+ * Logs a Ride of `route` on a `YYYY-MM-DD` date, under a client-made `id` so
+ * trying again after a dropped connection returns the same Ride. The route
+ * comes back with its new ridden count, which the detail page and the map's
+ * card pick up at once. Rejects with a message fit to show as is.
  */
 export function useLogRide(route: Pick<Route, 'id'>) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (rideDate: string): Promise<Ride> => {
+    mutationFn: async (input: RideInput): Promise<Ride> => {
       let response;
       try {
-        response = await api.rides.log({ params: { id: route.id }, body: { rideDate } });
+        response = await api.rides.log({ params: { id: route.id }, body: input });
       } catch {
         throw new Error(rideErrorMessage(null));
       }

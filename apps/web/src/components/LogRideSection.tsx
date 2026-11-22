@@ -112,6 +112,8 @@ function LogRideForm({
   const [today] = useState(() => localToday());
   const [rideDate, setRideDate] = useState(today);
   const [report, setReport] = useState('');
+  // One per form, so trying again after a dropped connection can't log a second Ride.
+  const [rideId] = useState(() => crypto.randomUUID());
   const [invalid, setInvalid] = useState<string | null>(null);
   const [queueFailed, setQueueFailed] = useState(false);
   const error =
@@ -132,26 +134,29 @@ function LogRideForm({
         if (!online) {
           // With no connection the Ride and its report wait in the Outbox, Ride first.
           setQueueFailed(false);
-          queueRide(outboxCollection, { route, rideDate, report: text }).then(
+          queueRide(outboxCollection, { route, rideDate, report: text }, { id: rideId }).then(
             () => onDone({ rideDate, reportError: null, queued: true }),
             () => setQueueFailed(true),
           );
           return;
         }
-        logRide.mutate(rideDate, {
-          // The report goes after its Ride, which it needs. If it fails the Ride
-          // stays logged, and the report can be added from My rides.
-          onSuccess: (ride) => {
-            if (!text) return onDone({ rideDate, reportError: null });
-            saveReport.mutate(
-              { ride, text },
-              {
-                onSuccess: () => onDone({ rideDate, reportError: null }),
-                onError: (failure) => onDone({ rideDate, reportError: failure.message }),
-              },
-            );
+        logRide.mutate(
+          { rideDate, id: rideId },
+          {
+            // The report goes after its Ride, which it needs. If it fails the Ride
+            // stays logged, and the report can be added from My rides.
+            onSuccess: (ride) => {
+              if (!text) return onDone({ rideDate, reportError: null });
+              saveReport.mutate(
+                { ride, text },
+                {
+                  onSuccess: () => onDone({ rideDate, reportError: null }),
+                  onError: (failure) => onDone({ rideDate, reportError: failure.message }),
+                },
+              );
+            },
           },
-        });
+        );
       }}
     >
       <div className="flex flex-col gap-1.5">

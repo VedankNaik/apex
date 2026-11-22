@@ -45,5 +45,8 @@ export function rideErrorMessage(status: number | null): string {
   if (status === 400) return "Pick the day you rode it. It can't be in the future.";
   if (status === 401) return 'You were signed out. Sign in again, then try again.';
   if (status === 404) return 'This route or ride no longer exists.';
+  // Its client-made id names another Ride; sending it again can't help.
+  if (status === 409)
+    return 'This ride clashes with one already logged. Discard it and log it again.';
   return "Something went wrong on our side and your ride log wasn't updated. Try again in a moment.";
 }

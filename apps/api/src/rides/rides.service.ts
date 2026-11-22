@@ -40,24 +40,24 @@ export class RidesService {
       .values({ id: input.id, userId, routeId, rideDate: input.rideDate })
       .onConflictDoNothing({ target: rides.id })
       .returning();
-    if (!ride) return this.logged(userId, routeId, input.id);
+    if (!ride) return this.resent(userId, routeId, input.id);
     // Read after the insert, so the ridden count includes this Ride.
     return toRide(ride, null, await this.routesService.get(routeId));
   }
 
   /** The Ride an earlier send already logged under `id`, if it is this Member's Ride of this route. */
-  private async logged(
+  private async resent(
     userId: string,
     routeId: string,
     id: string | undefined,
   ): Promise<Ride> {
-    const [taken] = id
+    const [existing] = id
       ? await this.db
           .select({ userId: rides.userId, routeId: rides.routeId })
           .from(rides)
           .where(eq(rides.id, id))
       : [];
-    if (!id || taken?.userId !== userId || taken.routeId !== routeId) {
+    if (!id || existing?.userId !== userId || existing.routeId !== routeId) {
       throw new ConflictException(`Ride ${id} is already taken`);
     }
     return this.get(userId, id);

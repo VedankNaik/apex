@@ -108,12 +108,12 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
   const remove = useDeleteRideReport();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
-  const [queued, setQueued] = useState<'saved' | 'failed' | null>(null);
+  const [queueOutcome, setQueueOutcome] = useState<'saved' | 'failed' | null>(null);
   const busy = save.isPending || remove.isPending;
   const error =
     save.error ??
     remove.error ??
-    (queued === 'failed'
+    (queueOutcome === 'failed'
       ? new Error("Your report couldn't be saved on this device. Try again.")
       : null);
   const reportName = `ride report for ${ride.route.name} on ${date}`;
@@ -134,10 +134,10 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
               text,
             }).then(
               () => {
-                setQueued('saved');
+                setQueueOutcome('saved');
                 setEditing(false);
               },
-              () => setQueued('failed'),
+              () => setQueueOutcome('failed'),
             );
             return;
           }
@@ -188,7 +188,7 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
           disabled={busy}
           onClick={() => {
             remove.reset();
-            setQueued(null);
+            setQueueOutcome(null);
             setText(ride.report?.text ?? '');
             setEditing(true);
           }}
@@ -208,7 +208,7 @@ function OwnRideReportEditor({ ride, date }: { ride: Ride; date: string }) {
           </Button>
         )}
       </div>
-      {queued === 'saved' && (
+      {queueOutcome === 'saved' && (
         <p role="status" className="text-sm text-muted-foreground">
           Report saved on this device. It's sent once you're back online.
         </p>

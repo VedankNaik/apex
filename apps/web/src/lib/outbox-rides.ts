@@ -105,7 +105,7 @@ export function rideHandler(
   log: (ride: OutboxRide) => Promise<RideSendResult>,
   onSaved: (ride: Ride) => void | Promise<void>,
 ): OutboxHandler<OutboxRide> {
-  return savedHandler(log, onSaved, (status) => rideErrorMessage(status));
+  return savedHandler(log, onSaved, rideErrorMessage);
 }
 
 /** Sends Ride reports from the Outbox through `save`, then hands each Ride to `onSaved`. */
@@ -113,7 +113,7 @@ export function rideReportHandler(
   save: (report: OutboxRideReport) => Promise<RideSendResult>,
   onSaved: (ride: Ride) => void | Promise<void>,
 ): OutboxHandler<OutboxRideReport> {
-  return savedHandler(save, onSaved, (status) => rideReportErrorMessage(status));
+  return savedHandler(save, onSaved, rideReportErrorMessage);
 }
 
 function savedHandler<TItem extends OutboxRide | OutboxRideReport>(

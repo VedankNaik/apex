@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { Ride } from '@apex/contracts';
+import type { Ride, Route } from '@apex/contracts';
 import { api } from './api';
 import { contributorRoutesKey } from './contributor-routes';
 import { outboxSyncer } from './outbox';
@@ -25,48 +25,54 @@ import { routeKey } from './routes-query';
 import { routesCollection } from './routes-store';
 import { uploadRouteFormData } from './upload-route';
 
-/** Sends one Pending upload. Its id rides along as the client id, so a resend can't duplicate it. */
-async function publishPendingUpload(upload: PendingUpload): Promise<PublishResult> {
+/**
+ * Makes one API call for an Outbox item: what the API saved, the refusal it
+ * answered with, or `unreachable` when no answer came back.
+ */
+async function sendToApi<TData, TSaved>(
+  call: () => Promise<{ status: number; body: unknown }>,
+  savedStatus: number,
+  saved: (data: TData) => TSaved,
+): Promise<TSaved | { kind: 'refused'; status: number; body: unknown } | { kind: 'unreachable' }> {
   let response;
   try {
-    response = await api.routes.create({
-      body: uploadRouteFormData(pendingUploadFormValues(upload)),
-    });
+    response = await call();
   } catch {
     return { kind: 'unreachable' };
   }
-  return response.status === 201
-    ? { kind: 'published', route: response.body.data }
+  return response.status === savedStatus
+    ? saved((response.body as { data: TData }).data)
     : { kind: 'refused', status: response.status, body: response.body };
+}
+
+/** Sends one Pending upload. Its id rides along as the client id, so a resend can't duplicate it. */
+function publishPendingUpload(upload: PendingUpload): Promise<PublishResult> {
+  return sendToApi(
+    () => api.routes.create({ body: uploadRouteFormData(pendingUploadFormValues(upload)) }),
+    201,
+    (route: Route) => ({ kind: 'published', route }),
+  );
 }
 
 /** Logs one waiting Ride under its own id, so a resend returns the same Ride. */
-async function logRide(ride: OutboxRide): Promise<RideSendResult> {
-  let response;
-  try {
-    response = await api.rides.log(rideLogRequest(ride));
-  } catch {
-    return { kind: 'unreachable' };
-  }
-  return response.status === 201
-    ? { kind: 'saved', ride: response.body.data }
-    : { kind: 'refused', status: response.status, body: response.body };
+function logRide(ride: OutboxRide): Promise<RideSendResult> {
+  return sendToApi(
+    () => api.rides.log(rideLogRequest(ride)),
+    201,
+    (saved: Ride) => ({
+      kind: 'saved',
+      ride: saved,
+    }),
+  );
 }
 
 /** Saves one waiting Ride report. Its Ride holds one report, so a resend saves the same one. */
-async function saveRideReport(report: OutboxRideReport): Promise<RideSendResult> {
-  let response;
-  try {
-    response = await api.rideReports.save({
-      params: { id: report.rideId },
-      body: { text: report.text },
-    });
-  } catch {
-    return { kind: 'unreachable' };
-  }
-  return response.status === 200
-    ? { kind: 'saved', ride: response.body.data }
-    : { kind: 'refused', status: response.status, body: response.body };
+function saveRideReport(report: OutboxRideReport): Promise<RideSendResult> {
+  return sendToApi(
+    () => api.rideReports.save({ params: { id: report.rideId }, body: { text: report.text } }),
+    200,
+    (saved: Ride) => ({ kind: 'saved', ride: saved }),
+  );
 }
 
 let sync: (() => Promise<void>) | null = null;

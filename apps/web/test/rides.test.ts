@@ -70,6 +70,12 @@ describe('rideErrorMessage', () => {
     expect(rideErrorMessage(404)).toBe('This route or ride no longer exists.');
   });
 
+  it('asks for a discard when the Ride was already logged as another', () => {
+    expect(rideErrorMessage(409)).toBe(
+      'This ride clashes with one already logged. Discard it and log it again.',
+    );
+  });
+
   it("blames the connection when the request didn't reach Apex", () => {
     expect(rideErrorMessage(null)).toBe(
       "Couldn't reach Apex. Check your connection and try again.",
