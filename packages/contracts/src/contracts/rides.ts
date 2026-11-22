@@ -22,13 +22,18 @@ export const ridesContract = c.router({
     pathParams: routeIdSchema,
     body: rideInputSchema,
     responses: {
-      /** Every call logs another Ride; a route can be ridden many times. */
+      /**
+       * Every call logs another Ride; a route can be ridden many times. A call
+       * with the `id` of a Ride already logged returns that Ride instead.
+       */
       201: dataEnvelope(rideSchema),
       /** `:id` is not a UUID, or the ride date is missing, malformed or in the future. */
       400: errorBodySchema,
       401: errorBodySchema,
       /** No such route, or it was deleted. */
       404: errorBodySchema,
+      /** The `id` belongs to another Ride: another Member's, or one of another route. */
+      409: errorBodySchema,
     },
     summary: 'Log a Ride of a route',
   },

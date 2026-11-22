@@ -9,6 +9,7 @@ import {
 } from './common';
 import { lineStringSchema, positionSchema } from './geometry';
 import { ratingSummarySchema } from './review';
+import { rideDateSchema } from './ride-date';
 import { routeTagSchema, tagRefSchema } from './tag';
 import { contributorSchema } from './user';
 
@@ -91,6 +92,11 @@ export const uploadRouteMetadataSchema = z.object({
    * retry after a dropped connection returns the route instead of a duplicate.
    */
   clientId: uuidSchema.optional(),
+  /**
+   * The day it was ridden, sent for a Recording only. Publishing it also logs
+   * the contributor's Ride of the new route on that day.
+   */
+  rideDate: rideDateSchema.optional(),
 });
 
 export type UploadRouteMetadata = z.infer<typeof uploadRouteMetadataSchema>;
