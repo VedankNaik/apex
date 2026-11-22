@@ -42,6 +42,8 @@ export const routeSchema = z.object({
   tags: z.array(routeTagSchema),
   contributor: contributorSchema,
   rating: ratingSummarySchema,
+  /** How many Rides Members have logged of this route. Public; the Rides themselves are not. */
+  riddenCount: z.number().int().nonnegative(),
   createdAt: z.string().datetime(),
 });
 

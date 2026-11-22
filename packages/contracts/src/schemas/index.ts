@@ -3,6 +3,7 @@ export * from './envelope';
 export * from './geometry';
 export * from './point-of-interest';
 export * from './review';
+export * from './ride';
 export * from './route';
 export * from './tag';
 export * from './user';

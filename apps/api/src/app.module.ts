@@ -13,6 +13,7 @@ import { GeocodingModule } from './geocoding/geocoding.module';
 import { HealthModule } from './health/health.module';
 import { PointsOfInterestModule } from './points-of-interest/points-of-interest.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { RidesModule } from './rides/rides.module';
 import { RoutesModule } from './routes/routes.module';
 import { SavedRoutesModule } from './saved-routes/saved-routes.module';
 import { TagsModule } from './tags/tags.module';
@@ -58,6 +59,7 @@ import { WeatherModule } from './weather/weather.module';
     GeocodingModule,
     PointsOfInterestModule,
     ReviewsModule,
+    RidesModule,
     RoutesModule,
     SavedRoutesModule,
     TagsModule,

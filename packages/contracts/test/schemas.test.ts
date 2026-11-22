@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   dataEnvelope,
   errorBodySchema,
   lineStringSchema,
   paginatedEnvelope,
   planRouteBodySchema,
+  isFutureRideDate,
   reviewInputSchema,
+  rideInputSchema,
   routeSchema,
   tagCategorySchema,
   uploadRouteMetadataSchema,
@@ -40,6 +42,7 @@ const validRoute = {
   ],
   contributor: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3303', name: 'Asha', avatarUrl: null },
   rating: { average: 4.5, count: 2 },
+  riddenCount: 3,
   createdAt: '2026-08-14T06:30:00.000Z',
 };
 
@@ -56,6 +59,52 @@ describe('reviewInputSchema', () => {
     expect(reviewInputSchema.parse({ rating: 4, text: '  Lovely  ' }).text).toBe('Lovely');
     expect(reviewInputSchema.safeParse({ rating: 4, text: 'a'.repeat(2001) }).success).toBe(false);
   });
+});
+
+describe('isFutureRideDate', () => {
+  // 12:00 UTC on 22 Nov: already 23 Nov east of UTC+12, so 23 Nov has happened somewhere.
+  const noonUtc = new Date('2026-11-22T12:00:00Z');
+
+  it('accepts today and earlier', () => {
+    expect(isFutureRideDate('2026-11-22', noonUtc)).toBe(false);
+    expect(isFutureRideDate('2025-01-01', noonUtc)).toBe(false);
+  });
+
+  it('accepts a date some time zone has already reached', () => {
+    expect(isFutureRideDate('2026-11-23', noonUtc)).toBe(false);
+  });
+
+  it('rejects a date no time zone has reached yet', () => {
+    expect(isFutureRideDate('2026-11-24', noonUtc)).toBe(true);
+    expect(isFutureRideDate('2026-11-23', new Date('2026-11-22T09:00:00Z'))).toBe(true);
+  });
+});
+
+describe('rideInputSchema', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-22T06:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('accepts a ride date of today', () => {
+    expect(rideInputSchema.parse({ rideDate: '2026-11-22' })).toEqual({ rideDate: '2026-11-22' });
+  });
+
+  it('rejects a future ride date with a clear message', () => {
+    const result = rideInputSchema.safeParse({ rideDate: '2026-12-01' });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe("A ride date can't be in the future");
+  });
+
+  it.each(['22/11/2026', '2026-11-31', '2026-2-3', '', 20261122])(
+    'rejects %j, which is not a calendar date',
+    (rideDate) => {
+      expect(rideInputSchema.safeParse({ rideDate }).success).toBe(false);
+    },
+  );
 });
 
 describe('lineStringSchema', () => {
@@ -118,6 +167,10 @@ describe('routeSchema', () => {
 
   it('rejects a non-integer elevation gain', () => {
     expect(routeSchema.safeParse({ ...validRoute, elevationGainM: 810.5 }).success).toBe(false);
+  });
+
+  it('rejects a negative ridden count', () => {
+    expect(routeSchema.safeParse({ ...validRoute, riddenCount: -1 }).success).toBe(false);
   });
 
   it('rejects a route without geometry', () => {

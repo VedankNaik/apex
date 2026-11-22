@@ -18,6 +18,7 @@ import {
 import {
   intersectsBbox,
   reviews,
+  rides,
   routes,
   routeTags,
   tagCategories,
@@ -292,9 +293,10 @@ export class RoutesService {
     rows: { route: RouteRow; contributor: User }[],
   ): Promise<Route[]> {
     const routeIds = rows.map(({ route }) => route.id);
-    const [tagsByRoute, ratingsByRoute] = await Promise.all([
+    const [tagsByRoute, ratingsByRoute, riddenCounts] = await Promise.all([
       this.tagsFor(routeIds),
       this.ratingsFor(routeIds),
+      this.riddenCountsFor(routeIds),
     ]);
     return rows.map(({ route, contributor }) => ({
       id: route.id,
@@ -313,6 +315,7 @@ export class RoutesService {
         avatarUrl: contributor.avatarUrl,
       },
       rating: ratingsByRoute.get(route.id) ?? { average: null, count: 0 },
+      riddenCount: riddenCounts.get(route.id) ?? 0,
       createdAt: route.createdAt.toISOString(),
     }));
   }
@@ -342,6 +345,20 @@ export class RoutesService {
       });
     }
     return byRoute;
+  }
+
+  /** How many Rides each ridden route has. */
+  private async riddenCountsFor(
+    routeIds: string[],
+  ): Promise<Map<string, number>> {
+    if (routeIds.length === 0) return new Map();
+
+    const rows = await this.db
+      .select({ routeId: rides.routeId, total: count() })
+      .from(rides)
+      .where(inArray(rides.routeId, routeIds))
+      .groupBy(rides.routeId);
+    return new Map(rows.map(({ routeId, total }) => [routeId, total]));
   }
 
   /**
