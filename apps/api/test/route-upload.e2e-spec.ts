@@ -1,8 +1,8 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
-import { routes, seedTagTaxonomy, users } from '@apex/db';
-import { routesContract } from '@apex/contracts';
+import { rides, routes, seedTagTaxonomy, users } from '@apex/db';
+import { ridesContract, routesContract } from '@apex/contracts';
 import { ElevationProvider, RoutingProvider } from '@api/routing/providers';
 import { GpxStorage } from '@api/storage/gpx-storage';
 import { FakeGpxStorage } from './support/fake-gpx-storage';
@@ -129,6 +129,46 @@ describe('POST /routes', () => {
     expect(routesContract.get.responses[200].parse(detail.body).data).toEqual(
       data,
     );
+  });
+
+  describe('from a Recording, with its ride date', () => {
+    const CLIENT_ID = '6f1c2f0e-3b54-4d8e-9a57-0d2f6a1c9b11';
+    const rideLog = async () =>
+      ridesContract.list.responses[200].parse(
+        (await http().get('/api/v1/rides').set('Cookie', cookie)).body,
+      ).data;
+
+    it('logs a Ride of the new route on that date for its contributor', async () => {
+      const response = await upload().field('rideDate', '2026-11-01');
+
+      expect(response.status).toBe(201);
+      const { data } = routesContract.create.responses[201].parse(
+        response.body,
+      );
+      expect(data.riddenCount).toBe(1);
+      expect(await rideLog()).toMatchObject([
+        { rideDate: '2026-11-01', route: { id: data.id } },
+      ]);
+    });
+
+    it('logs one Ride when the upload is sent again', async () => {
+      await upload()
+        .field('clientId', CLIENT_ID)
+        .field('rideDate', '2026-11-01');
+      await upload()
+        .field('clientId', CLIENT_ID)
+        .field('rideDate', '2026-11-01');
+
+      expect(await rideLog()).toHaveLength(1);
+    });
+
+    it('rejects a future ride date with 400 and stores nothing', async () => {
+      const response = await upload().field('rideDate', '2999-01-01');
+
+      expect(response.status).toBe(400);
+      expect(await ctx.db.select().from(routes)).toHaveLength(0);
+      expect(await ctx.db.select().from(rides)).toHaveLength(0);
+    });
   });
 
   describe('with a clientId', () => {

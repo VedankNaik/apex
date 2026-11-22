@@ -237,6 +237,15 @@ export class RoutesService {
         geometry,
         ...stats,
       });
+      // A Recording was ridden as it was recorded. In the same transaction, so a
+      // resend that finds the route by its clientId finds this Ride logged too.
+      if (metadata.rideDate) {
+        await tx.insert(rides).values({
+          userId: contributorId,
+          routeId: id,
+          rideDate: metadata.rideDate,
+        });
+      }
       if (tagValueIds.length > 0) {
         await tx
           .insert(routeTags)

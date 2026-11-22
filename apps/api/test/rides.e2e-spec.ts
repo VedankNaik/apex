@@ -105,6 +105,39 @@ describe('rides', () => {
     });
   });
 
+  it('logs a Ride once when it is sent again with the same client-made id', async () => {
+    const route = await createRoute();
+    const id = '6f1c2b9e-3d4a-4e5f-8a6b-7c8d9e0f1a2b';
+
+    const first = await logRide(route.id, asha, { rideDate: '2026-11-01', id });
+    const again = await logRide(route.id, asha, { rideDate: '2026-11-01', id });
+
+    expect(first.status).toBe(201);
+    expect(again.status).toBe(201);
+    const { data } = ridesContract.log.responses[201].parse(again.body);
+    expect(data).toMatchObject({
+      id,
+      rideDate: '2026-11-01',
+      route: { id: route.id, riddenCount: 1 },
+    });
+    expect(await rideLog(asha)).toHaveLength(1);
+  });
+
+  it("refuses with 409 a client-made id already taken by another Member's Ride", async () => {
+    const route = await createRoute();
+    const id = '6f1c2b9e-3d4a-4e5f-8a6b-7c8d9e0f1a2b';
+    await logRide(route.id, kabir, { rideDate: '2026-11-01', id });
+
+    const response = await logRide(route.id, asha, {
+      rideDate: '2026-11-01',
+      id,
+    });
+
+    expect(response.status).toBe(409);
+    expect(await rideLog(asha)).toHaveLength(0);
+    expect(await riddenCount(route.id)).toBe(1);
+  });
+
   it('rejects a future ride date with 400 and logs nothing', async () => {
     const route = await createRoute();
 

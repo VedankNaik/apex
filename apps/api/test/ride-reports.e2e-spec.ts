@@ -199,6 +199,25 @@ describe('ride reports', () => {
     ]);
   });
 
+  it('returns the same report when it is sent again on a Ride logged with a client-made id', async () => {
+    const route = await createRoute();
+    const rideId = '6f1c2b9e-3d4a-4e5f-8a6b-7c8d9e0f1a2b';
+    await http()
+      .post(`/api/v1/routes/${route.id}/rides`)
+      .set('Cookie', asha)
+      .send({ rideDate: '2026-11-01', id: rideId });
+    const body = { text: 'Landslide cleared near the second hairpin.' };
+
+    const first = await saveReport(rideId, asha, body);
+    const again = await saveReport(rideId, asha, body);
+
+    const parse = (response: { body: unknown }) =>
+      rideReportsContract.save.responses[200].parse(response.body).data.report;
+    expect(again.status).toBe(200);
+    expect(parse(again)).toEqual(parse(first));
+    expect(await reportsOf(route.id)).toHaveLength(1);
+  });
+
   it('deletes the report, keeping the Ride', async () => {
     const route = await createRoute();
     const ride = await reported(route.id, asha, '2026-11-01', 'Gravel patch.');

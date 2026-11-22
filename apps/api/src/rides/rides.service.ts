@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import {
   rideReports,
@@ -19,7 +23,11 @@ export class RidesService {
     private readonly routesService: RoutesService,
   ) {}
 
-  /** Logs another Ride of a live route. A contributor may ride their own route too. */
+  /**
+   * Logs another Ride of a live route. A contributor may ride their own route
+   * too. A Ride sent again under the client-made `id` it was logged with comes
+   * back as it is, so a resend never logs it twice.
+   */
   async log(userId: string, routeId: string, input: RideInput): Promise<Ride> {
     const [live] = await this.db
       .select({ id: routes.id })
@@ -29,10 +37,30 @@ export class RidesService {
 
     const [ride] = await this.db
       .insert(rides)
-      .values({ userId, routeId, rideDate: input.rideDate })
+      .values({ id: input.id, userId, routeId, rideDate: input.rideDate })
+      .onConflictDoNothing({ target: rides.id })
       .returning();
+    if (!ride) return this.logged(userId, routeId, input.id);
     // Read after the insert, so the ridden count includes this Ride.
     return toRide(ride, null, await this.routesService.get(routeId));
+  }
+
+  /** The Ride an earlier send already logged under `id`, if it is this Member's Ride of this route. */
+  private async logged(
+    userId: string,
+    routeId: string,
+    id: string | undefined,
+  ): Promise<Ride> {
+    const [taken] = id
+      ? await this.db
+          .select({ userId: rides.userId, routeId: rides.routeId })
+          .from(rides)
+          .where(eq(rides.id, id))
+      : [];
+    if (!id || taken?.userId !== userId || taken.routeId !== routeId) {
+      throw new ConflictException(`Ride ${id} is already taken`);
+    }
+    return this.get(userId, id);
   }
 
   /** The Member's Rides of live routes, newest ride date first, each with its report. */
