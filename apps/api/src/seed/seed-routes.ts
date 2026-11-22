@@ -1,4 +1,5 @@
 import type { tagTaxonomy } from '@apex/db';
+import type { LonLat } from '@api/routing/providers';
 
 type TagRefOf<C> = C extends {
   slug: infer Category extends string;
@@ -16,11 +17,16 @@ export interface SeedRoute {
   name: string;
   description: string;
   tags: TagRef[];
+  /**
+   * Points along the road riders take, start to finish. `scripts/build-seed-gpx.ts`
+   * routes through them to build the GPX; vias pin the router to that road.
+   */
+  waypoints: LonLat[];
 }
 
 /**
  * The cold-start routes (GLOSSARY.md → Seed route). Each GPX in `gpx/` is built
- * by `scripts/build-seed-gpx.mjs`, which also holds the waypoints.
+ * from the route's waypoints by `scripts/build-seed-gpx.ts`.
  */
 export const seedRoutes: SeedRoute[] = [
   {
@@ -39,6 +45,13 @@ export const seedRoutes: SeedRoute[] = [
       'best-season/post-monsoon',
       'difficulty/moderate',
     ],
+    waypoints: [
+      [73.7856, 18.5089], // Chandni Chowk, Pune
+      [73.6797, 18.5122], // Pirangut
+      [73.5156, 18.5147], // Mulshi
+      [73.429, 18.46], // Tamhini
+      [73.273, 18.234], // Mangaon
+    ],
   },
   {
     slug: 'malshej-ghat',
@@ -56,6 +69,11 @@ export const seedRoutes: SeedRoute[] = [
       'fuel-stops/moderate',
       'best-season/post-monsoon',
       'difficulty/moderate',
+    ],
+    waypoints: [
+      [73.3917, 19.2533], // Murbad
+      [73.713, 19.338], // Malshej Ghat
+      [73.993, 19.267], // Otur
     ],
   },
   {
@@ -76,6 +94,11 @@ export const seedRoutes: SeedRoute[] = [
       'best-season/post-monsoon',
       'difficulty/moderate',
     ],
+    waypoints: [
+      [73.8217, 15.9056], // Sawantwadi
+      [73.9983, 15.9619], // Amboli
+      [74.21, 16.1167], // Ajara
+    ],
   },
   {
     slug: 'agumbe-ghat',
@@ -92,6 +115,11 @@ export const seedRoutes: SeedRoute[] = [
       'fuel-stops/sparse',
       'best-season/avoid-monsoon',
       'difficulty/challenging',
+    ],
+    waypoints: [
+      [74.9853, 13.463], // Hebri
+      [75.095, 13.503], // Agumbe
+      [75.2353, 13.6889], // Thirthahalli
     ],
   },
   {
@@ -110,6 +138,10 @@ export const seedRoutes: SeedRoute[] = [
       'best-season/post-monsoon',
       'difficulty/challenging',
     ],
+    waypoints: [
+      [76.97, 10.48], // Aliyar
+      [76.955, 10.327], // Valparai
+    ],
   },
   {
     slug: 'nandi-hills',
@@ -125,6 +157,10 @@ export const seedRoutes: SeedRoute[] = [
       'fuel-stops/plentiful',
       'best-season/year-round',
       'difficulty/beginner',
+    ],
+    waypoints: [
+      [77.71, 13.247], // Devanahalli
+      [77.683, 13.37], // Nandi Hills summit
     ],
   },
   {
@@ -142,6 +178,11 @@ export const seedRoutes: SeedRoute[] = [
       'best-season/winter',
       'difficulty/beginner',
     ],
+    waypoints: [
+      [80.26, 12.983], // Thiruvanmiyur, Chennai
+      [80.195, 12.62], // Mahabalipuram
+      [79.83, 11.934], // Puducherry
+    ],
   },
   {
     slug: 'alibag-murud-coastal',
@@ -157,6 +198,11 @@ export const seedRoutes: SeedRoute[] = [
       'fuel-stops/moderate',
       'best-season/winter',
       'difficulty/beginner',
+    ],
+    waypoints: [
+      [72.871, 18.6414], // Alibag
+      [72.93, 18.55], // Revdanda
+      [72.964, 18.327], // Murud
     ],
   },
   {
@@ -175,6 +221,12 @@ export const seedRoutes: SeedRoute[] = [
       'best-season/winter',
       'difficulty/beginner',
     ],
+    waypoints: [
+      [73.958, 15.283], // Margao
+      [74.05, 15.01], // Canacona
+      [74.124, 14.813], // Karwar
+      [74.318, 14.547], // Gokarna
+    ],
   },
   {
     slug: 'bhuj-white-rann',
@@ -192,6 +244,10 @@ export const seedRoutes: SeedRoute[] = [
       'best-season/winter',
       'difficulty/beginner',
     ],
+    waypoints: [
+      [69.6669, 23.242], // Bhuj
+      [69.66, 23.83], // Dhordo
+    ],
   },
   {
     slug: 'jaisalmer-sam-dunes',
@@ -208,6 +264,10 @@ export const seedRoutes: SeedRoute[] = [
       'best-season/winter',
       'difficulty/beginner',
     ],
+    waypoints: [
+      [70.9083, 26.9157], // Jaisalmer
+      [70.51, 26.829], // Sam sand dunes
+    ],
   },
   {
     slug: 'hampi-anegundi',
@@ -223,6 +283,11 @@ export const seedRoutes: SeedRoute[] = [
       'fuel-stops/plentiful',
       'best-season/winter',
       'difficulty/beginner',
+    ],
+    waypoints: [
+      [76.387, 15.269], // Hosapete
+      [76.46, 15.335], // Hampi
+      [76.49, 15.35], // Anegundi
     ],
   },
 ];
