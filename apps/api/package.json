@@ -15,6 +15,7 @@
     "start:prod": "node dist/main",
     "seed": "nest start --entryFile seed",
     "seed:gpx": "ts-node --transpile-only -r tsconfig-paths/register scripts/build-seed-gpx.ts",
+    "seed:table": "ts-node --transpile-only -r tsconfig-paths/register scripts/seed-route-table.ts",
     "lint": "eslint \"{src,apps,libs,test,scripts}/**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests && jest --config ./test/jest-e2e.json --passWithNoTests",
