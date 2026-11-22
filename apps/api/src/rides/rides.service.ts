@@ -14,8 +14,11 @@ export class RidesService {
 
   /** Logs another Ride of a live route. A contributor may ride their own route too. */
   async log(userId: string, routeId: string, input: RideInput): Promise<Ride> {
-    // Throws 404 for an unknown or deleted route before anything is written.
-    await this.routesService.get(routeId);
+    const [live] = await this.db
+      .select({ id: routes.id })
+      .from(routes)
+      .where(withoutDeleted(routes, eq(routes.id, routeId)));
+    if (!live) throw new NotFoundException(`Route ${routeId} not found`);
 
     const [ride] = await this.db
       .insert(rides)
