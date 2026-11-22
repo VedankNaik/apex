@@ -50,7 +50,7 @@ This removes the reason ADR-0011 gave for ruling out Open-Meteo elevation. Open 
 On 2026-11-22, through the adapters themselves:
 
 - **Nominatim:** "Lonavala" returned Lonavala, Mawal, Pune, Maharashtra (18.7549, 73.4017). "Panaji" returned Panaji, North Goa (15.4990, 73.8282). A made-up name returned no place. Three searches sent at once were answered 1.5 s and 2.0 s apart.
-- **Open-Meteo:** a forecast for 2026-11-25 at the start, middle and end of Amboli Ghat. At the start: 22.5–34.8 °C, 12% chance of rain, 0 mm, wind up to 13.6 km/h. The range ran from 2026-11-22 to 2026-12-07 (16 days). A date beyond it answered 400.
+- **Open-Meteo:** a forecast for 2026-11-25 at the start, middle and end of Amboli Ghat. At the start: 22.5–34.8 °C, 12% chance of rain, 0 mm, wind up to 13.6 km/h. The range ran from 2026-11-22 to 2026-12-07 (16 days). Every field had a value on all 16 days, and a date beyond answered 400.
 - **Overpass:** 13 Points of interest within 2 km of Amboli Ghat (5 fuel, 3 food, 1 stay, 4 viewpoints) in 37.6 s. A 3-point line through Varandha Ghat returned 14, in 36–51 s.
 
 ## Usage terms and limits
@@ -64,6 +64,7 @@ The adapters stay inside these:
 - Nominatim calls run one at a time, at least 1.1 s apart. The API is one process, so this holds across riders. Near me must search when the rider submits a city, never as they type, and cache results per normalised name.
 - All three send the User-Agent `Apex (+<FRONTEND_URL>)`.
 - One Overpass query fetches a Route's Points of interest, and the Points of interest feature must cache them per Route. The line is thinned to at most 200 points. The query gets 60 s, not the usual 15 s, because the public instance is slow.
+- An Overpass answer with a `remark` (the query ran out of time or memory and returned what it had so far) counts as a failure, so a partial list is never cached.
 - One Open-Meteo request covers every point of a forecast.
 - The map already credits OpenStreetMap. The weather UI must credit Open-Meteo.
 
