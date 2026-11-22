@@ -4,6 +4,7 @@ import {
   reviews,
   rideReports,
   rides,
+  routePointsOfInterest,
   routeTags,
   routes,
   tagCategories,
@@ -221,5 +222,34 @@ describe('ride reports', () => {
     await db.delete(rides).where(eq(rides.id, ride.id));
 
     expect(await db.select().from(rideReports)).toHaveLength(0);
+  });
+});
+
+describe('route points of interest', () => {
+  beforeEach(() => resetDatabase(db));
+
+  const FUEL = [
+    { kind: 'fuel', name: 'Bharat Petroleum', position: [73.0, 18.0] as [number, number] },
+  ];
+
+  it('rejects a second cached list for the same route', async () => {
+    const user = await createUser(db);
+    const route = await createRoute(db, { userId: user.id });
+    await db.insert(routePointsOfInterest).values({ routeId: route.id, points: FUEL });
+
+    await expectSqlState(
+      db.insert(routePointsOfInterest).values({ routeId: route.id, points: [] }),
+      UNIQUE_VIOLATION,
+    );
+  });
+
+  it('drops the cached list when its route row is removed', async () => {
+    const user = await createUser(db);
+    const route = await createRoute(db, { userId: user.id });
+    await db.insert(routePointsOfInterest).values({ routeId: route.id, points: FUEL });
+
+    await db.delete(routes).where(eq(routes.id, route.id));
+
+    expect(await db.select().from(routePointsOfInterest)).toHaveLength(0);
   });
 });
