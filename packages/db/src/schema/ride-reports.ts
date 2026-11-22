@@ -16,6 +16,8 @@ export const rideReports = pgTable(
       .notNull()
       .references(() => rides.id, { onDelete: 'cascade' }),
     text: text('text').notNull(),
+    /** When the Member wrote the current text. An older write never replaces a newer one. */
+    writtenAt: timestamp('written_at', { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
