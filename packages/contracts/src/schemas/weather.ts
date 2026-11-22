@@ -23,6 +23,11 @@ export function forecastRange(now: Date = new Date()): { first: string; last: st
   return { first: day(0), last: day(FORECAST_DAYS - 1) };
 }
 
+/** What a rider is told when they pick a day outside `forecastRange()`. */
+export function forecastRangeMessage({ first, last }: { first: string; last: string }): string {
+  return `Forecasts cover the next ${FORECAST_DAYS} days only. Pick a date from ${first} to ${last}.`;
+}
+
 /**
  * The months, 1–12, of India's south-west monsoon, June to September — when a
  * Route tagged "Avoid monsoon" gets a warning.

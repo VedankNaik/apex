@@ -8,9 +8,9 @@ import {
 import { eq } from 'drizzle-orm';
 import { routes, withoutDeleted, type Database } from '@apex/db';
 import {
-  FORECAST_DAYS,
   FORECAST_PLACES,
   forecastRange,
+  forecastRangeMessage,
   haversineKm,
   type RouteWeather,
 } from '@apex/contracts';
@@ -29,11 +29,9 @@ export class WeatherService {
   ) {}
 
   async forRoute(routeId: string, date: string): Promise<RouteWeather> {
-    const { first, last } = forecastRange();
-    if (date < first || date > last) {
-      throw new BadRequestException(
-        `Forecasts cover the next ${FORECAST_DAYS} days only. Pick a date from ${first} to ${last}.`,
-      );
+    const range = forecastRange();
+    if (date < range.first || date > range.last) {
+      throw new BadRequestException(forecastRangeMessage(range));
     }
 
     const [route] = await this.db
