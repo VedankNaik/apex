@@ -206,20 +206,26 @@ describe('POST /routes', () => {
       ]);
 
       expect(responses.map((response) => response.status)).toEqual([201, 201]);
-      expect(responses[0].body.data.id).toBe(responses[1].body.data.id);
+      const [a, b] = responses.map(
+        (response) =>
+          routesContract.create.responses[201].parse(response.body).data.id,
+      );
+      expect(a).toBe(b);
       expect(await ctx.db.select().from(routes)).toHaveLength(1);
     });
 
     it('lets the same ride be uploaded again once its route was deleted', async () => {
-      const first = await upload().field('clientId', CLIENT_ID);
-      await http()
-        .delete(`/api/v1/routes/${first.body.data.id}`)
-        .set('Cookie', cookie);
+      const first = routesContract.create.responses[201].parse(
+        (await upload().field('clientId', CLIENT_ID)).body,
+      ).data;
+      await http().delete(`/api/v1/routes/${first.id}`).set('Cookie', cookie);
 
       const again = await upload().field('clientId', CLIENT_ID);
 
       expect(again.status).toBe(201);
-      expect(again.body.data.id).not.toBe(first.body.data.id);
+      expect(
+        routesContract.create.responses[201].parse(again.body).data.id,
+      ).not.toBe(first.id);
     });
 
     it('scopes the clientId to its contributor', async () => {
