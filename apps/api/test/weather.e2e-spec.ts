@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { eq } from 'drizzle-orm';
 import { routes, users } from '@apex/db';
-import { forecastRange, weatherContract } from '@apex/contracts';
+import { weatherContract } from '@apex/contracts';
 import { WeatherProvider } from '@api/weather/weather.provider';
 import { FakeWeatherProvider } from './support/fake-providers';
 import {
@@ -153,11 +153,37 @@ describe('GET /routes/:id/weather', () => {
     ]);
   });
 
-  it('forecasts the first and last day of the range', async () => {
-    const { first, last } = forecastRange();
+  it('takes the middle from halfway along the line, between its points', async () => {
+    await ctx.db
+      .update(routes)
+      .set({
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [73.0, 18.0],
+            [73.0, 18.4],
+          ],
+        },
+      })
+      .where(eq(routes.id, routeId));
 
-    expect((await forecast(first)).status).toBe(200);
-    expect((await forecast(last)).status).toBe(200);
+    const response = await forecast(daysAhead(1));
+
+    const { data } = weatherContract.forRoute.responses[200].parse(
+      response.body,
+    );
+    expect(
+      data.points.map(({ place, position }) => ({ place, position })),
+    ).toEqual([
+      { place: 'start', position: [73.0, 18.0] },
+      { place: 'middle', position: [73.0, 18.2] },
+      { place: 'end', position: [73.0, 18.4] },
+    ]);
+  });
+
+  it('forecasts the first and last day of the range: today and 15 days on', async () => {
+    expect((await forecast(daysAhead(0))).status).toBe(200);
+    expect((await forecast(daysAhead(15))).status).toBe(200);
   });
 
   it.each([
@@ -170,9 +196,8 @@ describe('GET /routes/:id/weather', () => {
     const { error } = weatherContract.forRoute.responses[400].parse(
       response.body,
     );
-    const { first, last } = forecastRange();
     expect(error.message).toBe(
-      `Forecasts cover the next 16 days only. Pick a date from ${first} to ${last}.`,
+      `Forecasts cover the next 16 days only. Pick a date from ${daysAhead(0)} to ${daysAhead(15)}.`,
     );
     expect(weather.requests).toEqual([]);
   });

@@ -1,14 +1,7 @@
+import type { DailyForecast } from '@apex/contracts';
 import type { LonLat } from '@api/routing/providers';
 
-/** The weather at one point over one day. */
-export interface DailyForecast {
-  minTempC: number;
-  maxTempC: number;
-  /** Highest chance of rain in any hour of the day. */
-  rainChancePercent: number;
-  rainMm: number;
-  maxWindKmh: number;
-}
+export type { DailyForecast };
 
 /**
  * Forecasts the weather. An abstract class so it doubles as the Nest injection

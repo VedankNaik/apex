@@ -11,20 +11,30 @@ export const FORECAST_DAYS = 16;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The first and last day a forecast can be asked for, both `YYYY-MM-DD`. */
+export interface ForecastRange {
+  first: string;
+  last: string;
+}
+
 /**
- * The first and last day a forecast can be asked for, `YYYY-MM-DD`: today in
- * UTC through `FORECAST_DAYS - 1` days later. Counted in UTC so the API and
- * every browser agree; in India that ends a day short of the provider's own
- * range, so a date offered is always one it can forecast.
+ * Today in UTC through `FORECAST_DAYS - 1` days later. Counted in UTC so the
+ * API and every browser agree; in India that ends a day short of the
+ * provider's own range, so a date offered is always one it can forecast.
  */
-export function forecastRange(now: Date = new Date()): { first: string; last: string } {
+export function forecastRange(now: Date = new Date()): ForecastRange {
   const day = (offset: number) =>
     new Date(now.getTime() + offset * DAY_MS).toISOString().slice(0, 10);
   return { first: day(0), last: day(FORECAST_DAYS - 1) };
 }
 
+/** Whether a `YYYY-MM-DD` date can be forecast. */
+export function isInForecastRange(date: string, { first, last }: ForecastRange): boolean {
+  return date >= first && date <= last;
+}
+
 /** What a rider is told when they pick a day outside `forecastRange()`. */
-export function forecastRangeMessage({ first, last }: { first: string; last: string }): string {
+export function forecastRangeMessage({ first, last }: ForecastRange): string {
   return `Forecasts cover the next ${FORECAST_DAYS} days only. Pick a date from ${first} to ${last}.`;
 }
 

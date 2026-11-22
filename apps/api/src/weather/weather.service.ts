@@ -11,6 +11,7 @@ import {
   FORECAST_PLACES,
   forecastRange,
   forecastRangeMessage,
+  isInForecastRange,
   haversineKm,
   type RouteWeather,
 } from '@apex/contracts';
@@ -30,7 +31,7 @@ export class WeatherService {
 
   async forRoute(routeId: string, date: string): Promise<RouteWeather> {
     const range = forecastRange();
-    if (date < range.first || date > range.last) {
+    if (!isInForecastRange(date, range)) {
       throw new BadRequestException(forecastRangeMessage(range));
     }
 
@@ -60,16 +61,25 @@ export class WeatherService {
   }
 }
 
-/** The line's first point, the point nearest halfway along it, and its last. */
+/** The line's first point, the point halfway along it, and its last. */
 function startMiddleEnd(line: LonLat[]): [LonLat, LonLat, LonLat] {
-  const along = [0];
-  for (let i = 1; i < line.length; i++) {
-    along.push(along[i - 1] + haversineKm(line[i - 1], line[i]));
+  return [line[0], halfwayAlong(line), line[line.length - 1]];
+}
+
+/** The point half the line's length from its start, between two of its points if need be. */
+function halfwayAlong(line: LonLat[]): LonLat {
+  const segments = line.slice(1).map((end, i) => haversineKm(line[i], end));
+  let remaining = segments.reduce((total, km) => total + km, 0) / 2;
+  for (let i = 0; i < segments.length; i++) {
+    if (remaining <= segments[i] && segments[i] > 0) {
+      const t = remaining / segments[i];
+      const [lon0, lat0] = line[i];
+      const [lon1, lat1] = line[i + 1];
+      // To the metre: what the provider is asked about, and the API returns.
+      const round = (degrees: number) => Number(degrees.toFixed(5));
+      return [round(lon0 + t * (lon1 - lon0)), round(lat0 + t * (lat1 - lat0))];
+    }
+    remaining -= segments[i];
   }
-  const half = along[along.length - 1] / 2;
-  let middle = 0;
-  for (let i = 1; i < line.length; i++) {
-    if (Math.abs(along[i] - half) < Math.abs(along[middle] - half)) middle = i;
-  }
-  return [line[0], line[middle], line[line.length - 1]];
+  return line[line.length - 1];
 }
