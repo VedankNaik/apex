@@ -40,7 +40,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Routing, elevation, geocoding and Points of interest, faked: the API never calls the public servers.
+      // Every outside provider the API calls is faked: it never reaches the public servers.
       command: `node scripts/fake-providers.mjs ${PROVIDERS_PORT}`,
       url: `${PROVIDERS_ORIGIN}/health`,
       reuseExistingServer: false,
@@ -65,6 +65,7 @@ export default defineConfig({
         ELEVATION_URL: `${PROVIDERS_ORIGIN}/elevation`,
         GEOCODING_URL: `${PROVIDERS_ORIGIN}/geocoding`,
         POINTS_OF_INTEREST_URL: `${PROVIDERS_ORIGIN}/interpreter`,
+        WEATHER_URL: `${PROVIDERS_ORIGIN}/forecast`,
       },
     },
     {

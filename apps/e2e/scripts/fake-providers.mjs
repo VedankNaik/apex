@@ -1,8 +1,9 @@
-// Stands in for the routing, elevation, geocoding and Points of interest servers
-// (ADR-0011, ADR-0012) the API calls, so no journey leaves the machine. Routing
-// draws a straight line through the locations; elevation is ten times the
+// Stands in for the routing, elevation, geocoding, Points of interest and weather
+// servers (ADR-0011, ADR-0012) the API calls, so no journey leaves the machine.
+// Routing draws a straight line through the locations; elevation is ten times the
 // latitude; geocoding knows the cities below; Overpass answers every query with
-// the places below, which the API keeps only near the route asked about.
+// the places below, which the API keeps only near the route asked about; every
+// point's forecast is a warm, dry day.
 import { createServer } from 'node:http';
 
 const port = Number(process.argv[2]);
@@ -91,6 +92,20 @@ createServer(async (request, response) => {
 
   if (request.method === 'POST' && url.pathname === '/interpreter') {
     return json({ elements: PLACES });
+  }
+
+  if (request.method === 'GET' && url.pathname === '/forecast') {
+    const count = (url.searchParams.get('latitude') ?? '').split(',').length;
+    const day = {
+      daily: {
+        temperature_2m_min: [21],
+        temperature_2m_max: [33],
+        precipitation_probability_max: [20],
+        precipitation_sum: [0],
+        wind_speed_10m_max: [14],
+      },
+    };
+    return json(count === 1 ? day : Array.from({ length: count }, () => day));
   }
 
   if (request.method === 'GET' && url.pathname === '/geocoding/search') {
