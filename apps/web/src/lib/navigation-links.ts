@@ -40,9 +40,11 @@ export function googleMapsDirections(geometry: LineString): GoogleMapsDirections
 }
 
 /**
- * `count` of the line's inner points, picked nearest to `count` even steps
- * along its length. By distance rather than by index: a GPX logs points more
- * densely through bends, which would otherwise pull every sample into them.
+ * Up to `count` of the line's inner points: for each of `count` even steps
+ * along its length, the inner point nearest it. By distance rather than by
+ * index: a GPX logs points more densely through bends, which would otherwise
+ * pull every sample into them. Where a long straight has no point near a step,
+ * two steps can share a point; it is sent once, so the link may carry fewer.
  */
 function sampleByDistance(points: Position[], count: number): Position[] {
   const along = [0];
@@ -51,19 +53,23 @@ function sampleByDistance(points: Position[], count: number): Position[] {
   }
   const length = along[along.length - 1];
 
-  const picked: number[] = [];
-  let from = 1;
+  const sampled: Position[] = [];
+  let i = 1;
   for (let step = 1; step <= count; step++) {
     const target = (length * step) / (count + 1);
-    let best = from;
-    for (let i = from; i < points.length - 1; i++) {
-      if (Math.abs(along[i] - target) < Math.abs(along[best] - target)) best = i;
-      if (along[i] > target) break;
+    // Steps only move forward, so the search resumes where the last one stopped.
+    while (
+      i < points.length - 2 &&
+      Math.abs(along[i + 1] - target) <= Math.abs(along[i] - target)
+    ) {
+      i++;
     }
-    picked.push(best);
-    from = Math.min(best + 1, points.length - 2);
+    const point = points[i];
+    const previous = sampled[sampled.length - 1];
+    // A route out and back passes a place twice, so only a repeat in a row is dropped.
+    if (!previous || latLng(previous) !== latLng(point)) sampled.push(point);
   }
-  return [...new Set(picked)].map((i) => points[i]);
+  return sampled;
 }
 
 /** `[lon, lat]` → `lat,lon`, to the metre. */

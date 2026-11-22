@@ -70,6 +70,38 @@ describe('Google Maps directions link', () => {
     expect(directions.approximate).toBe(true);
   });
 
+  it('keeps waypoints spread out where the route has few points', () => {
+    // Dense to 15.1°N, one straight to 15.8°N, dense again to 16°N.
+    const start = Array.from({ length: 50 }, (_, i): Position => [74, 15 + i * 0.002]);
+    const finish = Array.from({ length: 101 }, (_, i): Position => [74, 15.8 + i * 0.002]);
+    const directions = googleMapsDirections({
+      type: 'LineString',
+      coordinates: [...start, [74, 15.1], ...finish],
+    });
+
+    // The straight's two ends serve the steps along it, once each, and the rest stay put.
+    expect(params(directions.url).waypoints).toEqual(['15.1,74', '15.8,74', '15.9,74']);
+    expect(directions.approximate).toBe(true);
+  });
+
+  it('follows an out-and-back route out and back again', () => {
+    const out = Array.from({ length: 51 }, (_, i): Position => [74, 15 + i * 0.01]);
+    const back = out.slice(0, -1).reverse();
+    const directions = googleMapsDirections({ type: 'LineString', coordinates: [...out, ...back] });
+
+    expect(params(directions.url).waypoints).toEqual([
+      '15.1,74',
+      '15.2,74',
+      '15.3,74',
+      '15.4,74',
+      '15.5,74',
+      '15.4,74',
+      '15.3,74',
+      '15.2,74',
+      '15.1,74',
+    ]);
+  });
+
   it('spaces sampled waypoints by distance along the route, not by point count', () => {
     // 100 points bunched into the first tenth of a degree, then one every 0.1° to 16°N.
     const bunched = Array.from({ length: 100 }, (_, i): Position => [74, 15 + i * 0.001]);
