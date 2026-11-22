@@ -38,16 +38,22 @@ export function routesRequest(filters: RouteFilters) {
   const maxLat = clamp(ceilTo(filters.bbox.maxLat), 90);
   const bbox = { minLon, minLat, maxLon, maxLat };
 
-  // The API matches bare value slugs, so `traffic/moderate` and
-  // `difficulty/moderate` collapse into one `moderate`. The response is then a
-  // superset; the collection's live query narrows it back by category.
-  const tags = [...new Set(filters.tagRefs.map(valueSlug))].sort();
-
+  const tags = tagQuery(filters.tagRefs);
   const query = {
     bbox: [minLon, minLat, maxLon, maxLat].join(','),
     ...(tags.length > 0 && { tags }),
   };
   return { queryKey: ['routes', query] as const, query, bbox };
+}
+
+/**
+ * The `tags` a `GET /routes` query sends for the selected refs. The API matches
+ * bare value slugs, so `traffic/moderate` and `difficulty/moderate` collapse
+ * into one `moderate`. The response is then a superset; the caller narrows it
+ * back by category with `carriesAllTags`.
+ */
+export function tagQuery(tagRefs: string[]): string[] {
+  return [...new Set(tagRefs.map(valueSlug))].sort();
 }
 
 /** The query key for one route's `GET /routes/:id`. */

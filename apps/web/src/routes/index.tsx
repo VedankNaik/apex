@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { SlidersHorizontalIcon } from 'lucide-react';
-import type { BoundingBox } from '@apex/contracts';
+import { DEFAULT_NEAR_ME_RADIUS_KM, type BoundingBox, type NearMeRadiusKm } from '@apex/contracts';
+import { NearMePanel } from '@/components/NearMePanel';
 import { RouteInfoCard } from '@/components/RouteInfoCard';
 import { TagFilter } from '@/components/TagFilter';
 import { RouteMap } from '@/components/map/RouteMap';
@@ -15,6 +16,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { mapViewFrom, toMapSearch, validateMapSearch, type MapView } from '@/lib/map-view';
+import { useNearRoutes, type NearSearch } from '@/lib/use-near-routes';
 import { useTagCategories } from '@/lib/use-tag-categories';
 import { useVisibleRoutes } from '@/lib/use-visible-routes';
 
@@ -31,10 +33,21 @@ function MapPage() {
   const [bbox, setBbox] = useState<BoundingBox | null>(null);
   const [tagRefs, setTagRefs] = useState<string[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [nearSearch, setNearSearch] = useState<NearSearch | null>(null);
+  const [radiusKm, setRadiusKm] = useState<NearMeRadiusKm>(DEFAULT_NEAR_ME_RADIUS_KM);
 
   const filters = useMemo(() => bbox && { bbox, tagRefs }, [bbox, tagRefs]);
-  const { routes, isFetching, isError } = useVisibleRoutes(filters);
+  const visible = useVisibleRoutes(filters);
+  const near = useNearRoutes(nearSearch, tagRefs);
+  // While searching near me, the map shows just the routes found.
+  const routes = nearSearch ? (near.data ?? []) : visible.routes;
+  const isFetching = nearSearch ? near.isFetching : visible.isFetching;
+  const isError = nearSearch ? near.isError : visible.isError;
   const selectedRoute = routes.find((route) => route.id === selectedRouteId);
+  const nearArea = useMemo(
+    () => nearSearch && { center: nearSearch.point, radiusKm: nearSearch.radiusKm },
+    [nearSearch],
+  );
 
   const handleViewportChange = (nextBbox: BoundingBox, view: MapView) => {
     setBbox(nextBbox);
@@ -42,7 +55,18 @@ function MapPage() {
     void navigate({ search: toMapSearch(view), replace: true });
   };
 
-  const filterPanel = <TagFilterPanel selected={tagRefs} onChange={setTagRefs} />;
+  const filterPanel = (
+    <div className="flex flex-col gap-6">
+      <NearMePanel
+        search={nearSearch}
+        onSearchChange={setNearSearch}
+        tagRefs={tagRefs}
+        radiusKm={radiusKm}
+        onRadiusChange={setRadiusKm}
+      />
+      <TagFilterPanel selected={tagRefs} onChange={setTagRefs} />
+    </div>
+  );
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -54,6 +78,7 @@ function MapPage() {
         onSelectRoute={setSelectedRouteId}
         onViewportChange={handleViewportChange}
         initialView={initialView}
+        nearArea={nearArea}
       />
 
       <aside className="absolute top-4 bottom-4 left-4 hidden w-72 flex-col gap-4 overflow-y-auto rounded-xl bg-background/95 p-4 shadow-lg md:flex">

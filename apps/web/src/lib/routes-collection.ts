@@ -167,7 +167,8 @@ function segmentCrossesBox([x0, y0]: number[], [x1, y1]: number[], bbox: Boundin
   return true;
 }
 
-function carriesAllTags(route: Route, tagRefs: string[]): boolean {
+/** Whether the route carries every selected `category/value` tag ref. */
+export function carriesAllTags(route: Route, tagRefs: string[]): boolean {
   const carried = new Set(route.tags.map((tag) => tagRef(tag.categorySlug, tag.slug)));
   return tagRefs.every((ref) => carried.has(ref));
 }

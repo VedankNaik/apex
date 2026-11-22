@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { BoundingBox, LineString } from '@apex/contracts';
+import type { BoundingBox, LineString, Position } from '@apex/contracts';
 import type { MapView } from '@/lib/map-view';
 import { ROUTE_COLOR } from '@/lib/route-style';
 import { addOsmTiles, toLatLngs } from './leaflet';
@@ -21,7 +21,15 @@ export interface RouteMapProps {
   onViewportChange: (bbox: BoundingBox, view: MapView) => void;
   /** Where the map opens; the whole of India when absent. */
   initialView?: MapView;
+  /** A near me search, drawn as its circle; the map moves to fit it when it changes. */
+  nearArea?: NearArea | null;
   className?: string;
+}
+
+/** A point and the distance around it that a near me search covers. */
+export interface NearArea {
+  center: Position;
+  radiusKm: number;
 }
 
 /** Centre of India — the whole country fits at the initial zoom. */
@@ -29,6 +37,8 @@ const INITIAL_CENTER: L.LatLngTuple = [22.5, 79];
 const INITIAL_ZOOM = 5;
 
 const SELECTED_ROUTE_COLOR = '#ea580c';
+/** Muted, so the circle never reads as a route. */
+const NEAR_AREA_COLOR = '#64748b';
 const TAP_TOLERANCE_PX = 10;
 
 /**
@@ -42,6 +52,7 @@ export function RouteMap({
   onSelectRoute,
   onViewportChange,
   initialView,
+  nearArea,
   className,
 }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -118,6 +129,24 @@ export function RouteMap({
     }
     selectedLine?.bringToFront();
   }, [routes, selectedRouteId]);
+
+  const [nearLon, nearLat] = nearArea?.center ?? [];
+  const nearRadiusKm = nearArea?.radiusKm;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || nearLon === undefined || nearLat === undefined || !nearRadiusKm) return;
+    const circle = L.circle([nearLat, nearLon], {
+      radius: nearRadiusKm * 1000,
+      color: NEAR_AREA_COLOR,
+      weight: 1,
+      fillOpacity: 0.05,
+      interactive: false,
+    }).addTo(map);
+    map.fitBounds(circle.getBounds());
+    return () => {
+      circle.remove();
+    };
+  }, [nearLon, nearLat, nearRadiusKm]);
 
   return <div ref={containerRef} className={className} />;
 }
