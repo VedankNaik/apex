@@ -9,11 +9,14 @@ import { AuthModule } from './auth/auth.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ContributorsModule } from './contributors/contributors.module';
 import { DatabaseModule } from './database/database.module';
+import { GeocodingModule } from './geocoding/geocoding.module';
 import { HealthModule } from './health/health.module';
+import { PointsOfInterestModule } from './points-of-interest/points-of-interest.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { RoutesModule } from './routes/routes.module';
 import { SavedRoutesModule } from './saved-routes/saved-routes.module';
 import { TagsModule } from './tags/tags.module';
+import { WeatherModule } from './weather/weather.module';
 
 @Module({
   imports: [
@@ -52,10 +55,13 @@ import { TagsModule } from './tags/tags.module';
     AuthModule,
     HealthModule,
     ContributorsModule,
+    GeocodingModule,
+    PointsOfInterestModule,
     ReviewsModule,
     RoutesModule,
     SavedRoutesModule,
     TagsModule,
+    WeatherModule,
   ],
   providers: [
     // Map all unhandled exceptions → { error: { code, message } } envelope

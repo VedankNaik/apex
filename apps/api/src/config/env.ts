@@ -10,6 +10,15 @@ export function frontendUrl(): string {
   return process.env.FRONTEND_URL ?? 'http://localhost:5173';
 }
 
+/**
+ * Names Apex to outside data providers. Nominatim refuses the stock User-Agent
+ * an HTTP library sends, and Overpass asks apps to identify themselves
+ * (ADR-0012).
+ */
+export function providerUserAgent(): string {
+  return `Apex (+${frontendUrl()})`;
+}
+
 export function isProduction(): boolean {
   return process.env.NODE_ENV === 'production';
 }

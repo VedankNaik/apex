@@ -1,12 +1,24 @@
 import {
+  GeocodingProvider,
+  type Place,
+} from '@api/geocoding/geocoding.provider';
+import {
   LinkExpander,
   UnreadableLinkError,
 } from '@api/link-import/link-expander';
+import {
+  PointsOfInterestProvider,
+  type PointOfInterest,
+} from '@api/points-of-interest/points-of-interest.provider';
 import {
   ElevationProvider,
   RoutingProvider,
   type LonLat,
 } from '@api/routing/providers';
+import {
+  WeatherProvider,
+  type DailyForecast,
+} from '@api/weather/weather.provider';
 
 /**
  * Stands in for the routing provider so no suite touches the network
@@ -66,6 +78,83 @@ export class FakeLinkExpander extends LinkExpander {
 
   reset(): void {
     this.expansions.clear();
+    this.fail = false;
+    this.requests.length = 0;
+  }
+}
+
+/**
+ * Stands in for the Points of interest provider so no suite touches the
+ * network (ADR-0012). Answers with whatever a test put in `points`.
+ */
+export class FakePointsOfInterestProvider extends PointsOfInterestProvider {
+  points: PointOfInterest[] = [];
+  fail = false;
+  readonly requests: { line: LonLat[]; withinM: number }[] = [];
+
+  near(line: LonLat[], withinM: number): Promise<PointOfInterest[]> {
+    this.requests.push({ line, withinM });
+    if (this.fail) return Promise.reject(new Error('points of interest down'));
+    return Promise.resolve(this.points);
+  }
+
+  reset(): void {
+    this.points = [];
+    this.fail = false;
+    this.requests.length = 0;
+  }
+}
+
+const FAKE_DAILY_FORECAST: DailyForecast = {
+  minTempC: 18,
+  maxTempC: 29,
+  rainChancePercent: 10,
+  rainMm: 0,
+  maxWindKmh: 14,
+};
+
+/**
+ * Stands in for the weather provider so no suite touches the network
+ * (ADR-0012). Every point gets `daily` unless a test sets one per point.
+ */
+export class FakeWeatherProvider extends WeatherProvider {
+  daily: DailyForecast = { ...FAKE_DAILY_FORECAST };
+  /** Per-point answers, in order; overrides `daily` when set. */
+  perPoint: DailyForecast[] | null = null;
+  fail = false;
+  readonly requests: { points: LonLat[]; date: string }[] = [];
+
+  forecast(points: LonLat[], date: string): Promise<DailyForecast[]> {
+    this.requests.push({ points, date });
+    if (this.fail) return Promise.reject(new Error('weather down'));
+    return Promise.resolve(this.perPoint ?? points.map(() => this.daily));
+  }
+
+  reset(): void {
+    this.daily = { ...FAKE_DAILY_FORECAST };
+    this.perPoint = null;
+    this.fail = false;
+    this.requests.length = 0;
+  }
+}
+
+/**
+ * Stands in for the geocoder so no suite touches the network (ADR-0012). A
+ * city is found only if a test registered it under exactly what is searched.
+ */
+export class FakeGeocodingProvider extends GeocodingProvider {
+  readonly places = new Map<string, Place>();
+  fail = false;
+  readonly requests: string[] = [];
+
+  find(city: string): Promise<Place | null> {
+    this.requests.push(city);
+    if (this.fail) return Promise.reject(new Error('geocoding down'));
+    return Promise.resolve(this.places.get(city) ?? null);
+  }
+
+  reset(): void {
+    this.places.clear();
     this.fail = false;
     this.requests.length = 0;
   }
