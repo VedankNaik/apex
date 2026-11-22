@@ -50,30 +50,34 @@ export const boundingBoxSchema = z
 
 export type BoundingBox = z.infer<typeof boundingBoxSchema>;
 
-const BBOX_PART_COUNT = 4;
-
 /**
- * `?bbox=minLon,minLat,maxLon,maxLat` — the one query param that carries four
- * numbers, so it is parsed here rather than spread across four params.
+ * A query param carrying several numbers joined by commas, such as a box or a
+ * point — one param rather than one per number, so they travel together.
  */
-export const bboxQueryParamSchema = z
-  .string()
-  .transform((value, ctx) => {
+function numberListParam(count: number, message: string) {
+  return z.string().transform((value, ctx) => {
     const parts = value.split(',');
     const numbers = parts.map((part) => (part.trim() === '' ? Number.NaN : Number(part)));
-
-    if (parts.length !== BBOX_PART_COUNT || numbers.some((n) => !Number.isFinite(n))) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'bbox must be four numbers: "minLon,minLat,maxLon,maxLat"',
-      });
+    if (parts.length !== count || numbers.some((n) => !Number.isFinite(n))) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message });
       return z.NEVER;
     }
+    return numbers;
+  });
+}
 
-    const [minLon, minLat, maxLon, maxLat] = numbers;
-    return { minLon, minLat, maxLon, maxLat };
-  })
+/** `?bbox=minLon,minLat,maxLon,maxLat`. */
+export const bboxQueryParamSchema = numberListParam(
+  4,
+  'bbox must be four numbers: "minLon,minLat,maxLon,maxLat"',
+)
+  .transform(([minLon, minLat, maxLon, maxLat]) => ({ minLon, minLat, maxLon, maxLat }))
   .pipe(boundingBoxSchema);
+
+/** `?near=lon,lat` — a point as `[longitude, latitude]`, the order geometry uses. */
+export const pointQueryParamSchema = numberListParam(2, 'near must be two numbers: "lon,lat"').pipe(
+  z.tuple([longitudeSchema, latitudeSchema]),
+);
 
 /**
  * A query or form field that may arrive once or repeated. Express hands over a

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bboxQueryParamSchema, listRoutesQuerySchema } from '@/schemas';
+import { bboxQueryParamSchema, listRoutesQuerySchema, pointQueryParamSchema } from '@/schemas';
 
 describe('bboxQueryParamSchema', () => {
   it('parses "minLon,minLat,maxLon,maxLat" into a bounding box', () => {
@@ -92,5 +92,34 @@ describe('listRoutesQuerySchema', () => {
     expect(listRoutesQuerySchema.parse({ bbox: '73.5,15.2,74.8,16.1' })).toMatchObject({
       bbox: { minLon: 73.5, minLat: 15.2, maxLon: 74.8, maxLat: 16.1 },
     });
+  });
+});
+
+describe('pointQueryParamSchema', () => {
+  it('parses "lon,lat" into a position', () => {
+    expect(pointQueryParamSchema.parse('73.8567,18.5204')).toEqual([73.8567, 18.5204]);
+  });
+
+  it.each([
+    ['one number', '73.8567'],
+    ['three numbers', '73.8567,18.5204,0'],
+    ['a latitude out of range', '73.8567,95'],
+    ['a longitude out of range', '181,18.5204'],
+  ])('rejects %s', (_label, input) => {
+    expect(pointQueryParamSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe('near me radius', () => {
+  it.each([25, 50, 100, 200])('accepts %d km', (km) => {
+    expect(listRoutesQuerySchema.parse({ near: '73.8,18.5', radiusKm: String(km) })).toMatchObject({
+      radiusKm: km,
+    });
+  });
+
+  it.each(['30', '0', '100.5', 'far'])('rejects %s', (km) => {
+    expect(listRoutesQuerySchema.safeParse({ near: '73.8,18.5', radiusKm: km }).success).toBe(
+      false,
+    );
   });
 });

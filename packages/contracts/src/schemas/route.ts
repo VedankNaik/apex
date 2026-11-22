@@ -3,11 +3,13 @@ import {
   bboxQueryParamSchema,
   calendarDateSchema,
   numericParam,
+  pointQueryParamSchema,
   slugSchema,
   stringListParam,
   uuidSchema,
 } from './common';
 import { lineStringSchema, positionSchema } from './geometry';
+import { nearMeRadiusParamSchema } from './near-me';
 import { ratingSummarySchema } from './review';
 import { rideDateSchema } from './ride-date';
 import { routeTagSchema, tagRefSchema } from './tag';
@@ -51,6 +53,11 @@ export const routeSchema = z.object({
    * what a card's "Latest report" badge is drawn from.
    */
   latestReportDate: calendarDateSchema.nullable(),
+  /**
+   * How close the route's line passes to the `near` point, in km to one
+   * decimal place. Only on a listing searched with `near`.
+   */
+  awayKm: z.number().nonnegative().optional(),
   createdAt: z.string().datetime(),
 });
 
@@ -70,6 +77,13 @@ export const listRoutesQuerySchema = z.object({
   tags: stringListParam(slugSchema).optional(),
   /** Restrict to one contributor's uploads — what the `/profile` page lists. */
   contributorId: uuidSchema.optional(),
+  /**
+   * A rider's point, `lon,lat`. Keeps routes whose line passes within
+   * `radiusKm` of it, nearest first, each with its `awayKm`.
+   */
+  near: pointQueryParamSchema.optional(),
+  /** How far from `near` to search; `DEFAULT_NEAR_ME_RADIUS_KM` if left out. Ignored without `near`. */
+  radiusKm: nearMeRadiusParamSchema.optional(),
   limit: numericParam((n) => n.int().min(1).max(MAX_PAGE_SIZE)).default(DEFAULT_PAGE_SIZE),
   offset: numericParam((n) => n.int().min(0)).default(0),
 });
