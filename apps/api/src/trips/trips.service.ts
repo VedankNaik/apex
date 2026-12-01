@@ -25,12 +25,13 @@ import {
   type Database,
   type Trip as TripRow,
 } from '@apex/db';
-import type {
-  SharedTrip,
-  Trip,
-  TripDaysBody,
-  TripEntry,
-  TripSummary,
+import {
+  SHARE_TOKEN_BYTES,
+  type SharedTrip,
+  type Trip,
+  type TripDaysBody,
+  type TripEntry,
+  type TripSummary,
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 
@@ -296,9 +297,9 @@ function ownedTrip(userId: string, tripId: string): SQL {
   return and(eq(trips.id, tripId), eq(trips.userId, userId))!;
 }
 
-/** 24 random bytes: 32 URL-safe characters, too many to guess. */
+/** A new share token, in the shape `shareTokenSchema` accepts. */
 function newShareToken(): string {
-  return randomBytes(24).toString('base64url');
+  return randomBytes(SHARE_TOKEN_BYTES).toString('base64url');
 }
 
 function shareLinkNotFound(): NotFoundException {

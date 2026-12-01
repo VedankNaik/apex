@@ -67,11 +67,16 @@ export const tripEntrySchema = z.object({
 
 export type TripEntry = z.infer<typeof tripEntrySchema>;
 
+/** Random bytes in a share token: too many to guess. */
+export const SHARE_TOKEN_BYTES = 24;
+
 /**
- * The secret in a Trip's share link: 32 URL-safe characters, so it can't be
- * guessed. A path param, so it is checked before any lookup.
+ * The secret in a Trip's share link: `SHARE_TOKEN_BYTES` as base64url, so 32
+ * URL-safe characters. A path param, so it is checked before any lookup.
  */
-export const shareTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32}$/, 'Not a share link');
+export const shareTokenSchema = z
+  .string()
+  .regex(new RegExp(`^[A-Za-z0-9_-]{${(SHARE_TOKEN_BYTES / 3) * 4}}$`), 'Not a share link');
 
 /** The `:token` path param of a shared Trip. */
 export const shareTokenParamsSchema = z.object({ token: shareTokenSchema });
