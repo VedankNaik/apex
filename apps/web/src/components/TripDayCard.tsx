@@ -1,0 +1,169 @@
+import type { ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
+import { ArrowDownIcon, ArrowUpIcon, CornerLeftUpIcon, ScissorsIcon, XIcon } from 'lucide-react';
+import { NavigationActions } from '@/components/NavigationActions';
+import { Button } from '@/components/ui/button';
+import {
+  dayTotals,
+  joinWithPreviousDay,
+  moveDay,
+  moveEntry,
+  removeEntry,
+  splitDayBefore,
+  type TripDays,
+} from '@/lib/trip-days';
+
+export interface TripDayCardProps {
+  /** The whole Trip's days: an edit changes them all, as a save replaces them. */
+  days: TripDays;
+  /** Which day this is, as an index into `days`. */
+  day: number;
+  /** Whether the buttons work: false offline or mid-save. */
+  editable?: boolean;
+  /** The days after an edit. Left out, the day is read-only and shows no buttons. */
+  onChange?: (days: TripDays) => void;
+}
+
+/**
+ * One day of a Trip: its totals, and each route with the open in navigation
+ * actions. Given `onChange`, it also reorders, splits, joins and removes.
+ */
+export function TripDayCard({ days, day, editable = false, onChange }: TripDayCardProps) {
+  const entries = days[day];
+  const totals = dayTotals(entries);
+  const label = `Day ${day + 1}`;
+
+  return (
+    <section aria-label={label} className="flex flex-col gap-3 rounded-xl border p-4">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col">
+          <h2 className="text-lg font-semibold">{label}</h2>
+          <p className="text-sm text-muted-foreground">
+            {totals.distanceKm.toFixed(1)} km · {totals.elevationGainM} m climb
+            {totals.removedCount > 0 &&
+              ` · ${totals.removedCount === 1 ? '1 route' : `${totals.removedCount} routes`} removed`}
+          </p>
+        </div>
+        {onChange && (
+          <div className="flex gap-1">
+            <IconButton
+              label={`Move day ${day + 1} earlier`}
+              disabled={!editable || day === 0}
+              onClick={() => onChange(moveDay(days, day, -1))}
+            >
+              <ArrowUpIcon />
+            </IconButton>
+            <IconButton
+              label={`Move day ${day + 1} later`}
+              disabled={!editable || day === days.length - 1}
+              onClick={() => onChange(moveDay(days, day, 1))}
+            >
+              <ArrowDownIcon />
+            </IconButton>
+            {day > 0 && (
+              <IconButton
+                label={`Join day ${day + 1} onto day ${day}`}
+                disabled={!editable}
+                onClick={() => onChange(joinWithPreviousDay(days, day))}
+              >
+                <CornerLeftUpIcon />
+              </IconButton>
+            )}
+          </div>
+        )}
+      </header>
+
+      <ol className="flex flex-col gap-3">
+        {entries.map((entry, index) => {
+          const name = entry.route?.name ?? 'Route removed';
+          return (
+            <li key={`${entry.routeId}-${index}`} className="flex flex-col gap-2 border-t pt-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-col">
+                  {entry.route ? (
+                    <Link
+                      to="/routes/$id"
+                      params={{ id: entry.route.id }}
+                      className="font-medium hover:underline"
+                    >
+                      {entry.route.name}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-muted-foreground">
+                      Route removed by its contributor
+                    </span>
+                  )}
+                  {entry.route && (
+                    <span className="text-sm text-muted-foreground">
+                      {entry.route.distanceKm.toFixed(1)} km · {entry.route.elevationGainM} m climb
+                    </span>
+                  )}
+                </div>
+                {onChange && (
+                  <div className="flex gap-1">
+                    <IconButton
+                      label={`Move ${name} up`}
+                      disabled={!editable || index === 0}
+                      onClick={() => onChange(moveEntry(days, day, index, -1))}
+                    >
+                      <ArrowUpIcon />
+                    </IconButton>
+                    <IconButton
+                      label={`Move ${name} down`}
+                      disabled={!editable || index === entries.length - 1}
+                      onClick={() => onChange(moveEntry(days, day, index, 1))}
+                    >
+                      <ArrowDownIcon />
+                    </IconButton>
+                    {index > 0 && (
+                      <IconButton
+                        label={`Start a new day at ${name}`}
+                        disabled={!editable}
+                        onClick={() => onChange(splitDayBefore(days, day, index))}
+                      >
+                        <ScissorsIcon />
+                      </IconButton>
+                    )}
+                    <IconButton
+                      label={`Remove ${name} from the trip`}
+                      disabled={!editable}
+                      onClick={() => onChange(removeEntry(days, day, index))}
+                    >
+                      <XIcon />
+                    </IconButton>
+                  </div>
+                )}
+              </div>
+              {entry.route && <NavigationActions route={entry.route} />}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function IconButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
+}

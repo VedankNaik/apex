@@ -1,31 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowUpIcon,
-  CornerLeftUpIcon,
-  PencilIcon,
-  ScissorsIcon,
-  Trash2Icon,
-  XIcon,
-} from 'lucide-react';
-import { MAX_TRIP_NAME_LENGTH, type Trip, type TripEntry } from '@apex/contracts';
-import { NavigationActions } from '@/components/NavigationActions';
+import { ArrowLeftIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { MAX_TRIP_NAME_LENGTH, type Trip } from '@apex/contracts';
+import { TripDayCard } from '@/components/TripDayCard';
 import { NotFound } from '@/components/NotFound';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 import { requireSignIn } from '@/lib/auth';
-import {
-  dayTotals,
-  joinWithPreviousDay,
-  moveDay,
-  moveEntry,
-  removeEntry,
-  splitDayBefore,
-  type TripDays,
-} from '@/lib/trip-days';
+import type { TripDays } from '@/lib/trip-days';
 import { useOnline } from '@/lib/use-online';
 import {
   tripErrorMessage,
@@ -98,12 +81,11 @@ function TripPlan({ trip }: { trip: Trip }) {
             No routes yet. Open a route and use "Add to trip" to plan it here.
           </p>
         ) : (
-          trip.days.map((entries, day) => (
-            <TripDay
+          trip.days.map((_, day) => (
+            <TripDayCard
               key={day}
               days={trip.days}
               day={day}
-              entries={entries}
               editable={editable}
               onChange={change}
             />
@@ -111,153 +93,6 @@ function TripPlan({ trip }: { trip: Trip }) {
         )}
       </div>
     </main>
-  );
-}
-
-function TripDay({
-  days,
-  day,
-  entries,
-  editable,
-  onChange,
-}: {
-  days: TripDays;
-  day: number;
-  entries: TripEntry[];
-  editable: boolean;
-  onChange: (days: TripDays) => void;
-}) {
-  const totals = dayTotals(entries);
-  const label = `Day ${day + 1}`;
-
-  return (
-    <section aria-label={label} className="flex flex-col gap-3 rounded-xl border p-4">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex flex-col">
-          <h2 className="text-lg font-semibold">{label}</h2>
-          <p className="text-sm text-muted-foreground">
-            {totals.distanceKm.toFixed(1)} km · {totals.elevationGainM} m climb
-            {totals.removedCount > 0 &&
-              ` · ${totals.removedCount === 1 ? '1 route' : `${totals.removedCount} routes`} removed`}
-          </p>
-        </div>
-        <div className="flex gap-1">
-          <IconButton
-            label={`Move day ${day + 1} earlier`}
-            disabled={!editable || day === 0}
-            onClick={() => onChange(moveDay(days, day, -1))}
-          >
-            <ArrowUpIcon />
-          </IconButton>
-          <IconButton
-            label={`Move day ${day + 1} later`}
-            disabled={!editable || day === days.length - 1}
-            onClick={() => onChange(moveDay(days, day, 1))}
-          >
-            <ArrowDownIcon />
-          </IconButton>
-          {day > 0 && (
-            <IconButton
-              label={`Join day ${day + 1} onto day ${day}`}
-              disabled={!editable}
-              onClick={() => onChange(joinWithPreviousDay(days, day))}
-            >
-              <CornerLeftUpIcon />
-            </IconButton>
-          )}
-        </div>
-      </header>
-
-      <ol className="flex flex-col gap-3">
-        {entries.map((entry, index) => {
-          const name = entry.route?.name ?? 'Route removed';
-          return (
-            <li key={`${entry.routeId}-${index}`} className="flex flex-col gap-2 border-t pt-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex flex-col">
-                  {entry.route ? (
-                    <Link
-                      to="/routes/$id"
-                      params={{ id: entry.route.id }}
-                      className="font-medium hover:underline"
-                    >
-                      {entry.route.name}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-muted-foreground">
-                      Route removed by its contributor
-                    </span>
-                  )}
-                  {entry.route && (
-                    <span className="text-sm text-muted-foreground">
-                      {entry.route.distanceKm.toFixed(1)} km · {entry.route.elevationGainM} m climb
-                    </span>
-                  )}
-                </div>
-                <div className="flex gap-1">
-                  <IconButton
-                    label={`Move ${name} up`}
-                    disabled={!editable || index === 0}
-                    onClick={() => onChange(moveEntry(days, day, index, -1))}
-                  >
-                    <ArrowUpIcon />
-                  </IconButton>
-                  <IconButton
-                    label={`Move ${name} down`}
-                    disabled={!editable || index === entries.length - 1}
-                    onClick={() => onChange(moveEntry(days, day, index, 1))}
-                  >
-                    <ArrowDownIcon />
-                  </IconButton>
-                  {index > 0 && (
-                    <IconButton
-                      label={`Start a new day at ${name}`}
-                      disabled={!editable}
-                      onClick={() => onChange(splitDayBefore(days, day, index))}
-                    >
-                      <ScissorsIcon />
-                    </IconButton>
-                  )}
-                  <IconButton
-                    label={`Remove ${name} from the trip`}
-                    disabled={!editable}
-                    onClick={() => onChange(removeEntry(days, day, index))}
-                  >
-                    <XIcon />
-                  </IconButton>
-                </div>
-              </div>
-              {entry.route && <NavigationActions route={entry.route} />}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-function IconButton({
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
   );
 }
 
