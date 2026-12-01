@@ -55,7 +55,10 @@ export const tripDaysBodySchema = z.object({
 
 export type TripDaysBody = z.infer<typeof tripDaysBodySchema>;
 
-/** What a Trip shows of each Route: enough to total a day and navigate it. */
+/**
+ * What a Trip shows of each Route: enough to total a day, navigate it, and
+ * warn of the monsoon from its tags.
+ */
 export const tripRouteSchema = routeSchema.pick({
   id: true,
   name: true,
@@ -63,6 +66,7 @@ export const tripRouteSchema = routeSchema.pick({
   elevationGainM: true,
   geometry: true,
   gpxUrl: true,
+  tags: true,
 });
 
 export type TripRoute = z.infer<typeof tripRouteSchema>;

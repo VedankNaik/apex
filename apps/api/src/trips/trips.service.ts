@@ -34,6 +34,7 @@ import {
   type TripSummary,
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
+import { TagsService } from '@api/tags/tags.service';
 
 /**
  * A Member's Trips. Every method takes the Member's id and acts only on their
@@ -41,7 +42,10 @@ import { InjectDatabase } from '@api/database/database.module';
  */
 @Injectable()
 export class TripsService {
-  constructor(@InjectDatabase() private readonly db: Database) {}
+  constructor(
+    @InjectDatabase() private readonly db: Database,
+    private readonly tags: TagsService,
+  ) {}
 
   /** The Member's Trips, most recently changed first, with how big each is. */
   async list(userId: string): Promise<TripSummary[]> {
@@ -290,9 +294,15 @@ export class TripsService {
       .where(eq(tripEntries.tripId, trip.id))
       .orderBy(asc(tripEntries.day), asc(tripEntries.position));
 
+    const tagsByRoute = await this.tags.forRoutes([
+      ...new Set(rows.flatMap(({ route }) => (route ? [route.id] : []))),
+    ]);
     const days: TripEntry[][] = [];
     for (const { day, routeId, route } of rows) {
-      (days[day - 1] ??= []).push({ routeId, route });
+      (days[day - 1] ??= []).push({
+        routeId,
+        route: route && { ...route, tags: tagsByRoute.get(route.id) ?? [] },
+      });
     }
     return toTrip(trip, days);
   }

@@ -1,7 +1,14 @@
 import { JwtService } from '@nestjs/jwt';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
-import { routes, users } from '@apex/db';
+import {
+  routes,
+  routeTags,
+  seedTagTaxonomy,
+  tagCategories,
+  tagValues,
+  users,
+} from '@apex/db';
 import { tripsContract } from '@apex/contracts';
 import {
   createTestApp,
@@ -77,6 +84,17 @@ describe('trips', () => {
       })
       .returning();
     return route.id;
+  }
+
+  async function tagRoute(routeId: string, categorySlug: string, slug: string) {
+    const [value] = await ctx.db
+      .select({ id: tagValues.id })
+      .from(tagValues)
+      .innerJoin(tagCategories, eq(tagCategories.id, tagValues.categoryId))
+      .where(
+        and(eq(tagCategories.slug, categorySlug), eq(tagValues.slug, slug)),
+      );
+    await ctx.db.insert(routeTags).values({ routeId, tagValueId: value.id });
   }
 
   const http = () => request(ctx.app.getHttpServer());
@@ -157,8 +175,40 @@ describe('trips', () => {
             ],
           },
           gpxUrl: 'https://storage.test/gpx/varandha-ghat.gpx',
+          tags: [],
         },
       });
+    });
+
+    it("carries each route's tags in display order, so a day can warn of the monsoon", async () => {
+      await seedTagTaxonomy(ctx.db);
+      await tagRoute(varandha, 'best-season', 'avoid-monsoon');
+      await tagRoute(varandha, 'road-type', 'ghat-road');
+      const trip = await createTrip();
+
+      const response = await setDays(trip.id, [[varandha, tamhini]]);
+
+      const { data } = tripsContract.setDays.responses[200].parse(
+        response.body,
+      );
+      const tags = data.days[0].map((entry) =>
+        entry.route?.tags.map(({ categorySlug, slug, label }) => ({
+          categorySlug,
+          slug,
+          label,
+        })),
+      );
+      expect(tags).toEqual([
+        [
+          { categorySlug: 'road-type', slug: 'ghat-road', label: 'Ghat road' },
+          {
+            categorySlug: 'best-season',
+            slug: 'avoid-monsoon',
+            label: 'Avoid monsoon',
+          },
+        ],
+        [],
+      ]);
     });
 
     it('refuses a save based on an older copy of the Trip, keeping the newer days', async () => {
