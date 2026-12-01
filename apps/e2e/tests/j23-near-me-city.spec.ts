@@ -1,6 +1,13 @@
 import { expect, test } from '@e2e/fixtures';
 import { openFilters } from '@e2e/map';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+/**
+ * The seeded routes among `items`. Journeys share one database, and some
+ * upload routes near Lonavala (J14), so those are left out rather than assumed absent.
+ */
+const seeded = (items: Locator) =>
+  items.filter({ hasText: /^(Tamhini Ghat|Malshej Ghat|Alibag to Murud) — / });
 
 // J23: a rider who won't share their location types a city and finds routes near it.
 test('a rider who denies location types a city and finds routes near it', async ({ page }) => {
@@ -25,7 +32,7 @@ test('a rider who denies location types a city and finds routes near it', async 
   await expect(panel.getByText('Within 100 km of Lonavala')).toBeVisible();
   // Seeded routes passing within 100 km of Lonavala, nearest first.
   await expect(
-    panel.getByRole('list', { name: 'Routes near you' }).getByRole('listitem'),
+    seeded(panel.getByRole('list', { name: 'Routes near you' }).getByRole('listitem')),
   ).toHaveText([
     /^Tamhini Ghat — Pune to Mangaon28 km away$/,
     /^Alibag to Murud — Konkan coast53 km away$/,

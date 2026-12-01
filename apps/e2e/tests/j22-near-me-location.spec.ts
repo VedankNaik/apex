@@ -1,5 +1,13 @@
 import { expect, test } from '@e2e/fixtures';
 import { openFilters } from '@e2e/map';
+import type { Locator } from '@playwright/test';
+
+/**
+ * The seeded routes among `items`. Journeys share one database, and some
+ * upload routes near Pune (J14), so those are left out rather than assumed absent.
+ */
+const seeded = (items: Locator) =>
+  items.filter({ hasText: /^(Tamhini Ghat|Malshej Ghat|Alibag to Murud) — / });
 
 // The rider stands in Pune; the browser hands their position to the app.
 test.use({
@@ -15,7 +23,9 @@ test('a rider finds routes near their location, nearest first', async ({ page })
   await panel.getByRole('button', { name: 'Use my location' }).click();
 
   // Seeded routes passing within 100 km of Pune, nearest first.
-  const nearRoutes = panel.getByRole('list', { name: 'Routes near you' }).getByRole('listitem');
+  const nearRoutes = seeded(
+    panel.getByRole('list', { name: 'Routes near you' }).getByRole('listitem'),
+  );
   await expect(nearRoutes).toHaveText([
     /^Tamhini Ghat — Pune to Mangaon7\.6 km away$/,
     /^Malshej Ghat — Murbad to Otur83 km away$/,
