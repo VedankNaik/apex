@@ -1,4 +1,4 @@
-import { check, index, integer, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { check, date, index, integer, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { baseColumns } from './base';
 import { routes } from './routes';
@@ -17,6 +17,8 @@ export const trips = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     /** The length bound lives in `@apex/contracts`. */
     name: text('name').notNull(),
+    /** The date of day 1, or null while the Member hasn't picked one. */
+    startDate: date('start_date', { mode: 'string' }),
     /**
      * The secret in the Trip's read-only share link, or null while it has
      * none. Revoking clears it, so the old link stops working.
