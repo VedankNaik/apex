@@ -228,6 +228,19 @@ describe('trip sharing', () => {
   });
 
   it('cannot copy a link that was turned off', async () => {
+    const tripId = await createPlannedTrip();
+    const token = await shareToken(tripId);
+    await http().delete(`/api/v1/trips/${tripId}/share`).set('Cookie', asha);
+
+    const response = await http()
+      .post(`/api/v1/shared-trips/${token}/copy`)
+      .set('Cookie', kabir);
+
+    expect(response.status).toBe(404);
+    tripsContract.copyShared.responses[404].parse(response.body);
+  });
+
+  it('cannot copy a link that never existed', async () => {
     const response = await http()
       .post(`/api/v1/shared-trips/${UNUSED_TOKEN}/copy`)
       .set('Cookie', kabir);

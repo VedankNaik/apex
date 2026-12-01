@@ -58,7 +58,7 @@ export const test = base.extend<Fixtures>({
 export { expect };
 
 /**
- * Signs the browser in as a brand-new contributor, replacing whoever was
+ * Signs the browser in as a brand-new Member, replacing whoever was
  * signed in: for a journey that needs a second rider after the `member`.
  */
 export async function signInNewMember(context: BrowserContext): Promise<Member> {
