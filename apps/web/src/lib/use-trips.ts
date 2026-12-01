@@ -89,16 +89,29 @@ export function useRenameTrip(id: string) {
   });
 }
 
-/** Sets the date of a Trip's day 1, or with null takes it off. */
-export function useSetTripStartDate(id: string) {
+/**
+ * Sets the date of a Trip's day 1, or with null takes it off, from the copy
+ * `trip` the page shows. Like saving days, a save refused because another
+ * device changed the Trip fetches the latest copy.
+ */
+export function useSetTripStartDate(trip: Pick<Trip, 'id' | 'updatedAt'>) {
   const storeTrip = useStoreTrip();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (startDate: string | null) => {
-      const response = await api.trips.setStartDate({ params: { id }, body: { startDate } });
+      const response = await api.trips.setStartDate({
+        params: { id: trip.id },
+        body: { startDate, basedOn: trip.updatedAt },
+      });
       if (response.status !== 200) throw new ApiError(response.status);
       return response.body.data;
     },
     onSuccess: storeTrip,
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: tripKey(trip.id) });
+      }
+    },
   });
 }
 

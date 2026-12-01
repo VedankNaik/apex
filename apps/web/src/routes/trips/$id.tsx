@@ -191,7 +191,7 @@ function TripHeader({ trip, online }: { trip: Trip; online: boolean }) {
  */
 function StartDateForm({ trip, online }: { trip: Trip; online: boolean }) {
   const [date, setDate] = useState(trip.startDate ?? '');
-  const save = useSetTripStartDate(trip.id);
+  const save = useSetTripStartDate(trip);
   const dateId = useId();
   const submit = (event: FormEvent) => {
     event.preventDefault();
