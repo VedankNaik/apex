@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeftIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { MAX_TRIP_NAME_LENGTH, type Trip } from '@apex/contracts';
 import { TripDayCard } from '@/components/TripDayCard';
+import { TripShareSection } from '@/components/TripShareSection';
 import { NotFound } from '@/components/NotFound';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -135,6 +136,8 @@ function TripHeader({ trip, online }: { trip: Trip; online: boolean }) {
           {tripErrorMessage(rename.error)}
         </p>
       )}
+
+      <TripShareSection trip={trip} online={online} />
 
       {confirmingDelete ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">

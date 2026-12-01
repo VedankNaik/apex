@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   MAX_TRIP_DAYS,
   MAX_TRIP_ROUTES,
+  type SharedTrip,
   type Trip,
   type TripRoute,
   type TripSummary,
@@ -136,6 +137,69 @@ export function useAddRouteToTrip(route: TripRoute) {
         if (response.status === 200) return response.body.data;
         if (response.status !== 409 || attempt > 0) throw new ApiError(response.status);
       }
+    },
+    onSuccess: storeTrip,
+  });
+}
+
+/** The page a Trip's share link opens, for anyone to read. */
+export function tripShareUrl(token: string, origin = location.origin): string {
+  return `${origin}/shared-trips/${token}`;
+}
+
+/** Turns a Trip's share link on, keeping the token it already has, if any. */
+export function useShareTrip(id: string) {
+  const storeTrip = useStoreTrip();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await api.trips.share({ params: { id } });
+      if (response.status !== 200) throw new ApiError(response.status);
+      return response.body.data;
+    },
+    onSuccess: storeTrip,
+  });
+}
+
+/** Turns a Trip's share link off: the old link stops working for good. */
+export function useUnshareTrip(id: string) {
+  const storeTrip = useStoreTrip();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await api.trips.unshare({ params: { id } });
+      if (response.status !== 200) throw new ApiError(response.status);
+      return response.body.data;
+    },
+    onSuccess: storeTrip,
+  });
+}
+
+/**
+ * A Trip opened by its share link, signed in or not. `notFound` covers a link
+ * that was turned off as well as a malformed one: both open nothing.
+ */
+export function useSharedTrip(token: string) {
+  const query = useQuery({
+    queryKey: ['shared-trips', token],
+    queryFn: async (): Promise<SharedTrip> => {
+      const response = await api.trips.getShared({ params: { token } });
+      if (response.status !== 200) throw new ApiError(response.status);
+      return response.body.data;
+    },
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status < 500) && failureCount < 3,
+  });
+  const notFound = query.error instanceof ApiError && [400, 404].includes(query.error.status);
+  return { ...query, notFound };
+}
+
+/** Copies a shared Trip into a new Trip of the signed-in Member's own. */
+export function useCopySharedTrip(token: string) {
+  const storeTrip = useStoreTrip();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await api.trips.copyShared({ params: { token } });
+      if (response.status !== 201) throw new ApiError(response.status);
+      return response.body.data;
     },
     onSuccess: storeTrip,
   });
