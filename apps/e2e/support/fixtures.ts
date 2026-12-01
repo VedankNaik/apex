@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type BrowserContext } from '@playwright/test';
 import { createDatabase, createPool, users } from '@apex/db';
 import { sign } from 'jsonwebtoken';
 import { E2E_DATABASE_URL, JWT_SECRET, STORAGE_ORIGIN, WEB_ORIGIN } from './env';
@@ -51,23 +51,36 @@ export const test = base.extend<Fixtures>({
   ],
 
   member: async ({ context }, use) => {
-    const member = await createMember();
-    // Signed as the API signs it, with the secret it was started with; Google is never involved.
-    const token = sign({ sub: member.id }, JWT_SECRET, { expiresIn: '1h' });
-    await context.addCookies([
-      {
-        name: SESSION_COOKIE_NAME,
-        value: token,
-        url: WEB_ORIGIN,
-        httpOnly: true,
-        sameSite: 'Strict',
-      },
-    ]);
-    await use(member);
+    await use(await signInNewMember(context));
   },
 });
 
 export { expect };
+
+/**
+ * Signs the browser in as a brand-new contributor, replacing whoever was
+ * signed in: for a journey that needs a second rider after the `member`.
+ */
+export async function signInNewMember(context: BrowserContext): Promise<Member> {
+  const member = await createMember();
+  // Signed as the API signs it, with the secret it was started with; Google is never involved.
+  const token = sign({ sub: member.id }, JWT_SECRET, { expiresIn: '1h' });
+  await context.addCookies([
+    {
+      name: SESSION_COOKIE_NAME,
+      value: token,
+      url: WEB_ORIGIN,
+      httpOnly: true,
+      sameSite: 'Strict',
+    },
+  ]);
+  return member;
+}
+
+/** Signs the browser out, as if the rider had never signed in. */
+export async function signOut(context: BrowserContext): Promise<void> {
+  await context.clearCookies({ name: SESSION_COOKIE_NAME });
+}
 
 /** Inserts a contributor straight into the database; each test gets their own. */
 async function createMember(): Promise<Member> {
