@@ -54,6 +54,7 @@ describe('v1 contract surface', () => {
         'GET /trips/:id',
         'PATCH /trips/:id',
         'PUT /trips/:id/days',
+        'PUT /trips/:id/start-date',
         'DELETE /trips/:id',
         'POST /trips/:id/share',
         'DELETE /trips/:id/share',
