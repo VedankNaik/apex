@@ -25,7 +25,6 @@ import {
   rides,
   routes,
   routeTags,
-  tagCategories,
   tagValues,
   users,
   withinKmOf,
@@ -41,7 +40,6 @@ import {
   type PlannedRoute,
   type RatingSummary,
   type Route,
-  type RouteTag,
   type UploadRouteMetadata,
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
@@ -336,7 +334,7 @@ export class RoutesService {
     const routeIds = rows.map(({ route }) => route.id);
     const [tagsByRoute, ratingsByRoute, riddenCounts, latestReportDates] =
       await Promise.all([
-        this.tagsFor(routeIds),
+        this.tags.forRoutes(routeIds),
         this.ratingsFor(routeIds),
         this.riddenCountsFor(routeIds),
         this.latestReportDatesFor(routeIds),
@@ -440,33 +438,6 @@ export class RoutesService {
         .groupBy(routeTags.routeId)
         .having(eq(countDistinct(tagValues.slug), unique.length)),
     );
-  }
-
-  /** Each route's tags, in taxonomy display order. */
-  private async tagsFor(routeIds: string[]): Promise<Map<string, RouteTag[]>> {
-    const byRoute = new Map<string, RouteTag[]>();
-    if (routeIds.length === 0) return byRoute;
-
-    const rows = await this.db
-      .select({
-        routeId: routeTags.routeId,
-        id: tagValues.id,
-        label: tagValues.label,
-        slug: tagValues.slug,
-        categorySlug: tagCategories.slug,
-      })
-      .from(routeTags)
-      .innerJoin(tagValues, eq(tagValues.id, routeTags.tagValueId))
-      .innerJoin(tagCategories, eq(tagCategories.id, tagValues.categoryId))
-      .where(inArray(routeTags.routeId, routeIds))
-      .orderBy(asc(tagCategories.sortOrder), asc(tagValues.sortOrder));
-
-    for (const { routeId, ...tag } of rows) {
-      const tags = byRoute.get(routeId) ?? [];
-      tags.push(tag);
-      byRoute.set(routeId, tags);
-    }
-    return byRoute;
   }
 }
 

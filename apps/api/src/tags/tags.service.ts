@@ -1,7 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, asc, eq, or } from 'drizzle-orm';
-import { tagCategories, tagValues, type Database } from '@apex/db';
-import { untaggedCategories, type TagCategory } from '@apex/contracts';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
+import { routeTags, tagCategories, tagValues, type Database } from '@apex/db';
+import {
+  untaggedCategories,
+  type RouteTag,
+  type TagCategory,
+} from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 
 @Injectable()
@@ -83,5 +87,32 @@ export class TagsService {
       throw new BadRequestException(`Unknown tags: ${unknown.join(', ')}`);
     }
     return unique.map((ref) => idsByRef.get(ref) as string);
+  }
+
+  /** Each route's tags, in taxonomy display order. */
+  async forRoutes(routeIds: string[]): Promise<Map<string, RouteTag[]>> {
+    const byRoute = new Map<string, RouteTag[]>();
+    if (routeIds.length === 0) return byRoute;
+
+    const rows = await this.db
+      .select({
+        routeId: routeTags.routeId,
+        id: tagValues.id,
+        label: tagValues.label,
+        slug: tagValues.slug,
+        categorySlug: tagCategories.slug,
+      })
+      .from(routeTags)
+      .innerJoin(tagValues, eq(tagValues.id, routeTags.tagValueId))
+      .innerJoin(tagCategories, eq(tagCategories.id, tagValues.categoryId))
+      .where(inArray(routeTags.routeId, routeIds))
+      .orderBy(asc(tagCategories.sortOrder), asc(tagValues.sortOrder));
+
+    for (const { routeId, ...tag } of rows) {
+      const tags = byRoute.get(routeId) ?? [];
+      tags.push(tag);
+      byRoute.set(routeId, tags);
+    }
+    return byRoute;
   }
 }
