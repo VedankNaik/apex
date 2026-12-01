@@ -6,19 +6,18 @@ import { api } from './api';
 export class WeatherError extends Error {}
 
 /**
- * A route's forecast for `date`, or nothing while no date is picked. A
- * failure is the rider's to retry: a provider that just failed rarely
- * recovers within the seconds an automatic retry would wait.
+ * A route's forecast for `date`, a day within `forecastRange()`. A failure
+ * is the rider's to retry: a provider that just failed rarely recovers
+ * within the seconds an automatic retry would wait.
  */
-export function useRouteWeather(routeId: string, date: string | null) {
+export function useRouteWeather(routeId: string, date: string) {
   return useQuery({
     queryKey: ['routes', routeId, 'weather', date],
-    enabled: date !== null,
     retry: false,
     queryFn: async (): Promise<RouteWeather> => {
       let response;
       try {
-        response = await api.weather.forRoute({ params: { id: routeId }, query: { date: date! } });
+        response = await api.weather.forRoute({ params: { id: routeId }, query: { date } });
       } catch {
         throw new WeatherError(
           'Could not reach the forecast. Check your connection and try again.',
