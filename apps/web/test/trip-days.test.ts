@@ -28,6 +28,7 @@ function route(id: string, distanceKm: number, elevationGainM: number): TripRout
       ],
     },
     gpxUrl: `https://storage.test/gpx/${id}.gpx`,
+    tags: [],
   };
 }
 
@@ -158,17 +159,24 @@ describe('day dates', () => {
 
 describe("a day's forecast", () => {
   const range = { first: '2026-12-01', last: '2026-12-16' };
+  const today = '2026-12-01';
 
   it('is shown from the first to the last day of the forecast range', () => {
-    expect(dayForecast('2026-12-01', range)).toBe('forecast');
-    expect(dayForecast('2026-12-16', range)).toBe('forecast');
+    expect(dayForecast('2026-12-01', range, today)).toBe('forecast');
+    expect(dayForecast('2026-12-16', range, today)).toBe('forecast');
   });
 
   it('is not out yet for a day after the range', () => {
-    expect(dayForecast('2026-12-17', range)).toBe('too-far');
+    expect(dayForecast('2026-12-17', range, today)).toBe('too-far');
   });
 
   it('is gone for a day already past', () => {
-    expect(dayForecast('2026-11-30', range)).toBe('past');
+    expect(dayForecast('2026-11-30', range, today)).toBe('past');
+  });
+
+  it("goes by the rider's own today: just after midnight in India, yesterday has passed though UTC is still on it", () => {
+    // 00:30 on 2 December in India is 19:00 on 1 December in UTC.
+    expect(dayForecast('2026-12-01', range, '2026-12-02')).toBe('past');
+    expect(dayForecast('2026-12-02', range, '2026-12-02')).toBe('forecast');
   });
 });

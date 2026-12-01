@@ -110,10 +110,17 @@ export function formatDayDate(date: string): string {
 }
 
 /**
- * Whether a dated day can show weather: `forecast` within the range, `past`
- * once the day has gone, `too-far` while it is beyond what can be forecast.
+ * Whether a dated day can show weather: `past` once it is before the rider's
+ * own `today`, `forecast` within the range, `too-far` while it is beyond what
+ * can be forecast. The range counts in UTC, so in India it still holds
+ * yesterday for the first hours after midnight; that day has passed all the same.
  */
-export function dayForecast(date: string, range: ForecastRange): 'forecast' | 'past' | 'too-far' {
+export function dayForecast(
+  date: string,
+  range: ForecastRange,
+  today: string,
+): 'forecast' | 'past' | 'too-far' {
+  if (date < today) return 'past';
   if (isInForecastRange(date, range)) return 'forecast';
   return date < range.first ? 'past' : 'too-far';
 }

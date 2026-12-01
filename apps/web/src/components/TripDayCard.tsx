@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowDownIcon, ArrowUpIcon, CornerLeftUpIcon, ScissorsIcon, XIcon } from 'lucide-react';
-import { FORECAST_DAYS, forecastRange } from '@apex/contracts';
+import { FORECAST_DAYS } from '@apex/contracts';
+import { MonsoonWarning } from '@/components/MonsoonWarning';
 import { NavigationActions } from '@/components/NavigationActions';
 import { RouteForecast } from '@/components/RouteForecast';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,8 @@ import {
   splitDayBefore,
   type TripDays,
 } from '@/lib/trip-days';
+import { needsMonsoonWarning } from '@/lib/monsoon-warning';
+import { useForecastWindow } from '@/lib/use-forecast-window';
 
 export interface TripDayCardProps {
   /** The whole Trip's days: an edit changes them all, as a save replaces them. */
@@ -33,9 +36,9 @@ export interface TripDayCardProps {
 
 /**
  * One day of a Trip: its totals, and each route with the open in navigation
- * actions. On a dated Trip it shows its date and each route's forecast for
- * it, or why there is none. Given `onChange`, it also reorders, splits, joins
- * and removes.
+ * actions. On a dated Trip it shows its date, each route's forecast for it
+ * or why there is none, and the monsoon warning where a route needs it.
+ * Given `onChange`, it also reorders, splits, joins and removes.
  */
 export function TripDayCard({
   days,
@@ -44,12 +47,12 @@ export function TripDayCard({
   editable = false,
   onChange,
 }: TripDayCardProps) {
-  const [range] = useState(() => forecastRange());
+  const { today, range } = useForecastWindow();
   const entries = days[day];
   const totals = dayTotals(entries);
   const label = `Day ${day + 1}`;
   const date = startDate ? dayDate(startDate, day) : null;
-  const forecast = date ? dayForecast(date, range) : null;
+  const forecast = date ? dayForecast(date, range, today) : null;
 
   return (
     <section aria-label={label} className="flex flex-col gap-3 rounded-xl border p-4">
@@ -98,6 +101,11 @@ export function TripDayCard({
 
       {forecast === 'past' && (
         <p className="text-sm text-muted-foreground">This day has passed, so it has no forecast.</p>
+      )}
+      {forecast === 'forecast' && totals.removedCount === entries.length && (
+        <p className="text-sm text-muted-foreground">
+          No forecast: every route on this day was removed by its contributor.
+        </p>
       )}
       {forecast === 'too-far' && (
         <p className="text-sm text-muted-foreground">
@@ -167,6 +175,9 @@ export function TripDayCard({
                   </div>
                 )}
               </div>
+              {entry.route && date && needsMonsoonWarning(entry.route.tags, date) && (
+                <MonsoonWarning route={entry.route.name} day="this day" />
+              )}
               {entry.route && <NavigationActions route={entry.route} />}
               {entry.route && date && forecast === 'forecast' && (
                 <RouteForecast
