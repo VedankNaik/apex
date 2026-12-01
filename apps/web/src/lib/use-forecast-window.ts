@@ -6,7 +6,7 @@ import { forecastWindow, nextDayChange, type ForecastWindow } from './forecast-w
  * past midnight, the rider's or UTC's, moves on with the clock.
  */
 export function useForecastWindow(): ForecastWindow {
-  const [window, setWindow] = useState(() => forecastWindow());
+  const [current, setCurrent] = useState(() => forecastWindow());
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -15,7 +15,7 @@ export function useForecastWindow(): ForecastWindow {
       // A moment past the change, so the new day has surely begun.
       timer = setTimeout(
         () => {
-          setWindow(forecastWindow());
+          setCurrent(forecastWindow());
           schedule();
         },
         nextDayChange(now).getTime() - now.getTime() + 1000,
@@ -25,5 +25,5 @@ export function useForecastWindow(): ForecastWindow {
     return () => clearTimeout(timer);
   }, []);
 
-  return window;
+  return current;
 }
