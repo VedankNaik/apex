@@ -30,11 +30,15 @@ import {
   type SharedTrip,
   type Trip,
   type TripDaysBody,
+  type TripStartDateBody,
   type TripEntry,
   type TripSummary,
 } from '@apex/contracts';
 import { InjectDatabase } from '@api/database/database.module';
 import { TagsService } from '@api/tags/tags.service';
+
+/** The handle `db.transaction` gives its callback. */
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 /**
  * A Member's Trips. Every method takes the Member's id and acts only on their
@@ -90,18 +94,24 @@ export class TripsService {
     return this.withDays(trip);
   }
 
-  /** Sets the date of day 1, or with null takes it off. */
+  /**
+   * Sets the date of day 1, or with null takes it off. A save `basedOn` an
+   * older copy of the Trip is refused, as for its days.
+   */
   async setStartDate(
     userId: string,
     tripId: string,
-    startDate: string | null,
+    { startDate, basedOn }: TripStartDateBody,
   ): Promise<Trip> {
-    const [trip] = await this.db
-      .update(trips)
-      .set({ startDate })
-      .where(ownedTrip(userId, tripId))
-      .returning();
-    if (!trip) throw tripNotFound(tripId);
+    const trip = await this.db.transaction(async (tx) => {
+      await lockUnchanged(tx, userId, tripId, basedOn);
+      const [updated] = await tx
+        .update(trips)
+        .set({ startDate })
+        .where(eq(trips.id, tripId))
+        .returning();
+      return updated;
+    });
     return this.withDays(trip);
   }
 
@@ -117,18 +127,7 @@ export class TripsService {
     { days, basedOn }: TripDaysBody,
   ): Promise<Trip> {
     const trip = await this.db.transaction(async (tx) => {
-      const [owned] = await tx
-        .select()
-        .from(trips)
-        .where(ownedTrip(userId, tripId))
-        .for('update');
-      if (!owned) throw tripNotFound(tripId);
-      // Compared as the API hands it out: to the millisecond.
-      if (basedOn && owned.updatedAt.toISOString() !== basedOn) {
-        throw new ConflictException(
-          'This trip changed on another device. Reload it and try again.',
-        );
-      }
+      await lockUnchanged(tx, userId, tripId, basedOn);
 
       const wanted = [...new Set(days.flat())];
       if (wanted.length > 0) {
@@ -318,6 +317,30 @@ function toTrip(trip: TripRow, days: TripEntry[][]): Trip {
     createdAt: trip.createdAt.toISOString(),
     updatedAt: trip.updatedAt.toISOString(),
   };
+}
+
+/**
+ * Locks the Member's own Trip for an edit, refusing it when the Trip has
+ * changed since the copy `basedOn` names.
+ */
+async function lockUnchanged(
+  tx: Transaction,
+  userId: string,
+  tripId: string,
+  basedOn: string | undefined,
+): Promise<void> {
+  const [owned] = await tx
+    .select({ updatedAt: trips.updatedAt })
+    .from(trips)
+    .where(ownedTrip(userId, tripId))
+    .for('update');
+  if (!owned) throw tripNotFound(tripId);
+  // Compared as the API hands it out: to the millisecond.
+  if (basedOn && owned.updatedAt.toISOString() !== basedOn) {
+    throw new ConflictException(
+      'This trip changed on another device. Reload it and try again.',
+    );
+  }
 }
 
 /** The Trip, if it is the Member's own. */

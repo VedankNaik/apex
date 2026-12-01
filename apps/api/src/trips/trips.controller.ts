@@ -62,11 +62,7 @@ export class TripsController {
       async ({ params, body }) => ({
         status: 200,
         body: {
-          data: await this.tripsService.setStartDate(
-            user.id,
-            params.id,
-            body.startDate,
-          ),
+          data: await this.tripsService.setStartDate(user.id, params.id, body),
         },
       }),
     );

@@ -18,6 +18,13 @@ const tripNameSchema = z
 /** A reference to one Trip by id: the `:id` path param, and what deleting one echoes. */
 export const tripIdSchema = z.object({ id: uuidSchema });
 
+/**
+ * The `updatedAt` of the copy of a Trip an edit was made from. When the Trip
+ * has changed since, on another device say, the save is refused rather than
+ * overwriting that change. Left out, the edit replaces whatever is there.
+ */
+const basedOnSchema = z.string().datetime().optional();
+
 /** Body of `POST /trips` and `PATCH /trips/:id`. */
 export const tripNameBodySchema = z.object({ name: tripNameSchema });
 
@@ -29,6 +36,7 @@ export type TripNameBody = z.infer<typeof tripNameBodySchema>;
  * taken, past ones too: a Trip already under way still has its later days.
  */
 export const tripStartDateBodySchema = z.object({
+  basedOn: basedOnSchema,
   startDate: calendarDateSchema.nullable(),
 });
 
@@ -39,12 +47,7 @@ export type TripStartDateBody = z.infer<typeof tripStartDateBodySchema>;
  * Trip's days in full. A day with no Routes is left out rather than sent empty.
  */
 export const tripDaysBodySchema = z.object({
-  /**
-   * The `updatedAt` of the copy these days were edited from. When the Trip has
-   * changed since, on another device say, the save is refused rather than
-   * overwriting that change. Left out, the days replace whatever is there.
-   */
-  basedOn: z.string().datetime().optional(),
+  basedOn: basedOnSchema,
   days: z
     .array(z.array(uuidSchema).min(1, 'A day needs at least one route'))
     .max(MAX_TRIP_DAYS, `A trip can have at most ${MAX_TRIP_DAYS} days`)

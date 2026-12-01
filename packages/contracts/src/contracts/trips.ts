@@ -102,6 +102,8 @@ export const tripsContract = c.router({
       400: errorBodySchema,
       401: errorBodySchema,
       404: errorBodySchema,
+      /** The Trip changed after the copy `basedOn` names. Nothing is saved. */
+      409: errorBodySchema,
     },
     summary: "Set or clear the date a Trip's first day falls on",
   },

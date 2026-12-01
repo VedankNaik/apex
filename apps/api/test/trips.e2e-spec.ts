@@ -422,6 +422,38 @@ describe('trips', () => {
       ).toEqual(['Konkan weekend', 'Goa run']);
     });
 
+    it('refuses a date based on an older copy of the Trip, keeping the newer one', async () => {
+      const trip = await createTrip();
+      const onLaptop = await setStartDate(trip.id, '2026-12-05');
+      const laptopCopy = tripsContract.setStartDate.responses[200].parse(
+        onLaptop.body,
+      ).data;
+      await http()
+        .put(`/api/v1/trips/${trip.id}/start-date`)
+        .set('Cookie', asha)
+        .send({ startDate: '2026-12-12', basedOn: laptopCopy.updatedAt });
+
+      // The laptop saves again from the copy it had before the phone's change.
+      const stale = await http()
+        .put(`/api/v1/trips/${trip.id}/start-date`)
+        .set('Cookie', asha)
+        .send({ startDate: '2026-12-19', basedOn: laptopCopy.updatedAt });
+
+      expect(stale.status).toBe(409);
+      const { error } = tripsContract.setStartDate.responses[409].parse(
+        stale.body,
+      );
+      expect(error.message).toBe(
+        'This trip changed on another device. Reload it and try again.',
+      );
+      const after = await http()
+        .get(`/api/v1/trips/${trip.id}`)
+        .set('Cookie', asha);
+      expect(
+        tripsContract.get.responses[200].parse(after.body).data.startDate,
+      ).toBe('2026-12-12');
+    });
+
     it('clears the start date when sent null', async () => {
       const trip = await createTrip();
       await setStartDate(trip.id, '2026-12-05');
