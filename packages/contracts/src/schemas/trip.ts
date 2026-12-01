@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { uuidSchema } from './common';
+import { calendarDateSchema, uuidSchema } from './common';
 import { routeSchema } from './route';
 import { contributorSchema } from './user';
 
@@ -22,6 +22,17 @@ export const tripIdSchema = z.object({ id: uuidSchema });
 export const tripNameBodySchema = z.object({ name: tripNameSchema });
 
 export type TripNameBody = z.infer<typeof tripNameBodySchema>;
+
+/**
+ * Body of `PUT /trips/:id/start-date`: the date of the Trip's day 1, each day
+ * after it one day later, or null to take the date off. Any real day is
+ * taken, past ones too: a Trip already under way still has its later days.
+ */
+export const tripStartDateBodySchema = z.object({
+  startDate: calendarDateSchema.nullable(),
+});
+
+export type TripStartDateBody = z.infer<typeof tripStartDateBodySchema>;
 
 /**
  * Body of `PUT /trips/:id/days`: every day's Routes, in order, replacing the
@@ -85,6 +96,8 @@ export const shareTokenParamsSchema = z.object({ token: shareTokenSchema });
 export const tripSchema = z.object({
   id: uuidSchema,
   name: z.string(),
+  /** The date of day 1, `YYYY-MM-DD`, or null while none is set. */
+  startDate: calendarDateSchema.nullable(),
   days: z.array(z.array(tripEntrySchema)),
   /** The share link's token while the Trip has one; only its owner sees this. */
   shareToken: shareTokenSchema.nullable(),
@@ -111,6 +124,7 @@ export type TripSummary = z.infer<typeof tripSummarySchema>;
  */
 export const sharedTripSchema = z.object({
   name: z.string(),
+  startDate: calendarDateSchema.nullable(),
   owner: contributorSchema,
   days: z.array(z.array(tripEntrySchema)),
   updatedAt: z.string().datetime(),

@@ -55,6 +55,23 @@ export class TripsController {
     }));
   }
 
+  @TsRestHandler(contract.trips.setStartDate)
+  setStartDate(@CurrentUser() user: User) {
+    return tsRestHandler(
+      contract.trips.setStartDate,
+      async ({ params, body }) => ({
+        status: 200,
+        body: {
+          data: await this.tripsService.setStartDate(
+            user.id,
+            params.id,
+            body.startDate,
+          ),
+        },
+      }),
+    );
+  }
+
   @TsRestHandler(contract.trips.share)
   share(@CurrentUser() user: User) {
     return tsRestHandler(contract.trips.share, async ({ params }) => ({

@@ -80,7 +80,7 @@ describe('trip sharing', () => {
 
   const http = () => request(ctx.app.getHttpServer());
 
-  /** Asha's Trip, Tamhini on day 1 and Varandha on day 2. */
+  /** Asha's Trip from 5 December, Tamhini on day 1 and Varandha on day 2. */
   async function createPlannedTrip() {
     const created = await http()
       .post('/api/v1/trips')
@@ -91,6 +91,10 @@ describe('trip sharing', () => {
       .put(`/api/v1/trips/${id}/days`)
       .set('Cookie', asha)
       .send({ days: [[tamhini], [varandha]] });
+    await http()
+      .put(`/api/v1/trips/${id}/start-date`)
+      .set('Cookie', asha)
+      .send({ startDate: '2026-12-05' });
     return id;
   }
 
@@ -124,6 +128,7 @@ describe('trip sharing', () => {
     expect(opened.status).toBe(200);
     const { data } = tripsContract.getShared.responses[200].parse(opened.body);
     expect(data.name).toBe('Konkan weekend');
+    expect(data.startDate).toBe('2026-12-05');
     expect(data.owner).toEqual({
       id: ashaId,
       name: 'Asha Rao',
@@ -166,7 +171,7 @@ describe('trip sharing', () => {
     expect((await openShared(newToken)).status).toBe(200);
   });
 
-  it('copies a shared Trip into a new Trip of the Member’s own, with the same days', async () => {
+  it('copies a shared Trip into a new Trip of the Member’s own, with the same days and start date', async () => {
     const tripId = await createPlannedTrip();
     const token = await shareToken(tripId);
 
@@ -180,6 +185,7 @@ describe('trip sharing', () => {
     );
     expect(copy.id).not.toBe(tripId);
     expect(copy.name).toBe('Konkan weekend');
+    expect(copy.startDate).toBe('2026-12-05');
     expect(dayNames(copy)).toEqual([['Tamhini Ghat'], ['Varandha Ghat']]);
     expect(copy.shareToken).toBeNull();
 

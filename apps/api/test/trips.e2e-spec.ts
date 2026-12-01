@@ -321,6 +321,83 @@ describe('trips', () => {
     });
   });
 
+  describe('PUT /trips/:id/start-date', () => {
+    const setStartDate = (id: string, startDate: unknown, cookie = asha) =>
+      http()
+        .put(`/api/v1/trips/${id}/start-date`)
+        .set('Cookie', cookie)
+        .send({ startDate });
+
+    it('starts a new Trip with no start date', async () => {
+      const trip = await createTrip();
+
+      expect(trip.startDate).toBeNull();
+    });
+
+    it('sets the start date and keeps the days', async () => {
+      const trip = await createTrip();
+      await setDays(trip.id, [[tamhini], [varandha]]);
+
+      const response = await setStartDate(trip.id, '2026-12-05');
+
+      expect(response.status).toBe(200);
+      const { data } = tripsContract.setStartDate.responses[200].parse(
+        response.body,
+      );
+      expect(data.startDate).toBe('2026-12-05');
+      expect(dayNames(data)).toEqual([['Tamhini Ghat'], ['Varandha Ghat']]);
+      const after = await http()
+        .get(`/api/v1/trips/${trip.id}`)
+        .set('Cookie', asha);
+      expect(
+        tripsContract.get.responses[200].parse(after.body).data.startDate,
+      ).toBe('2026-12-05');
+    });
+
+    it('counts as a change, so the Trip moves to the top of the list', async () => {
+      const konkan = await createTrip('Konkan weekend');
+      await createTrip('Goa run');
+
+      const response = await setStartDate(konkan.id, '2026-12-05');
+
+      const { data } = tripsContract.setStartDate.responses[200].parse(
+        response.body,
+      );
+      expect(data.updatedAt > konkan.updatedAt).toBe(true);
+      const list = await http().get('/api/v1/trips').set('Cookie', asha);
+      expect(
+        tripsContract.list.responses[200]
+          .parse(list.body)
+          .data.map(({ name }) => name),
+      ).toEqual(['Konkan weekend', 'Goa run']);
+    });
+
+    it('clears the start date when sent null', async () => {
+      const trip = await createTrip();
+      await setStartDate(trip.id, '2026-12-05');
+
+      const response = await setStartDate(trip.id, null);
+
+      expect(response.status).toBe(200);
+      expect(
+        tripsContract.setStartDate.responses[200].parse(response.body).data
+          .startDate,
+      ).toBeNull();
+    });
+
+    it.each(['2026-11-31', '05-12-2026', '2026-12-05T00:00:00Z', undefined])(
+      'rejects %s, which is not a day',
+      async (startDate) => {
+        const trip = await createTrip();
+
+        const response = await setStartDate(trip.id, startDate);
+
+        expect(response.status).toBe(400);
+        tripsContract.setStartDate.responses[400].parse(response.body);
+      },
+    );
+  });
+
   describe('DELETE /trips/:id', () => {
     it('deletes the Trip', async () => {
       const trip = await createTrip();
@@ -351,15 +428,20 @@ describe('trips', () => {
         http().get(path).set('Cookie', kabir),
         http().patch(path).set('Cookie', kabir).send({ name: 'Mine now' }),
         setDays(trip.id, [[varandha]], kabir),
+        http()
+          .put(`${path}/start-date`)
+          .set('Cookie', kabir)
+          .send({ startDate: '2026-12-05' }),
         http().delete(path).set('Cookie', kabir),
       ]);
 
       expect(attempts.map((response) => response.status)).toEqual([
-        404, 404, 404, 404,
+        404, 404, 404, 404, 404,
       ]);
       const own = await http().get(path).set('Cookie', asha);
       const { data } = tripsContract.get.responses[200].parse(own.body);
       expect(data.name).toBe('Konkan weekend');
+      expect(data.startDate).toBeNull();
       expect(dayNames(data)).toEqual([['Tamhini Ghat']]);
     });
 

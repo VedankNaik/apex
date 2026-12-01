@@ -9,6 +9,7 @@ import {
   tripIdSchema,
   tripNameBodySchema,
   tripSchema,
+  tripStartDateBodySchema,
   tripSummarySchema,
 } from '@/schemas';
 
@@ -88,6 +89,21 @@ export const tripsContract = c.router({
       422: errorBodySchema,
     },
     summary: "Replace a Trip's days in full",
+  },
+
+  setStartDate: {
+    method: 'PUT',
+    path: '/trips/:id/start-date',
+    pathParams: tripIdSchema,
+    body: tripStartDateBodySchema,
+    responses: {
+      200: dataEnvelope(tripSchema),
+      /** Not a real day as `YYYY-MM-DD`, nor null. */
+      400: errorBodySchema,
+      401: errorBodySchema,
+      404: errorBodySchema,
+    },
+    summary: "Set or clear the date a Trip's first day falls on",
   },
 
   share: {

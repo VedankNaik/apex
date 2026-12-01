@@ -86,6 +86,21 @@ export class TripsService {
     return this.withDays(trip);
   }
 
+  /** Sets the date of day 1, or with null takes it off. */
+  async setStartDate(
+    userId: string,
+    tripId: string,
+    startDate: string | null,
+  ): Promise<Trip> {
+    const [trip] = await this.db
+      .update(trips)
+      .set({ startDate })
+      .where(ownedTrip(userId, tripId))
+      .returning();
+    if (!trip) throw tripNotFound(tripId);
+    return this.withDays(trip);
+  }
+
   /**
    * Replaces the Trip's days in full. Each Route must be live, or already in
    * the Trip: a Route its contributor deleted stays until the Member takes it
@@ -185,9 +200,10 @@ export class TripsService {
       .innerJoin(users, eq(users.id, trips.userId))
       .where(eq(trips.shareToken, token));
     if (!row) throw shareLinkNotFound();
-    const { days, updatedAt, name } = await this.withDays(row.trip);
+    const { days, updatedAt, name, startDate } = await this.withDays(row.trip);
     return {
       name,
+      startDate,
       // Picked field by field: the owner's email must never be shared.
       owner: {
         id: row.owner.id,
@@ -200,7 +216,8 @@ export class TripsService {
   }
 
   /**
-   * Copies the Trip shared under `token` into a new Trip of the Member's own.
+   * Copies the Trip shared under `token` into a new Trip of the Member's own,
+   * with the same name and start date, as a group rides the same days.
    * Routes deleted since are left out, and so is any day they leave empty.
    */
   async copyShared(userId: string, token: string): Promise<Trip> {
@@ -217,7 +234,7 @@ export class TripsService {
     const copy = await this.db.transaction(async (tx) => {
       const [created] = await tx
         .insert(trips)
-        .values({ userId, name: source.name })
+        .values({ userId, name: source.name, startDate: source.startDate })
         .returning();
       const entries = kept.flatMap((day, i) =>
         day.map(({ routeId }, position) => ({
@@ -285,6 +302,7 @@ function toTrip(trip: TripRow, days: TripEntry[][]): Trip {
   return {
     id: trip.id,
     name: trip.name,
+    startDate: trip.startDate,
     days,
     shareToken: trip.shareToken,
     createdAt: trip.createdAt.toISOString(),
