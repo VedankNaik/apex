@@ -1,10 +1,15 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowDownIcon, ArrowUpIcon, CornerLeftUpIcon, ScissorsIcon, XIcon } from 'lucide-react';
+import { FORECAST_DAYS, forecastRange } from '@apex/contracts';
 import { NavigationActions } from '@/components/NavigationActions';
+import { RouteForecast } from '@/components/RouteForecast';
 import { Button } from '@/components/ui/button';
 import {
+  dayDate,
+  dayForecast,
   dayTotals,
+  formatDayDate,
   joinWithPreviousDay,
   moveDay,
   moveEntry,
@@ -18,6 +23,8 @@ export interface TripDayCardProps {
   days: TripDays;
   /** Which day this is, as an index into `days`. */
   day: number;
+  /** The Trip's start date. Given one, the day shows its date and each route's weather. */
+  startDate?: string | null;
   /** Whether the buttons work: false offline or mid-save. */
   editable?: boolean;
   /** The days after an edit. Left out, the day is read-only and shows no buttons. */
@@ -26,18 +33,34 @@ export interface TripDayCardProps {
 
 /**
  * One day of a Trip: its totals, and each route with the open in navigation
- * actions. Given `onChange`, it also reorders, splits, joins and removes.
+ * actions. On a dated Trip it shows its date and each route's forecast for
+ * it, or why there is none. Given `onChange`, it also reorders, splits, joins
+ * and removes.
  */
-export function TripDayCard({ days, day, editable = false, onChange }: TripDayCardProps) {
+export function TripDayCard({
+  days,
+  day,
+  startDate,
+  editable = false,
+  onChange,
+}: TripDayCardProps) {
+  const [range] = useState(() => forecastRange());
   const entries = days[day];
   const totals = dayTotals(entries);
   const label = `Day ${day + 1}`;
+  const date = startDate ? dayDate(startDate, day) : null;
+  const forecast = date ? dayForecast(date, range) : null;
 
   return (
     <section aria-label={label} className="flex flex-col gap-3 rounded-xl border p-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col">
           <h2 className="text-lg font-semibold">{label}</h2>
+          {date && (
+            <time dateTime={date} className="text-sm font-medium">
+              {formatDayDate(date)}
+            </time>
+          )}
           <p className="text-sm text-muted-foreground">
             {totals.distanceKm.toFixed(1)} km · {totals.elevationGainM} m climb
             {totals.removedCount > 0 &&
@@ -72,6 +95,16 @@ export function TripDayCard({ days, day, editable = false, onChange }: TripDayCa
           </div>
         )}
       </header>
+
+      {forecast === 'past' && (
+        <p className="text-sm text-muted-foreground">This day has passed, so it has no forecast.</p>
+      )}
+      {forecast === 'too-far' && (
+        <p className="text-sm text-muted-foreground">
+          No forecast yet: forecasts cover the next {FORECAST_DAYS} days only. Check back nearer the
+          day.
+        </p>
+      )}
 
       <ol className="flex flex-col gap-3">
         {entries.map((entry, index) => {
@@ -135,6 +168,13 @@ export function TripDayCard({ days, day, editable = false, onChange }: TripDayCa
                 )}
               </div>
               {entry.route && <NavigationActions route={entry.route} />}
+              {entry.route && date && forecast === 'forecast' && (
+                <RouteForecast
+                  routeId={entry.route.id}
+                  date={date}
+                  label={`Forecast along ${entry.route.name}`}
+                />
+              )}
             </li>
           );
         })}

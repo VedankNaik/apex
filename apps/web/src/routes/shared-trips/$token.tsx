@@ -2,6 +2,7 @@ import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react
 import { CopyPlusIcon, LogInIcon } from 'lucide-react';
 import type { SharedTrip } from '@apex/contracts';
 import { NotFound } from '@/components/NotFound';
+import { WeatherAttribution } from '@/components/RouteForecast';
 import { TripDayCard } from '@/components/TripDayCard';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
@@ -69,8 +70,11 @@ function SharedTripPlan({ token, trip }: { token: string; trip: SharedTrip }) {
         {trip.days.length === 0 ? (
           <p className="text-sm text-muted-foreground">No routes planned yet.</p>
         ) : (
-          trip.days.map((_, day) => <TripDayCard key={day} days={trip.days} day={day} />)
+          trip.days.map((_, day) => (
+            <TripDayCard key={day} days={trip.days} day={day} startDate={trip.startDate} />
+          ))
         )}
+        {trip.startDate && trip.days.length > 0 && <WeatherAttribution />}
       </div>
     </main>
   );
