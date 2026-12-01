@@ -45,7 +45,8 @@ test('a member logs a ride, sees it in My rides and sees the count go up', async
 
   // Log: the date defaults to today; the member picks an earlier day.
   await page.getByRole('button', { name: 'Log a ride' }).click();
-  const date = page.getByLabel('Ride date');
+  // The weather section has a "Ride date" too; this is the ride log's.
+  const date = page.getByRole('region', { name: 'Log a ride' }).getByLabel('Ride date');
   await expect(date).toHaveValue(localToday());
   await date.fill('2026-11-01');
   await page.getByRole('button', { name: 'Save ride' }).click();

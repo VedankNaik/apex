@@ -18,7 +18,7 @@ test('a ride and its report logged offline appear once the member is back online
 
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Log a ride' }).click();
-  await page.getByLabel('Ride date').fill('2026-11-01');
+  await page.getByRole('region', { name: 'Log a ride' }).getByLabel('Ride date').fill('2026-11-01');
   await page.getByLabel('Ride report (optional)').fill(report);
   await page.getByRole('button', { name: 'Save ride' }).click();
 
