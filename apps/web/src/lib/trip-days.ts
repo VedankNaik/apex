@@ -1,4 +1,10 @@
-import type { TripDaysBody, TripEntry, TripRoute } from '@apex/contracts';
+import {
+  isInForecastRange,
+  type ForecastRange,
+  type TripDaysBody,
+  type TripEntry,
+  type TripRoute,
+} from '@apex/contracts';
 
 /**
  * A Trip's days as the Trip page edits them: each day's entries, in order.
@@ -82,4 +88,32 @@ export function removeEntry(days: TripDays, day: number, index: number): TripDay
 /** The body that saves these days. A removed route goes by id, so it keeps its place. */
 export function toDaysBody(days: TripDays): TripDaysBody {
   return { days: days.map((entries) => entries.map((entry) => entry.routeId)) };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The date `day` falls on, both `YYYY-MM-DD`: the start date, plus a day for
+ * each day before it. Counted in UTC, so no clock change skips or repeats one.
+ */
+export function dayDate(startDate: string, day: number): string {
+  return new Date(Date.parse(startDate) + day * DAY_MS).toISOString().slice(0, 10);
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A `YYYY-MM-DD` day as its heading shows it: "Sat 5 Dec". */
+export function formatDayDate(date: string): string {
+  const day = new Date(Date.parse(date));
+  return `${WEEKDAYS[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+}
+
+/**
+ * Whether a dated day can show weather: `forecast` within the range, `past`
+ * once the day has gone, `too-far` while it is beyond what can be forecast.
+ */
+export function dayForecast(date: string, range: ForecastRange): 'forecast' | 'past' | 'too-far' {
+  if (isInForecastRange(date, range)) return 'forecast';
+  return date < range.first ? 'past' : 'too-far';
 }

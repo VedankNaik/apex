@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { TripEntry, TripRoute } from '@apex/contracts';
 import {
   addRoute,
+  dayDate,
+  dayForecast,
   dayTotals,
+  formatDayDate,
   joinWithPreviousDay,
   moveDay,
   moveEntry,
@@ -125,5 +128,47 @@ describe('saving', () => {
     expect(toDaysBody([[entry(TAMHINI), removed('gone')]])).toEqual({
       days: [['tamhini', 'gone']],
     });
+  });
+});
+
+describe('day dates', () => {
+  it('puts day 1 on the start date and each day after it one day later', () => {
+    expect([0, 1, 2].map((day) => dayDate('2026-12-05', day))).toEqual([
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
+    ]);
+  });
+
+  it('runs on into the next month and the next year', () => {
+    expect(dayDate('2026-11-30', 1)).toBe('2026-12-01');
+    expect(dayDate('2026-12-30', 3)).toBe('2027-01-02');
+  });
+
+  it('counts the leap day', () => {
+    expect(dayDate('2028-02-28', 1)).toBe('2028-02-29');
+    expect(dayDate('2028-02-28', 2)).toBe('2028-03-01');
+  });
+
+  it('shows a date as its weekday, day and month', () => {
+    expect(formatDayDate('2026-12-05')).toBe('Sat 5 Dec');
+    expect(formatDayDate('2027-01-02')).toBe('Sat 2 Jan');
+  });
+});
+
+describe("a day's forecast", () => {
+  const range = { first: '2026-12-01', last: '2026-12-16' };
+
+  it('is shown from the first to the last day of the forecast range', () => {
+    expect(dayForecast('2026-12-01', range)).toBe('forecast');
+    expect(dayForecast('2026-12-16', range)).toBe('forecast');
+  });
+
+  it('is not out yet for a day after the range', () => {
+    expect(dayForecast('2026-12-17', range)).toBe('too-far');
+  });
+
+  it('is gone for a day already past', () => {
+    expect(dayForecast('2026-11-30', range)).toBe('past');
   });
 });
